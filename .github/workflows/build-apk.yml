@@ -12,7 +12,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -62,5 +62,5 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          TAG="apk-$(date +%Y%m%d-%H%M)"
+          TAG="apk-$(date +%Y%m%d-%H%M)-${GITHUB_RUN_ID}"
           gh release create "$TAG" sahla.apk --title "Sahla $TAG" --notes "نسخة تجريبية (debug). حمّل الملف وثبّته على الأندرويد."

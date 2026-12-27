@@ -77,5 +77,5 @@ function Detail({ id, onBack, onOrder, pos }: { id: string; onBack: () => void; 
   if (p === undefined) return <Shell title="…" onBack={onBack}><div className="skel"><i /><i /></div></Shell>;
   if (!p) return <Shell title="مش متاح" onBack={onBack}><div className="msg">النشاط ده مش متاح دلوقتي.</div></Shell>;
   const cfg = normalizeStore(p.store, p.activities || []);
-  return (<Shell title={p.name} onBack={onBack}><StoreFront d={{ ...p, id: p.id, description: p.description, show_catalog: p.show_catalog }} cfg={cfg} prods={prods} svcs={svcs} more={more} busy={busy} onMore={() => loadP(prods.length)} onOrder={onOrder} pos={pos} /></Shell>);
+  return (<Shell title={p.name} onBack={onBack}><StoreFront d={{ ...p, id: p.id, description: p.description, show_catalog: p.show_catalog, activities: p.activities || [] }} cfg={cfg} prods={prods} svcs={svcs} more={more} busy={busy} onMore={() => loadP(prods.length)} onOrder={onOrder} pos={pos} /></Shell>);
 }

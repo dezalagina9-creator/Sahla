@@ -9,7 +9,7 @@ const D = (s: string | null) => (s ? new Date(s).toLocaleDateString('ar-EG') : '
 export default function Account({ ctx, onDeleted, onRefresh }: { ctx: Ctx; onDeleted: () => void; onRefresh: () => void }) {
   const sub = ctx.sub; const [months, setMonths] = useState(1); const [ref, setRef] = useState(''); const [note, setNote] = useState(''); const [msg, setMsg] = useState(''); const [confirm, setConfirm] = useState(false);
   const [wa, setWa] = useState(''); const [pw, setPw] = useState(''); const [pmsg, setPmsg] = useState('');
-  useEffect(() => { db().rpc('nv_contact').then(({ data }) => setWa(((data as any)?.whatsapp || '').replace(/\D/g, ''))).catch(() => {}); }, []);
+  useEffect(() => { db().rpc('nv_contact').then(({ data }) => setWa(((data as any)?.whatsapp || '').replace(/\D/g, '')), () => {}); }, []);
   const waLink = (text: string) => `https://wa.me/${wa}?text=${encodeURIComponent(text)}`;
   const savePw = async () => { setPmsg(''); try { await setMyPassword(ctx.email, pw); setPw(''); setPmsg('اتحفظت كلمة السر. تقدر تدخل بيها بالإيميل، وبدون إنترنت كمان.'); } catch (e: any) { setPmsg(e.message); } };
   const isOwner = ctx.profile.role === 'cfo'; const price = sub ? subscriptionAmount(sub.price_per_branch, sub.planned_branches, months) : 0; const b = sub ? subBanner(sub.state, sub.days_left) : 'none';

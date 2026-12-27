@@ -1,15 +1,21 @@
 name: build-exe
-on: { workflow_dispatch: {}, push: { branches: [main] } }
-permissions: { contents: write }
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+permissions:
+  contents: write
 jobs:
   exe:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
-        with: { node-version: 20 }
-      - run: npm install
+        with:
+          node-version: 22
+      - run: npm install --no-audit --no-fund
       - run: npm test
+      - run: npm run typecheck
       - run: npm run build
         env:
           VITE_SUPABASE_URL: ${{ vars.SUPABASE_URL }}
@@ -17,11 +23,15 @@ jobs:
       - run: npm i --no-save electron@33 electron-builder@25
       - run: npx electron-builder --win portable --publish never
       - uses: actions/upload-artifact@v4
-        with: { name: nodeva-one-exe, path: release/*.exe }
-      - name: Release
+        with:
+          name: sahla-exe
+          path: release/*.exe
+      - name: Publish release
         shell: bash
-        env: { GH_TOKEN: "${{ secrets.GITHUB_TOKEN }}" }
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          TAG="exe-$(date +%Y%m%d-%H%M)"
-          F=$(ls release/*.exe | head -1); cp "$F" nodeva-one.exe
-          gh release create "$TAG" nodeva-one.exe --title "Nodeva One (ويندوز) $TAG" --notes "نسخة ويندوز محمولة. شغّل الملف مباشرة. غير موقّعة، ويندوز ممكن يعرض تحذير SmartScreen: اختار More info ثم Run anyway."
+          TAG="exe-$(date +%Y%m%d-%H%M)-${GITHUB_RUN_ID}"
+          F=$(ls release/*.exe | head -1)
+          cp "$F" sahla.exe
+          gh release create "$TAG" sahla.exe --title "Sahla Windows $TAG" --notes "نسخة ويندوز محمولة من Sahla. شغّل الملف مباشرة. النسخة غير موقّعة وقد يعرض Windows تحذير SmartScreen."
