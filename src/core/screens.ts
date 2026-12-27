@@ -12,6 +12,7 @@ export const MODULES: ModuleDef[] = [
   { key: 'restaurant', name: 'المطعم', screens: [{ key: 'rs_orders', name: 'الطلبات والمطبخ' }, { key: 'rs_menu', name: 'المنيو' }, { key: 'rs_tables', name: 'الطاولات و QR' }, { key: 'rs_delivery', name: 'التوصيل والخريطة' }, { key: 'rs_driver', name: 'شاشة الطيار' }] },
   { key: 'contracting', name: 'المقاولات', screens: [{ key: 'ct_projects', name: 'المشاريع والتكاليف' }] },
   { key: 'finance', name: 'الديون', screens: [{ key: 'debts', name: 'الديون (الآجل)' }] },
+  { key: 'accounting', name: 'المحاسبة العامة', screens: [{ key: 'acc_accounts', name: 'شجرة الحسابات' }, { key: 'acc_journals', name: 'القيود اليومية' }, { key: 'acc_trial_balance', name: 'ميزان المراجعة' }, { key: 'acc_profit_loss', name: 'قائمة الدخل' }, { key: 'acc_balance_sheet', name: 'الميزانية العمومية' }] },
   { key: 'services', name: 'الحجوزات والخدمات', screens: [{ key: 'svc_bookings', name: 'الحجوزات' }, { key: 'svc_clients', name: 'العملاء / المرضى' }, { key: 'svc_services', name: 'الخدمات والأسعار' }] },
   { key: 'settings', name: 'الإعدادات', screens: [{ key: 'hardware', name: 'الأجهزة والطابعات' }, { key: 'devices', name: 'ربط الأجهزة' }, { key: 'owner_settings', name: 'إعدادات النشاط' }, { key: 'public_profile', name: 'ملف النشاط العام' }, { key: 'store_designer', name: 'متجري' }, { key: 'pay_settings', name: 'إعدادات استقبال المدفوعات' }] },
 ];
@@ -20,7 +21,7 @@ const pick = (...mods: string[]) => MODULES.filter((m) => mods.includes(m.key)).
 const DEFAULTS: Record<Role, string[]> = {
   super_admin: [],
   cfo: ALL_SCREENS.filter((x) => x !== 'rs_driver' && x !== 'store_driver'),
-  accountant: [...pick('reports', 'finance'), 'ct_projects', 'hr_attendance', 'hr_payroll', 'stock', 'hardware'],
+  accountant: [...pick('reports', 'finance', 'accounting'), 'ct_projects', 'hr_attendance', 'hr_payroll', 'stock', 'hardware'],
   branch_manager: ALL_SCREENS.filter((x) => x !== 'rs_driver' && x !== 'store_driver' && x !== 'owner_settings' && x !== 'public_profile' && x !== 'store_designer' && x !== 'pay_settings'),
   cashier: ['pos', 'invoices', 'rs_orders', 'store_orders', 'svc_bookings', 'svc_clients', 'hardware'],
   driver: ['rs_driver', 'store_driver'],
@@ -44,6 +45,7 @@ export const OPTIONAL_MODULES: OptModule[] = [
   { key: 'inventory', ar: 'المخازن والجرد', en: 'Warehouses & stocktake', descAr: 'أرصدة المخازن، أرفف وخانات، جرد بالباركود، هالك وإعدام', descEn: 'Stock levels, shelves, barcode stocktake, damage & write-off' },
   { key: 'purchasing', ar: 'المشتريات والنواقص', en: 'Purchasing & shortages', descAr: 'أوامر شراء، موردين، وتنبيه يومي بالنواقص', descEn: 'Purchase orders, suppliers and a daily low-stock alert' },
   { key: 'finance', ar: 'الديون (الآجل)', en: 'Debts (credit)', descAr: 'الفلوس اللي بره عند العملاء والديون اللي علينا للموردين', descEn: 'Customer receivables and supplier payables' },
+  { key: 'accounting', ar: 'المحاسبة العامة', en: 'General accounting', descAr: 'شجرة حسابات، قيود مزدوجة، ميزان مراجعة، قائمة دخل وميزانية', descEn: 'Chart of accounts, double-entry journals, trial balance, income statement and balance sheet' },
   { key: 'reports', ar: 'التقارير', en: 'Reports', descAr: 'مبيعات ومرتجعات ومخزون وورديات', descEn: 'Sales, returns, stock and shifts' },
   { key: 'hr', ar: 'الموظفين والحضور', en: 'HR & attendance', descAr: 'موظفين وبصمة وحضور ورواتب (مش لازم للنشاط الصغير)', descEn: 'Employees, fingerprint, attendance and payroll' },
 ];
