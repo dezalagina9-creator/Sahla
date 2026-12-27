@@ -370,3 +370,15 @@ test('accounting: القيود لازم تكون متوازنة وكل سطر م
   assert.equal(C.accountNormalBalance('asset', 100, 20), 80);
   assert.equal(C.accountNormalBalance('revenue', 20, 100), 80);
 });
+
+
+test('accounting module is selectable by the super admin and included for accountants', () => {
+  const optional = C.OPTIONAL_MODULES.find((m) => m.key === 'accounting');
+  const module = C.MODULES.find((m) => m.key === 'accounting');
+  assert.ok(optional);
+  assert.ok(module?.screens.some((s) => s.key === 'acc_expenses'));
+  assert.ok(module?.screens.some((s) => s.key === 'acc_transfers'));
+  assert.ok(C.defaultScreens('accountant').includes('acc_expenses'));
+  assert.ok(C.screensForBusiness(C.defaultScreens('accountant'), 'retail', [], ['accounting']).includes('acc_transfers'));
+  assert.ok(!C.screensForBusiness(C.defaultScreens('accountant'), 'retail', [], ['reports']).includes('acc_expenses'));
+});
