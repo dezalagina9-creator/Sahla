@@ -70,7 +70,8 @@ export default function Accounting({ ctx, screen, allowed }: { ctx: Ctx; screen:
   const leafAccounts = useMemo(() => accounts.filter((a) => !a.is_group && a.is_active && a.allow_manual_entry), [accounts]);
   const groupAccounts = useMemo(() => accounts.filter((a) => a.is_group && a.is_active), [accounts]);
   const expenseAccounts = useMemo(() => leafAccounts.filter((a) => a.account_type === 'expense'), [leafAccounts]);
-  const paymentAccounts = useMemo(() => leafAccounts.filter((a) => a.account_type === 'asset' && a.normal_balance === 'debit'), [leafAccounts]);
+  const cashBankParentId = accounts.find((a) => a.code === '1100')?.id;
+  const paymentAccounts = useMemo(() => leafAccounts.filter((a) => a.account_type === 'asset' && a.normal_balance === 'debit' && (a.code === '1110' || a.code === '1120' || a.parent_id === cashBankParentId)), [leafAccounts, cashBankParentId]);
   useEffect(() => { if (!paymentAccountId) setPaymentAccountId(accounts.find((a) => a.code === '1110')?.id || ''); }, [accounts, paymentAccountId]);
   const totals = useMemo(() => journalTotals(lines.map((l) => ({ account_id: l.account_id, debit: minor(l.debit), credit: minor(l.credit) }))), [lines]);
   const depth = (account: Account) => {
