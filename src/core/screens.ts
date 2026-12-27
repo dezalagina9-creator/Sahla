@@ -8,6 +8,7 @@ export const MODULES: ModuleDef[] = [
   { key: 'purchasing', name: 'المشتريات', screens: [{ key: 'pur_orders', name: 'المشتريات والنواقص' }] },
   { key: 'reports', name: 'التقارير', screens: [{ key: 'dashboard', name: 'لوحة المؤشرات' }, { key: 'rep_sales', name: 'تقرير المبيعات' }, { key: 'rep_returns', name: 'تقرير المرتجعات' }, { key: 'rep_damage', name: 'تقرير الهالك' }, { key: 'rep_stock', name: 'تقرير المخزون' }, { key: 'rep_shifts', name: 'تقرير الورديات' }] },
   { key: 'hr', name: 'الموظفين والحضور', screens: [{ key: 'hr_employees', name: 'الموظفين' }, { key: 'hr_devices', name: 'أجهزة البصمة' }, { key: 'hr_attendance', name: 'سجل الحضور والانصراف' }, { key: 'hr_payroll', name: 'الرواتب' }] },
+  { key: 'store', name: 'المتجر والطلبات', screens: [{ key: 'store_orders', name: 'طلبات المتجر' }, { key: 'store_driver', name: 'توصيل المتجر' }] },
   { key: 'restaurant', name: 'المطعم', screens: [{ key: 'rs_orders', name: 'الطلبات والمطبخ' }, { key: 'rs_menu', name: 'المنيو' }, { key: 'rs_tables', name: 'الطاولات و QR' }, { key: 'rs_delivery', name: 'التوصيل والخريطة' }, { key: 'rs_driver', name: 'شاشة الطيار' }] },
   { key: 'contracting', name: 'المقاولات', screens: [{ key: 'ct_projects', name: 'المشاريع والتكاليف' }] },
   { key: 'finance', name: 'الديون', screens: [{ key: 'debts', name: 'الديون (الآجل)' }] },
@@ -18,11 +19,11 @@ export const ALL_SCREENS: string[] = MODULES.flatMap((m) => m.screens.map((s) =>
 const pick = (...mods: string[]) => MODULES.filter((m) => mods.includes(m.key)).flatMap((m) => m.screens.map((s) => s.key));
 const DEFAULTS: Record<Role, string[]> = {
   super_admin: [],
-  cfo: ALL_SCREENS.filter((x) => x !== 'rs_driver'),
+  cfo: ALL_SCREENS.filter((x) => x !== 'rs_driver' && x !== 'store_driver'),
   accountant: [...pick('reports', 'finance'), 'ct_projects', 'hr_attendance', 'hr_payroll', 'stock', 'hardware'],
-  branch_manager: ALL_SCREENS.filter((x) => x !== 'rs_driver' && x !== 'owner_settings' && x !== 'public_profile' && x !== 'store_designer' && x !== 'pay_settings'),
-  cashier: ['pos', 'invoices', 'rs_orders', 'svc_bookings', 'svc_clients', 'hardware'],
-  driver: ['rs_driver'],
+  branch_manager: ALL_SCREENS.filter((x) => x !== 'rs_driver' && x !== 'store_driver' && x !== 'owner_settings' && x !== 'public_profile' && x !== 'store_designer' && x !== 'pay_settings'),
+  cashier: ['pos', 'invoices', 'rs_orders', 'store_orders', 'svc_bookings', 'svc_clients', 'hardware'],
+  driver: ['rs_driver', 'store_driver'],
   storekeeper: ['stock', 'warehouses', 'stocktake', 'pur_orders', 'barcode_print', 'products', 'hardware'],
 };
 export const defaultScreens = (role: Role): string[] => DEFAULTS[role].slice();
