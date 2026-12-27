@@ -16,14 +16,14 @@ export default function Debts({ ctx }: { ctx: Ctx }) {
   const open = async (r: Row) => { setSel(r); setMsg(''); setAmt(''); setNote(''); const { data } = await db().from('party_ledger').select('id,kind,delta,note,created_at').eq('party_kind', kind).eq('party_id', r.id).order('created_at', { ascending: false }).limit(20); setLed((data as Led[]) || []); };
   const add = async (k: 'credit' | 'payment') => {
     if (!sel) return; const m = toMinor(amt); if (!(m > 0)) return setMsg('اكتب مبلغ صح');
-    const { error } = await db().from('party_ledger').insert({ tenant_id: ctx.profile.tenant_id, party_kind: kind, party_id: sel.id, kind: k, delta: k === 'credit' ? m : -m, note: note.trim() || null });
+    const { error } = await db().rpc('finance_record_party_movement', { p_party_kind: kind, p_party_id: sel.id, p_kind: k, p_amount: m, p_note: note.trim() || null, p_payment_account_id: null, p_branch_id: null });
     if (error) return setMsg(error.message); const nr = { ...sel, balance: sel.balance + (k === 'credit' ? m : -m) }; setRows((r) => r.map((x) => (x.id === nr.id ? nr : x))); totals(); open(nr);
   };
   const lbl = (b: number) => (b > 0 ? (cust ? 'ليك عنده' : 'عليك له') : b < 0 ? (cust ? 'ليه عندك (دفع زيادة)' : 'ليك عنده (دفعت زيادة)') : 'مفيش رصيد');
   return (<div className="card"><h3>الديون (الآجل)</h3>
     {tot && <div className="row"><b>الفلوس اللي بره عند العملاء: {fmt(tot.receivable)}</b><b>الديون اللي علينا للموردين: {fmt(tot.payable)}</b></div>}
     <div className="row"><button className={cust ? 'on' : ''} onClick={() => setKind('customer')}>العملاء (ليك)</button><button className={!cust ? 'on' : ''} onClick={() => setKind('supplier')}>الموردين (عليك)</button></div>
-    <small>ضيف العملاء والموردين من شاشة «العملاء والموردين». الأرصدة الافتتاحية بتتحسب هنا تلقائي.</small>
+    <small>ضيف العملاء والموردين من شاشة «العملاء والموردين». كل حركة آجل أو تحصيل أو سداد تُرحّل تلقائياً إلى دفتر الأستاذ.</small>
     <input placeholder="بحث بالاسم" value={q} onChange={(e) => setQ(e.target.value)} />
     {rows.map((r) => <button key={r.id} type="button" className="plc" onClick={() => open(r)}><span className="tx"><b>{r.name}</b><small>{r.phone || ''}</small></span><span className="bd"><b>{fmt(Math.abs(r.balance))}</b><em className={r.balance > 0 ? '' : 'ok'}>{lbl(r.balance)}</em></span></button>)}
     {!rows.length && !busy && <small>مفيش {cust ? 'عملاء' : 'موردين'} لسه.</small>}{more && <button type="button" disabled={busy} onClick={() => load(rows.length, false)}>عرض المزيد</button>}
