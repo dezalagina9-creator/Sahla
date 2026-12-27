@@ -52,10 +52,10 @@ export default function StoreFront({ d, cfg, prods, svcs, more, busy, onMore, on
   }, [d.id]);
   const trackEvent = (event_type: string, product_ref?: string) => {
     if (preview || !d.id) return;
-    const source = new URLSearchParams(location.search).get('utm_source') || undefined;
+    const params = new URLSearchParams(location.search); const source = params.get('utm_source') || undefined; const campaign = params.get('utm_campaign') || undefined;
     let referrer_host = ''; try { referrer_host = document.referrer ? new URL(document.referrer).hostname : ''; } catch { /* ignore */ }
     const width = window.innerWidth; const device_type = width < 600 ? 'mobile' : width < 1024 ? 'tablet' : 'desktop';
-    void db().rpc('store_track_event', { p_tenant_id: d.id, p_event_type: event_type, p_visitor_key: visitorKeys.visitor, p_session_key: visitorKeys.session, p_product_ref: product_ref || null, p_source: source || null, p_referrer_host: referrer_host || null, p_device_type: device_type });
+    void db().rpc('store_track_event', { p_tenant_id: d.id, p_event_type: event_type, p_visitor_key: visitorKeys.visitor, p_session_key: visitorKeys.session, p_product_ref: product_ref || null, p_source: source || null, p_referrer_host: referrer_host || null, p_device_type: device_type, p_campaign: campaign || null });
   };
   useEffect(() => { if (preview || !d.id) return; trackEvent('store_view'); Promise.all([db().rpc('pub_store_rating', { p_tenant_id: d.id }), db().rpc('pub_store_reviews', { p_tenant_id: d.id, p_limit: 6 })]).then(([rating, reviews]) => { if (rating.data) setRatingSummary(rating.data as any); setPublicReviews((reviews.data || []) as any); }); }, [d.id, preview]);
   useEffect(() => { if (!d.id) return; setCustomerToken(lsGet('sahla-store-customer-' + d.id)); setOrderTrack(lsGet('sahla-store-track-' + d.id)); setOrderInfo(null); setCart({}); setFulfillment(d.delivers ? 'delivery' : 'pickup'); }, [d.id]);
