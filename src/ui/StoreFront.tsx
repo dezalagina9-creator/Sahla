@@ -28,6 +28,7 @@ export default function StoreFront({ d, cfg, prods, svcs, more, busy, onMore, on
   const [orderBusy, setOrderBusy] = useState(false);
   const [scan, setScan] = useState(false);
   const [qrToken, setQrToken] = useState('');
+  const [confirmSession, setConfirmSession] = useState('');
   const [scannedAt, setScannedAt] = useState(0);
   const [now, setNow] = useState(Date.now());
   const [reviewRating, setReviewRating] = useState(5);
@@ -88,8 +89,8 @@ export default function StoreFront({ d, cfg, prods, svcs, more, busy, onMore, on
     } catch(e:any) { setOrderMsg(e?.message||'تعذّر إنشاء الطلب.'); }
     finally { setOrderBusy(false); }
   };
-  const onStoreQr = (value:string) => { const token=value.trim(); if(!/^[a-f0-9]{32}$/i.test(token)){setOrderMsg('رمز QR غير صالح.');return;} setQrToken(token);setScannedAt(Date.now());setNow(Date.now());setScan(false);setOrderMsg('تمت قراءة رمز المندوب. راجع بيانات الطلب قبل التأكيد.'); };
-  const confirmStoreDelivery = async () => { if(!customerToken||!orderTrack||!qrToken||now<scannedAt+5000||orderBusy)return;setOrderBusy(true);const {data,error}=await db().rpc('store_confirm_delivery',{p_track:orderTrack,p_customer:customerToken,p_qr_token:qrToken});setOrderBusy(false);if(error){setOrderMsg(error.message);return;}setQrToken('');setScannedAt(0);setOrderMsg((data as any)?.settlement_status==='release_requested'?'تم تأكيد الاستلام وتسجيل طلب تحرير المستحقات.':'تم تأكيد استلام الطلب.');const r=await db().rpc('store_track_order',{p_track:orderTrack});if(r.data)setOrderInfo(r.data); };
+  const onStoreQr = async (value:string) => { const token=value.trim(); if(!/^[a-f0-9]{32}$/i.test(token)){setOrderMsg('رمز QR غير صالح.');return;} const {data,error}=await db().rpc('store_start_delivery_confirmation',{p_track:orderTrack,p_customer:customerToken,p_qr_token:token}); if(error){setOrderMsg(error.message);return;} setQrToken(token);setConfirmSession((data as any).session_id);setScannedAt(Date.now());setNow(Date.now());setScan(false);setOrderMsg('تمت قراءة رمز المندوب. راجع بيانات الطلب قبل التأكيد.'); };
+  const confirmStoreDelivery = async () => { if(!customerToken||!orderTrack||!qrToken||now<scannedAt+5000||orderBusy)return;setOrderBusy(true);const {data,error}=await db().rpc('store_confirm_delivery',{p_track:orderTrack,p_customer:customerToken,p_session_id:confirmSession});setOrderBusy(false);if(error){setOrderMsg(error.message);return;}setQrToken('');setConfirmSession('');setScannedAt(0);setOrderMsg((data as any)?.settlement_status==='release_requested'?'تم تأكيد الاستلام وتسجيل طلب تحرير المستحقات.':'تم تأكيد استلام الطلب.');const r=await db().rpc('store_track_order',{p_track:orderTrack});if(r.data)setOrderInfo(r.data); };
   const submitStoreReview = async () => { if(!customerToken||!orderTrack)return;const {error}=await db().rpc('store_submit_review',{p_track:orderTrack,p_customer:customerToken,p_rating:reviewRating,p_body:reviewText});setReviewMsg(error?error.message:'وصل تقييمك وهو الآن قيد المراجعة. شكراً لك.'); };
   const Prod = (p: SProd) => {
     const img = safeImg(p.image_url); const isCat = cfg.template === 'catalog' && !preview;
