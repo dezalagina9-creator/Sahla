@@ -235,7 +235,8 @@ body.has-nav{padding-bottom:calc(76px + env(safe-area-inset-bottom,0px))}
 .shopc-photo{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0}
 .shopc-photo.solo{opacity:1;animation:shopc-drift 20s ease-in-out infinite alternate}
 .shopc-photo.cycle{animation:shopc-scene 18s ease-in-out infinite}
-.shopc-placeholder{position:absolute;inset:0;display:grid;place-items:center;color:#ffffffd9;background:radial-gradient(circle at 70% 25%,#ffffff30,transparent 32%),linear-gradient(135deg,var(--tone),#163c48)}
+.shopc-placeholder{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;color:#ffffffdf;background:radial-gradient(circle at 70% 25%,#ffffff30,transparent 32%),linear-gradient(135deg,var(--tone),#163c48);background-size:200% 200%;animation:shopc-placeholder-shift 12s ease-in-out infinite alternate}
+.shopc-placeholder-label{font-size:12px;font-weight:700;letter-spacing:.1px;text-shadow:0 2px 8px #0007}
 .shopc-shade{position:absolute;inset:0;z-index:1;background:linear-gradient(180deg,#071d2410 5%,#071d2440 48%,#071d24d9 100%);pointer-events:none}
 .shopc-brand{position:absolute;z-index:2;top:12px;inset-inline-start:12px;width:48px;height:48px;border:2px solid #fff;border-radius:14px;background:#fff;overflow:hidden;box-shadow:0 4px 14px #0003}
 .shopc-brand img{width:100%;height:100%;object-fit:cover}
@@ -250,6 +251,7 @@ body.has-nav{padding-bottom:calc(76px + env(safe-area-inset-bottom,0px))}
 .shopc .chips em.rating{background:#fff4d9;color:#7b4b00;font-weight:800}
 .shopc .chips em.rating small{font-size:10px;opacity:.8}
 .shopc .go{width:100%}
+@keyframes shopc-placeholder-shift{0%{background-position:0% 30%}100%{background-position:100% 70%}}
 @keyframes shopc-drift{0%{transform:scale(1) translate3d(0,0,0)}100%{transform:scale(1.12) translate3d(-1.5%,-1%,0)}}
 @keyframes shopc-scene{0%,40%{opacity:1;transform:scale(1)}50%,100%{opacity:0;transform:scale(1.12) translate3d(-1.5%,0,0)}}
-@media (prefers-reduced-motion:reduce){.shopc-photo.solo,.shopc-photo.cycle{animation:none!important;transform:none!important}.shopc-photo.cycle:first-child{opacity:1}.shopc-photo.cycle:not(:first-child){opacity:0}}
+@media (prefers-reduced-motion:reduce){.shopc-placeholder,.shopc-photo.solo,.shopc-photo.cycle{animation:none!important;transform:none!important}.shopc-photo.cycle:first-child{opacity:1}.shopc-photo.cycle:not(:first-child){opacity:0}}
