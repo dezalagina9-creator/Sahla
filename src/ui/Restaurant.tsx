@@ -38,7 +38,7 @@ const OrderTile = ({ o, tables, drivers, cur, act, assign }: { o: Order; tables:
     <div className="row"><b>#{o.order_no}</b><span className="chip">{t(KIND_AR[o.kind])}{o.table_id && tables[o.table_id] ? ' · ' + tables[o.table_id] : ''}</span><Chip s={o.status} />{(o as any).payment_method && <span className={'chip ' + ((o as any).payment_status === 'paid' ? 'ready' : (o as any).payment_status === 'failed' ? 'cancelled' : 'new')}>{(o as any).payment_status === 'paid' ? 'مدفوع' : (o as any).payment_status === 'pending_verification' ? 'إيصال للمراجعة' : (o as any).payment_status === 'failed' ? 'دفع مرفوض' : 'في انتظار الدفع'}</span>}{(o as any).payment_status === 'pending_verification' && <PayVerify o={o as any} />}<small style={{ marginInlineStart: 'auto' }}>{mins} د</small></div>
     {o.customer_name && <div>{o.customer_name} {o.phone && <span dir="ltr">{o.phone}</span>}</div>}{o.address && <div>{o.address}</div>}
     <ul style={{ margin: 0, paddingInlineStart: 18 }}>{o.rest_order_items.map((i) => <li key={i.id}>{i.qty} × {i.name}{i.note ? ` (${i.note})` : ''}</li>)}</ul>
-    {o.notes && <div className="msg">{o.notes}</div>}{o.invoice_id && <div className="msg">فاتورة {o.invoices?.invoice_no || o.invoice_id.slice(0, 8)} · تم ترحيلها محاسبياً.</div>}{o.invoice_posting_status === 'pending_branch' && <div className="msg">الفاتورة معلقة: لازم تعيين فرع للطلب.</div>}{o.inventory_posting_status === 'not_configured' && o.status === 'delivered' && <small>مخزون وتكلفة مكونات الوجبة لم يتم ربطهما بعد.</small>}
+    {o.notes && <div className="msg">{o.notes}</div>}{o.invoice_id && <div className="msg">فاتورة {o.invoices?.invoice_no || o.invoice_id.slice(0, 8)} · تم ترحيلها محاسبياً.</div>}{o.invoice_posting_status === 'pending_branch' && <div className="msg">الفاتورة معلقة: لازم تعيين فرع للطلب.</div>}{o.inventory_posting_status === 'not_configured' && o.status === 'delivered' && <small>مخزون وتكلفة مكونات الوجبة لم يتم ربطهما بعد.</small>}{o.inventory_posting_status === 'pending_recipe' && <small>وصفة ناقصة: لم يتم خصم المواد الخام لهذا الطلب.</small>}{o.inventory_posting_status === 'no_warehouse' && <small>لا يوجد مستودع مرتبط بالفرع؛ لم يتم خصم المواد الخام.</small>}{o.inventory_posting_status === 'insufficient_stock' && <small>المخزون غير كافٍ لصرف مكونات هذا الطلب.</small>}{o.inventory_posting_status === 'posted' && <small>تم خصم مكونات الوصفة من المخزون.</small>}
     <div className="row"><b>{fmt(o.total, cur)}</b>{o.delivery_fee > 0 && <small>({t('توصيل')} {fmt(o.delivery_fee, cur)})</small>}</div>
     {o.kind === 'delivery' && o.status !== 'delivered' && o.status !== 'cancelled' && <select value={o.driver_id || ''} onChange={(e) => assign(o.id, e.target.value)}><option value="">— الطيار —</option>{drivers.map((d) => <option key={d.user_id} value={d.user_id}>{d.full_name}</option>)}</select>}
     <div className="row">{nx && nx !== 'out' && !(o.kind === 'delivery' && nx === 'delivered') && <button className="pay" onClick={() => act(o.id, nx)}>{label[nx]}</button>}{o.kind === 'delivery' && o.status === 'out' && <small>بانتظار مسح العميل للفاتورة وتأكيد الاستلام من حسابه.</small>}{nx === 'out' && <button className="pay" onClick={() => act(o.id, nx)}>{label.out}</button>}{canCancel(o.status) && <button className="danger" onClick={() => act(o.id, 'cancelled')}>إلغاء</button>}</div></div>);
@@ -57,18 +57,52 @@ function Orders({ ctx }: { ctx: Ctx }) {
     <small>{t('الطلبات والمطبخ')}</small></div>);
 }
 function Menu({ ctx }: { ctx: Ctx }) {
-  const [cats, setCats] = useState<any[]>([]); const [items, setItems] = useState<any[]>([]); const [msg, setMsg] = useState('');
+  const [cats, setCats] = useState<any[]>([]); const [items, setItems] = useState<any[]>([]); const [products, setProducts] = useState<any[]>([]); const [recipes, setRecipes] = useState<any[]>([]); const [msg, setMsg] = useState('');
   const [cn, setCn] = useState(''); const [cne, setCne] = useState(''); const [n, setN] = useState(''); const [ne, setNe] = useState(''); const [pr, setPr] = useState(''); const [cat, setCat] = useState(''); const [ds, setDs] = useState(''); const [img, setImg] = useState('');
-  const load = async () => { setCats((await db().from('menu_categories').select('*').order('sort').order('name')).data || []); setItems((await db().from('menu_items').select('*').order('sort').order('name')).data || []); };
-  useEffect(() => { load(); }, []);
-  const ok = (r: any) => { if (r.error) setMsg(r.error.message); else setMsg(''); load(); };
+  const [recipeMenuItem, setRecipeMenuItem] = useState(''); const [recipeProduct, setRecipeProduct] = useState(''); const [recipeQty, setRecipeQty] = useState('1'); const [recipeWaste, setRecipeWaste] = useState('0');
+  const load = async () => {
+    const [c, i, p, r] = await Promise.all([
+      db().from('menu_categories').select('*').order('sort').order('name'),
+      db().from('menu_items').select('*').order('sort').order('name'),
+      db().from('products').select('id,name,sku,unit,cost').eq('tenant_id', ctx.profile.tenant_id).order('name'),
+      db().from('restaurant_recipe_items').select('id,menu_item_id,product_id,qty,waste_pct').order('created_at'),
+    ]);
+    if (r.error) setMsg(r.error.message);
+    setCats(c.data || []); setItems(i.data || []); setProducts(p.data || []); setRecipes(r.data || []);
+  };
+  useEffect(() => { void load(); }, []);
+  useEffect(() => { if (!recipeMenuItem && items.length) setRecipeMenuItem(items[0].id); }, [items, recipeMenuItem]);
+  const ok = (r: any) => { if (r.error) setMsg(r.error.message); else setMsg(''); void load(); };
+  const saveRecipe = async () => {
+    const qty = Number(recipeQty), waste = Number(recipeWaste);
+    if (!recipeMenuItem || !recipeProduct || !Number.isFinite(qty) || qty <= 0 || !Number.isFinite(waste) || waste < 0 || waste > 100) return setMsg('اختار صنفاً ومادة خام، وحدد كمية صحيحة ونسبة هالك من 0 إلى 100');
+    ok(await db().from('restaurant_recipe_items').upsert({
+      tenant_id: ctx.profile.tenant_id, menu_item_id: recipeMenuItem, product_id: recipeProduct, qty, waste_pct: waste,
+    }, { onConflict: 'tenant_id,menu_item_id,product_id' }));
+  };
+  const deleteRecipe = async (id: string) => { if (confirmDel('مكون الوصفة')) ok(await db().from('restaurant_recipe_items').delete().eq('id', id)); };
   return (<div className="pos"><div className="card"><h3>الأقسام</h3><div className="row"><input placeholder="اسم القسم" value={cn} onChange={(e) => setCn(e.target.value)} /><input dir="ltr" placeholder="Name (EN)" value={cne} onChange={(e) => setCne(e.target.value)} /><button disabled={!cn.trim()} onClick={async () => { ok(await db().from('menu_categories').insert({ tenant_id: ctx.profile.tenant_id, name: cn.trim(), name_en: cne.trim() || null, sort: cats.length })); setCn(''); setCne(''); }}>إضافة قسم</button></div>
     <div className="row">{cats.map((c) => <span key={c.id} className="chip">{c.name} <small onClick={async () => confirmDel(c.name) && ok(await db().from('menu_categories').delete().eq('id', c.id))}>✕</small></span>)}</div></div>
     <div className="card"><h3>صنف جديد</h3><div className="row"><input placeholder="اسم الصنف" value={n} onChange={(e) => setN(e.target.value)} /><input dir="ltr" placeholder="Name (EN)" value={ne} onChange={(e) => setNe(e.target.value)} /><input inputMode="decimal" style={{ width: 100 }} placeholder="السعر" value={pr} onChange={(e) => setPr(e.target.value)} /><select value={cat} onChange={(e) => setCat(e.target.value)}><option value="">بدون قسم</option>{cats.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select></div>
       <div className="row"><input style={{ flex: 1 }} placeholder="وصف قصير (اختياري)" value={ds} onChange={(e) => setDs(e.target.value)} /><input dir="ltr" style={{ flex: 1 }} placeholder="رابط صورة (اختياري)" value={img} onChange={(e) => setImg(e.target.value)} /></div>
       <button className="pay" disabled={!n.trim() || !(Number(pr) >= 0) || pr === ''} onClick={async () => { ok(await db().from('menu_items').insert({ tenant_id: ctx.profile.tenant_id, category_id: cat || null, name: n.trim(), name_en: ne.trim() || null, description: ds.trim() || null, image_url: img.trim() || null, price: toMinor(pr), sort: items.length })); setN(''); setNe(''); setPr(''); setDs(''); setImg(''); }}>إضافة للمنيو</button>{msg && <div className="msg">{msg}</div>}</div>
     <table><thead><tr><th>الصنف</th><th>القسم</th><th>السعر</th><th>متاح</th><th /></tr></thead><tbody>{items.map((i) => <tr key={i.id}><td>{i.name}{i.name_en && <small> / {i.name_en}</small>}</td><td>{cats.find((c) => c.id === i.category_id)?.name || '—'}</td><td>{fmt(i.price, ctx.currency)}</td><td><input type="checkbox" checked={i.is_available} onChange={async (e) => ok(await db().from('menu_items').update({ is_available: e.target.checked }).eq('id', i.id))} /></td><td><button className="danger" onClick={async () => confirmDel(i.name) && ok(await db().from('menu_items').delete().eq('id', i.id))}>حذف</button></td></tr>)}</tbody></table>
-    {!items.length && <div className="card">المنيو فاضي. ضيف أقسام وأصناف وتظهر للعملاء فوراً.</div>}<BuilderAdmin ctx={ctx} /></div>);
+    {!items.length && <div className="card">المنيو فاضي. ضيف أقسام وأصناف وتظهر للعملاء فوراً.</div>}
+    <div className="card"><h3>وصفات الأصناف وربط المخزون</h3><p>حدد المواد الخام التي يستهلكها كل صنف، والكمية اللازمة لكل وجبة ونسبة الهالك. عند تسليم الطلب تُخصم المكونات من مخزون فرع المطعم ويُحسب سعر التكلفة في الفاتورة.</p>
+      <div className="row" style={{ flexWrap: 'wrap' }}>
+        <select value={recipeMenuItem} onChange={(e) => setRecipeMenuItem(e.target.value)}><option value="">اختار صنف المنيو</option>{items.map((i) => <option key={i.id} value={i.id}>{i.name}</option>)}</select>
+        <select value={recipeProduct} onChange={(e) => setRecipeProduct(e.target.value)}><option value="">اختار المادة الخام</option>{products.map((p) => <option key={p.id} value={p.id}>{p.name} · {p.sku || 'بدون كود'} · {p.unit || ''}</option>)}</select>
+        <label>الكمية لكل وجبة <input style={{ width: 100 }} inputMode="decimal" value={recipeQty} onChange={(e) => setRecipeQty(e.target.value)} /></label>
+        <label>الهالك % <input style={{ width: 80 }} inputMode="decimal" value={recipeWaste} onChange={(e) => setRecipeWaste(e.target.value)} /></label>
+        <button className="pay" disabled={!items.length || !products.length} onClick={() => void saveRecipe()}>حفظ المكون</button>
+      </div>
+      {!products.length && <div className="msg">أضف المواد الخام أولاً إلى قائمة المنتجات والمخزون.</div>}
+      <table><thead><tr><th>صنف المنيو</th><th>المادة الخام</th><th>الكمية</th><th>الهالك</th><th>التكلفة الحالية</th><th /></tr></thead><tbody>
+        {recipes.map((r) => { const p = products.find((x) => x.id === r.product_id); const m = items.find((x) => x.id === r.menu_item_id); return <tr key={r.id}><td>{m?.name || 'صنف محذوف'}</td><td>{p?.name || 'مادة محذوفة'}</td><td>{r.qty} {p?.unit || ''}</td><td>{Number(r.waste_pct || 0)}%</td><td>{p?.cost == null ? 'التكلفة غير محددة' : fmt(p.cost, ctx.currency)}</td><td><button className="danger" onClick={() => void deleteRecipe(r.id)}>حذف</button></td></tr>; })}
+      </tbody></table>
+      {!recipes.length && <small>لم يتم ربط وصفات بعد. الأصناف غير المرتبطة ستظهر طلباتها بحالة «وصفة ناقصة» ولن تخصم مكونات عشوائياً.</small>}
+    </div>
+    <BuilderAdmin ctx={ctx} /></div>);
 }
 const confirmDel = (n: string) => window.confirm('حذف ' + n + '؟');
 function Tables({ ctx }: { ctx: Ctx }) {
