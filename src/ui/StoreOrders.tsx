@@ -3,7 +3,7 @@ import { db } from './cloud';
 import type { Ctx } from './session';
 import Qr from './Qr';
 
-type Order = { id:string; order_no:number; status:string; fulfillment:string; customer_name:string; phone:string; address:string|null; subtotal:number; delivery_fee:number; total:number; driver_id:string|null; payment_status:string; payment_method:string|null; created_at:string; items:Array<{id:string;product_name:string;qty:number;unit_price:number;line_total:number}> };
+type Order = { id:string; order_no:number; status:string; fulfillment:string; customer_name:string; phone:string; address:string|null; subtotal:number; delivery_fee:number; total:number; driver_id:string|null; payment_status:string; payment_method:string|null; created_at:string; invoice_no?:string|null; invoice_posting_status?:string; inventory_posting_status?:string; items:Array<{id:string;product_name:string;qty:number;unit_price:number;line_total:number}> };
 type Driver = { user_id:string; full_name:string|null };
 const money=(n:number,cur:string)=>new Intl.NumberFormat('ar-EG',{style:'currency',currency:cur||'EGP',maximumFractionDigits:2}).format(Number(n||0)/100);
 const stateName:Record<string,string>={new:'طلب جديد',preparing:'قيد التجهيز',ready:'جاهز',out:'مع المندوب',delivered:'تم التسليم',cancelled:'ملغي'};
@@ -23,7 +23,7 @@ export default function StoreOrders({ctx,screen}:{ctx:Ctx;screen:'store_orders'|
     {orders.map(o=><div className="tile" key={o.id}><div className="row"><b>طلب #{o.order_no}</b><span className="chip">{stateName[o.status]||o.status}</span><span className="chip">{o.fulfillment==='delivery'?'توصيل':'استلام'}</span></div>
       <div><b>{o.customer_name}</b> · <a href={'tel:'+o.phone} dir="ltr">{o.phone}</a></div>{o.address&&<div>{o.address}</div>}
       <ul>{(o.items||[]).map(i=><li key={i.id}>{i.qty} × {i.product_name} — {money(i.line_total,ctx.currency)}</li>)}</ul>
-      <div className="row"><b>{money(o.total,ctx.currency)}</b><small>{o.payment_status==='paid'?'مدفوع':'الدفع عند الاستلام / غير مدفوع'}</small></div>
+      <div className="row"><b>{money(o.total,ctx.currency)}</b><small>{o.payment_status==='paid'?'مدفوع':'الدفع عند الاستلام / غير مدفوع'}</small></div>{o.invoice_no&&<small>فاتورة: {o.invoice_no}</small>}{o.status==='delivered'&&<small>حالة الفاتورة: {o.invoice_posting_status==='posted'?'تم الترحيل':o.invoice_posting_status||'قيد المعالجة'} · المخزون: {o.inventory_posting_status==='posted'?'تم الخصم':o.inventory_posting_status==='insufficient_stock'?'رصيد غير كافٍ':o.inventory_posting_status==='no_warehouse'?'لا يوجد مخزن':'قيد المعالجة'}</small>}
       {!driverMode&&o.status!=='delivered'&&o.status!=='cancelled'&&o.fulfillment==='delivery'&&<select value={o.driver_id||''} onChange={e=>assign(o.id,e.target.value)}><option value="">اختيار المندوب</option>{drivers.map(d=><option key={d.user_id} value={d.user_id}>{d.full_name||d.user_id}</option>)}</select>}
       {!driverMode&&o.status==='new'&&<button className="pay" disabled={busy} onClick={()=>act(o.id,'preparing')}>بدء التجهيز</button>}
       {!driverMode&&o.status==='preparing'&&<button className="pay" disabled={busy} onClick={()=>act(o.id,'ready')}>تجهيز الطلب</button>}
