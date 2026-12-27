@@ -12,7 +12,7 @@ export const MODULES: ModuleDef[] = [
   { key: 'restaurant', name: 'المطعم', screens: [{ key: 'rs_orders', name: 'الطلبات والمطبخ' }, { key: 'rs_menu', name: 'المنيو' }, { key: 'rs_tables', name: 'الطاولات و QR' }, { key: 'rs_delivery', name: 'التوصيل والخريطة' }, { key: 'rs_driver', name: 'شاشة الطيار' }] },
   { key: 'contracting', name: 'المقاولات', screens: [{ key: 'ct_projects', name: 'المشاريع والتكاليف' }] },
   { key: 'finance', name: 'الديون', screens: [{ key: 'debts', name: 'الديون (الآجل)' }] },
-  { key: 'accounting', name: 'المحاسبة العامة', screens: [{ key: 'acc_accounts', name: 'شجرة الحسابات' }, { key: 'acc_journals', name: 'القيود اليومية' }, { key: 'acc_trial_balance', name: 'ميزان المراجعة' }, { key: 'acc_profit_loss', name: 'قائمة الدخل' }, { key: 'acc_balance_sheet', name: 'الميزانية العمومية' }] },
+  { key: 'accounting', name: 'المحاسبة العامة', screens: [{ key: 'acc_accounts', name: 'شجرة الحسابات' }, { key: 'acc_journals', name: 'القيود اليومية' }, { key: 'acc_expenses', name: 'سندات المصروفات' }, { key: 'acc_trial_balance', name: 'ميزان المراجعة' }, { key: 'acc_profit_loss', name: 'قائمة الدخل' }, { key: 'acc_balance_sheet', name: 'الميزانية العمومية' }] },
   { key: 'services', name: 'الحجوزات والخدمات', screens: [{ key: 'svc_bookings', name: 'الحجوزات' }, { key: 'svc_clients', name: 'العملاء / المرضى' }, { key: 'svc_services', name: 'الخدمات والأسعار' }] },
   { key: 'settings', name: 'الإعدادات', screens: [{ key: 'hardware', name: 'الأجهزة والطابعات' }, { key: 'devices', name: 'ربط الأجهزة' }, { key: 'owner_settings', name: 'إعدادات النشاط' }, { key: 'public_profile', name: 'ملف النشاط العام' }, { key: 'store_designer', name: 'متجري' }, { key: 'pay_settings', name: 'إعدادات استقبال المدفوعات' }] },
 ];
