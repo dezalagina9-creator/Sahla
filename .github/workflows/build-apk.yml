@@ -11,11 +11,17 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
-        with: { node-version: 20 }
+        with:
+          node-version: 20
+          cache: npm
       - uses: actions/setup-java@v4
-        with: { distribution: temurin, java-version: 21 }
-      - run: npm install
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@v4
+      - run: npm install --no-audit --no-fund
       - run: npm test
+      - run: npm run typecheck
       - run: npm run build
         env:
           VITE_SUPABASE_URL: ${{ vars.SUPABASE_URL }}
@@ -32,15 +38,30 @@ jobs:
           sed -i 's#<application#<uses-permission android:name="android.permission.CAMERA" />\n    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />\n    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />\n    <uses-permission android:name="android.permission.BLUETOOTH" />\n    <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />\n    <uses-feature android:name="android.hardware.camera" android:required="false" />\n    <application#' $M
           sed -i '0,/<\/activity>/s#</activity>#<intent-filter><action android:name="android.intent.action.VIEW" /><category android:name="android.intent.category.DEFAULT" /><category android:name="android.intent.category.BROWSABLE" /><data android:scheme="com.nodeva.one" android:host="auth" /></intent-filter></activity>#' $M
           grep -n "permission\|intent-filter\|scheme" $M
-      - name: Build debug APK
+      - name: Build debug APK with retry
         working-directory: android
-        run: ./gradlew assembleDebug --no-daemon
+        shell: bash
+        run: |
+          for attempt in 1 2 3; do
+            if ./gradlew assembleDebug --no-daemon --max-workers=2; then
+              exit 0
+            fi
+            if [ "$attempt" -lt 3 ]; then
+              delay=$((attempt * 30))
+              echo "Gradle build failed; retrying in ${delay}s (attempt $((attempt + 1))/3)"
+              sleep "$delay"
+            fi
+          done
+          exit 1
       - name: Rename
-        run: cp android/app/build/outputs/apk/debug/app-debug.apk nodeva-one.apk
+        run: cp android/app/build/outputs/apk/debug/app-debug.apk sahla.apk
       - uses: actions/upload-artifact@v4
-        with: { name: nodeva-one-apk, path: nodeva-one.apk }
+        with:
+          name: sahla-apk
+          path: sahla.apk
       - name: Publish release
-        env: { GH_TOKEN: "${{ secrets.GITHUB_TOKEN }}" }
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           TAG="apk-$(date +%Y%m%d-%H%M)"
-          gh release create "$TAG" nodeva-one.apk --title "Nodeva One $TAG" --notes "نسخة تجريبية (debug). حمّل الملف وثبّته على الأندرويد."
+          gh release create "$TAG" sahla.apk --title "Sahla $TAG" --notes "نسخة تجريبية (debug). حمّل الملف وثبّته على الأندرويد."
