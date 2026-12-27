@@ -3,13 +3,14 @@ import { fmt, journalTotals, validateJournal } from '../core';
 import { db } from './cloud';
 import type { Ctx } from './session';
 
-type Screen = 'acc_accounts' | 'acc_journals' | 'acc_trial_balance' | 'acc_profit_loss' | 'acc_balance_sheet';
+type Screen = 'acc_accounts' | 'acc_journals' | 'acc_expenses' | 'acc_trial_balance' | 'acc_profit_loss' | 'acc_balance_sheet';
 type Account = { id: string; parent_id: string | null; code: string; name: string; name_en: string | null; account_type: string; normal_balance: string; is_group: boolean; is_active: boolean; allow_manual_entry: boolean };
 type Balance = { account_id: string; code: string; name: string; parent_id: string | null; account_type: string; normal_balance: string; debit: number; credit: number; debit_balance: number; credit_balance: number };
 type DraftLine = { account_id: string; debit: string; credit: string; description: string };
 const SCREENS: { key: Screen; name: string }[] = [
   { key: 'acc_accounts', name: 'شجرة الحسابات' },
   { key: 'acc_journals', name: 'القيود اليومية' },
+  { key: 'acc_expenses', name: 'سندات المصروفات' },
   { key: 'acc_trial_balance', name: 'ميزان المراجعة' },
   { key: 'acc_profit_loss', name: 'قائمة الدخل' },
   { key: 'acc_balance_sheet', name: 'الميزانية العمومية' },
@@ -24,6 +25,13 @@ export default function Accounting({ ctx, screen, allowed }: { ctx: Ctx; screen:
   const [accounts, setAccounts] = useState<Account[]>([]);
   const [journals, setJournals] = useState<any[]>([]);
   const [balances, setBalances] = useState<Balance[]>([]);
+  const [expenses, setExpenses] = useState<any[]>([]);
+  const [expenseDate, setExpenseDate] = useState(today());
+  const [expenseAccountId, setExpenseAccountId] = useState('');
+  const [paymentAccountId, setPaymentAccountId] = useState('');
+  const [expenseAmount, setExpenseAmount] = useState('');
+  const [expenseDescription, setExpenseDescription] = useState('');
+  const [receiptUrl, setReceiptUrl] = useState('');
   const [from, setFrom] = useState(() => new Date(new Date().getFullYear(), 0, 1).toISOString().slice(0, 10));
   const [to, setTo] = useState(today());
   const [branch, setBranch] = useState('');
@@ -41,23 +49,29 @@ export default function Accounting({ ctx, screen, allowed }: { ctx: Ctx; screen:
     setBusy(true); setMsg('');
     const seeded = await db().rpc('finance_ensure_chart');
     if (seeded.error) { setBusy(false); setMsg(seeded.error.message); return; }
-    const [a, j, b] = await Promise.all([
+    const [a, j, b, e] = await Promise.all([
       db().from('finance_accounts').select('id,parent_id,code,name,name_en,account_type,normal_balance,is_group,is_active,allow_manual_entry').order('code'),
       db().from('finance_journals').select('id,entry_no,entry_date,description,status,branch_id,total_debit,total_credit,created_at').order('entry_date', { ascending: false }).limit(200),
       db().rpc('finance_trial_balance', { p_from: section === 'acc_balance_sheet' ? null : (from || null), p_to: to || today(), p_branch_id: branch || null }),
+      db().from('finance_expenses').select('id,expense_no,expense_date,description,amount,expense_account_id,payment_account_id,branch_id,receipt_url,journal_id').order('expense_date', { ascending: false }).limit(100),
     ]);
     setBusy(false);
     if (a.error) return setMsg(a.error.message);
     if (j.error) return setMsg(j.error.message);
     if (b.error) return setMsg(b.error.message);
+    if (e.error) return setMsg(e.error.message);
     setAccounts((a.data || []) as Account[]);
     setJournals((j.data || []) as any[]);
     setBalances((b.data || []) as Balance[]);
+    setExpenses((e.data || []) as any[]);
   };
   useEffect(() => { void load(); }, [section, from, to, branch]);
 
   const leafAccounts = useMemo(() => accounts.filter((a) => !a.is_group && a.is_active && a.allow_manual_entry), [accounts]);
   const groupAccounts = useMemo(() => accounts.filter((a) => a.is_group && a.is_active), [accounts]);
+  const expenseAccounts = useMemo(() => leafAccounts.filter((a) => a.account_type === 'expense'), [leafAccounts]);
+  const paymentAccounts = useMemo(() => leafAccounts.filter((a) => a.account_type === 'asset' && a.normal_balance === 'debit'), [leafAccounts]);
+  useEffect(() => { if (!paymentAccountId) setPaymentAccountId(accounts.find((a) => a.code === '1110')?.id || ''); }, [accounts, paymentAccountId]);
   const totals = useMemo(() => journalTotals(lines.map((l) => ({ account_id: l.account_id, debit: minor(l.debit), credit: minor(l.credit) }))), [lines]);
   const depth = (account: Account) => {
     let d = 0, parent = account.parent_id; const seen = new Set<string>();
@@ -92,6 +106,20 @@ export default function Accounting({ ctx, screen, allowed }: { ctx: Ctx; screen:
     if (error) return setMsg(error.message);
     setNewAccount({ code: '', name: '', name_en: '', parent_id: '', normal_balance: 'debit' });
     await load(); setMsg('تم إضافة الحساب');
+  };
+  const addExpense = async () => {
+    const amount = minor(expenseAmount);
+    if (!expenseAccountId || !paymentAccountId || amount <= 0 || expenseDescription.trim().length < 2) return setMsg('اختار حساب المصروف وحساب السداد واكتب المبلغ والبيان');
+    setBusy(true); setMsg('');
+    const { data, error } = await db().rpc('finance_record_expense', {
+      p_expense_date: expenseDate, p_branch_id: branch || null, p_expense_account_id: expenseAccountId,
+      p_payment_account_id: paymentAccountId, p_amount: amount, p_description: expenseDescription.trim(),
+      p_receipt_url: receiptUrl.trim() || null, p_idempotency_key: crypto.randomUUID(),
+    });
+    setBusy(false);
+    if (error) return setMsg(error.message);
+    setExpenseAmount(''); setExpenseDescription(''); setReceiptUrl(''); await load();
+    setMsg('تم تسجيل المصروف ' + String((data as any)?.expense_no || ''));
   };
   const sum = (type: string, side: 'debit' | 'credit') => balances.filter((b) => b.account_type === type).reduce((s, b) => s + Number(b[side + '_balance' as 'debit_balance' | 'credit_balance']), 0);
   const revenue = sum('revenue', 'credit') - sum('revenue', 'debit');
@@ -140,6 +168,15 @@ export default function Accounting({ ctx, screen, allowed }: { ctx: Ctx; screen:
       <div className="row" style={{ flexWrap: 'wrap', marginTop: 10 }}><button onClick={() => setLines((old) => [...old, blankLine()])} disabled={lines.length >= 100}>إضافة سطر</button><b>المدين: {fmt(totals.debit, ctx.currency)}</b><b>الدائن: {fmt(totals.credit, ctx.currency)}</b><b className={totals.difference === 0 && totals.debit > 0 ? 'ok' : 'bad'}>الفرق: {fmt(Math.abs(totals.difference), ctx.currency)}</b><button className="pay" disabled={busy} onClick={() => void post()}>ترحيل القيد</button></div>
       </div>}
       <div className="card"><b>آخر القيود المرحلة</b><table><thead><tr><th>رقم القيد</th><th>التاريخ</th><th>البيان</th><th>مدين</th><th>دائن</th><th>الحالة</th></tr></thead><tbody>{journals.map((j) => <tr key={j.id}><td dir="ltr">{j.entry_no}</td><td>{j.entry_date}</td><td>{j.description}</td><td>{fmt(j.total_debit, ctx.currency)}</td><td>{fmt(j.total_credit, ctx.currency)}</td><td>{j.status === 'posted' ? 'مرحّل' : j.status}</td></tr>)}</tbody></table>{!journals.length && <small>لا توجد قيود بعد.</small>}</div>
+    </>}
+    {section === 'acc_expenses' && <>
+      {canPost && <div className="card"><b>سند مصروف جديد</b><div className="row" style={{ flexWrap: 'wrap' }}>
+        <label>التاريخ <input type="date" value={expenseDate} onChange={(e) => setExpenseDate(e.target.value)} /></label>
+        <select value={expenseAccountId} onChange={(e) => setExpenseAccountId(e.target.value)}><option value="">حساب المصروف</option>{expenseAccounts.map((a) => <option key={a.id} value={a.id}>{a.code} · {a.name}</option>)}</select>
+        <select value={paymentAccountId} onChange={(e) => setPaymentAccountId(e.target.value)}><option value="">حساب السداد</option>{paymentAccounts.map((a) => <option key={a.id} value={a.id}>{a.code} · {a.name}</option>)}</select>
+        <input inputMode="decimal" style={{ width: 130 }} placeholder="المبلغ" value={expenseAmount} onChange={(e) => setExpenseAmount(e.target.value)} />
+      </div><div className="row" style={{ flexWrap: 'wrap' }}><input style={{ flex: 1, minWidth: 200 }} placeholder="بيان المصروف" value={expenseDescription} onChange={(e) => setExpenseDescription(e.target.value)} /><input style={{ flex: 1, minWidth: 180 }} placeholder="رابط الإيصال (اختياري)" value={receiptUrl} onChange={(e) => setReceiptUrl(e.target.value)} /><button className="pay" disabled={busy} onClick={() => void addExpense()}>حفظ وترحيل</button></div><small>يتم إنشاء سند المصروف وقيده في الأستاذ العام في نفس العملية.</small></div>}
+      <div className="card"><b>سجل المصروفات</b><table><thead><tr><th>رقم السند</th><th>التاريخ</th><th>البيان</th><th>حساب المصروف</th><th>السداد من</th><th>المبلغ</th></tr></thead><tbody>{expenses.map((e) => <tr key={e.id}><td dir="ltr">{e.expense_no}</td><td>{e.expense_date}</td><td>{e.description}</td><td>{accounts.find((a) => a.id === e.expense_account_id)?.name || '—'}</td><td>{accounts.find((a) => a.id === e.payment_account_id)?.name || '—'}</td><td>{fmt(e.amount, ctx.currency)}</td></tr>)}</tbody></table>{!expenses.length && <small>لا توجد مصروفات مسجلة.</small>}</div>
     </>}
     {section === 'acc_trial_balance' && <div className="card"><b>ميزان المراجعة</b><p>الأرصدة المعروضة ناتجة عن القيود المرحلة فقط.</p><table><thead><tr><th>الكود</th><th>الحساب</th><th>مدين</th><th>دائن</th><th>رصيد مدين</th><th>رصيد دائن</th></tr></thead><tbody>{balances.map((b) => <tr key={b.account_id}><td dir="ltr">{b.code}</td><td>{b.name}</td><td>{fmt(b.debit, ctx.currency)}</td><td>{fmt(b.credit, ctx.currency)}</td><td>{fmt(b.debit_balance, ctx.currency)}</td><td>{fmt(b.credit_balance, ctx.currency)}</td></tr>)}</tbody><tfoot><tr><th colSpan={2}>الإجمالي</th><th>{fmt(balances.reduce((s,b)=>s+Number(b.debit),0),ctx.currency)}</th><th>{fmt(balances.reduce((s,b)=>s+Number(b.credit),0),ctx.currency)}</th><th>{fmt(balances.reduce((s,b)=>s+Number(b.debit_balance),0),ctx.currency)}</th><th>{fmt(balances.reduce((s,b)=>s+Number(b.credit_balance),0),ctx.currency)}</th></tr></tfoot></table></div>}
     {section === 'acc_profit_loss' && <div className="card"><b>قائمة الدخل</b><p>الفترة: {from || 'من البداية'} — {to}</p>
