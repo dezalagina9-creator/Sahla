@@ -13,11 +13,11 @@ Deno.serve(async (req) => {
     if (typeof return_url !== 'string' || !/^https?:\/\//i.test(return_url) || return_url.length > 500) return json({ error: 'bad_return_url' }, 400);
     const base = Deno.env.get('SUPABASE_URL')!; const sb = createClient(base, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, { auth: { persistSession: false } });
     // يدعم طلب المتجر العام وطلبات المطاعم والحجوزات. بيانات مفاتيح التاجر لا تغادر السيرفر.
-    let o: { id: string; tenant_id: string; total: number; payment_status: string; phone: string | null; customer_name: string | null } | null = null; let kind: 'order' | 'store_order' | 'booking' = 'order';
-    const { data: so } = await sb.from('store_orders').select('id,tenant_id,total,payment_status,phone,customer_name').eq('track_token', track).maybeSingle();
+    let o: { id: string; tenant_id: string; total: number; payment_status: string; phone: string | null; customer_name: string | null; status?: string } | null = null; let kind: 'order' | 'store_order' | 'booking' = 'order';
+    const { data: so } = await sb.from('store_orders').select('id,tenant_id,total,payment_status,phone,customer_name,status').eq('track_token', track).maybeSingle();
     if (so) { o = so as any; kind = 'store_order'; }
     else {
-      const { data: ro } = await sb.from('rest_orders').select('id,tenant_id,total,payment_status,phone,customer_name').eq('track_token', track).maybeSingle();
+      const { data: ro } = await sb.from('rest_orders').select('id,tenant_id,total,payment_status,phone,customer_name,status').eq('track_token', track).maybeSingle();
       if (ro) o = ro as any;
       else {
       const { data: b } = await sb.from('svc_bookings').select('id,tenant_id,amount_due,pay_status,request_phone,status,svc_clients(name)').eq('track', track).maybeSingle();
@@ -25,7 +25,9 @@ Deno.serve(async (req) => {
       }
     }
     if (!o) return json({ error: 'order_not_found' }, 404);
-    if (o.payment_status === 'paid') return json({ error: 'already_paid' }, 409);
+    if (o.payment_status === 'paid' || o.payment_status === 'refunded') return json({ error: 'already_paid' }, 409);
+    if (kind !== 'booking' && o.status === 'cancelled') return json({ error: 'cancelled' }, 409);
+    if (kind === 'store_order' && (o.payment_status !== 'unpaid' || o.status === 'delivered')) return json({ error: 'order_not_payable' }, 409);
     const { data: s } = await sb.from('store_payment_settings').select('*').eq('tenant_id', o.tenant_id).maybeSingle();
     if (!s || !s.is_prepaid_enabled || !(s.active_gateway === gateway || s.active_gateway === 'both')) return json({ error: 'gateway_not_enabled' }, 400);
     // الدفع المباشر لحساب التاجر مدعوم؛ وضع الضمان لا يُفعّل قبل اعتماد موفر تسوية حقيقي.
