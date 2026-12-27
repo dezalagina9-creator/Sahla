@@ -54,6 +54,6 @@ export default function Reports({ ctx, allowed }: { ctx: Ctx; allowed: string[] 
     {tab === 'destroy' && <table><thead><tr><th>المخزن</th><th>الصنف</th><th>الكمية المعدومة</th></tr></thead><tbody>{rows.map((r, i) => <tr key={i}><td>{r.warehouse_name}</td><td>{r.product_name}</td><td>{r.qty}</td></tr>)}</tbody></table>}
     {tab === 'stock' && <table><thead><tr><th>المخزن</th><th>الصنف</th><th>الرصيد</th></tr></thead><tbody>{rows.map((r, i) => <tr key={i}><td>{r.warehouse_name}</td><td>{r.product_name}</td><td>{r.qty}</td></tr>)}</tbody></table>}
     {tab === 'shifts' && <table><thead><tr><th>الفرع</th><th>فتح</th><th>متوقع</th><th>معدود</th><th>الفرق</th></tr></thead><tbody>{rows.map((r, i) => <tr key={i}><td>{r.branch_name}</td><td>{new Date(r.opened_at).toLocaleString('ar-EG')}</td><td>{r.expected_cash == null ? '—' : money(r.expected_cash)}</td><td>{r.counted_cash == null ? '—' : money(r.counted_cash)}</td><td>{r.variance == null ? '—' : money(r.variance)}</td></tr>)}</tbody></table>}
-    {!busy && !rows.length && !err && <div>مفيش بيانات في الفترة دي.</div>}
-    <button onClick={csv}>تصدير Excel (CSV)</button></div>);
+    {tab !== 'store' && !busy && !rows.length && !err && <div>مفيش بيانات في الفترة دي.</div>}
+    {tab !== 'store' && <button onClick={csv}>تصدير Excel (CSV)</button>}</div>);
 }
