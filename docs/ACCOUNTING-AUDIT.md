@@ -1,0 +1,21 @@
+# Accounting follow-up: supplier purchase returns
+
+## Implemented
+- Partial and repeated returns can reference received purchase-order lines only.
+- Returned quantity is capped at received quantity less previously posted returns.
+- The RPC locks the purchase order and affected warehouse/product pairs before checking on-hand stock.
+- A return cannot remove more units than are currently available in the purchase warehouse.
+- Inventory movements are immutable negative return movements.
+- The credit note uses the original purchase-line unit cost, reduces inventory (debit supplier payable / credit inventory), and creates a supplier-ledger payment movement with an explicit credit-note description.
+- The operation is atomic and supports a client request key to prevent duplicate posting after retries.
+- Direct table access is revoked; tenant- and role-checked RPCs provide the UI data and posting action.
+- Credit purchase journal lines now carry the supplier party dimension; the internal posting helper is not directly executable by authenticated clients.
+
+## Accounting boundary
+A purchase return creates a supplier credit note; it does not claim that cash has been refunded. If the supplier later pays cash/bank, that settlement must be recorded separately using the supplier payment workflow. Purchase line schema currently has no separate tax/freight components, so the credit note reverses the recorded inventory cost only.
+
+## Remaining audit items
+- Cash/bank settlement of supplier credit notes and supplier advances.
+- Refund/cancel paid store orders before delivery.
+- External marketplace escrow and settlement adapter.
+- Full end-to-end purchase/return tests require a non-production tenant with real seeded test data; no synthetic production transactions were created.
