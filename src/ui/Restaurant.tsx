@@ -93,18 +93,21 @@ function Delivery({ ctx }: { ctx: Ctx }) {
     {!live.length && <div className="card">{t('توصيل')}: مفيش طلبات جارية.</div>}</div>);
 }
 function Driver({ ctx }: { ctx: Ctx }) {
-  const { orders, reload } = useOrders(true); const [on, setOn] = useState(false); const [pos, setPos] = useState<{ lat: number; lng: number } | null>(null); const [msg, setMsg] = useState(''); const last = useRef(0);
+  const { orders, reload } = useOrders(true); const [on, setOn] = useState(false); const [pos, setPos] = useState<{ lat: number; lng: number } | null>(null); const [msg, setMsg] = useState(''); const [qr, setQr] = useState<Record<string,string>>({}); const last = useRef(0);
   useEffect(() => {
     if (!on) return; if (!navigator.geolocation) { setMsg('الجهاز مش بيدعم تحديد الموقع'); return; }
     const id = navigator.geolocation.watchPosition((p) => { const q = { lat: p.coords.latitude, lng: p.coords.longitude }; setPos(q); if (Date.now() - last.current > 8000) { last.current = Date.now(); db().rpc('rs_driver_ping', { p_lat: q.lat, p_lng: q.lng }).then(({ error }) => setMsg(error ? errMsg(error) : '')); } }, (e) => setMsg('مش قادر أحدد الموقع: ' + e.message + ' — فعّل الموقع واسمح للتطبيق'), { enableHighAccuracy: true, maximumAge: 5000 });
     return () => navigator.geolocation.clearWatch(id);
   }, [on]);
   const mine = orders.filter((o) => o.kind === 'delivery' && o.status !== 'delivered' && o.status !== 'cancelled');
-  const pins: Pin[] = [...mine.filter((o) => validLatLng({ lat: o.lat ?? undefined, lng: o.lng ?? undefined })).map((o) => ({ id: o.id, lat: o.lat!, lng: o.lng!, label: `#${o.order_no}`, color: '#f2a33a' })), ...(pos ? [{ id: 'me', ...pos, label: 'أنا', color: '#1b8a57' }] : [])];
+  const pins: Pin[] = [...mine.filter((o) => validLatLng({ lat: o.lat ?? undefined, lng: o.lng ?? undefined })).map((o) => ({ id: o.id, lat: o.lat!, lng: o.lng!, label: '#' + o.order_no, color: '#f2a33a' })), ...(pos ? [{ id: 'me', ...pos, label: 'أنا', color: '#1b8a57' }] : [])];
+  const issueQr = async (id: string) => { setMsg(''); const { data, error } = await db().rpc('rs_issue_delivery_qr', { p_order: id }); if (error) setMsg(errMsg(error)); else setQr((v) => ({ ...v, [id]: (data as any).qr_token })); };
   return (<div className="pos"><div className="card"><h3>أهلاً {ctx.profile.full_name}</h3><div className="row"><button className={on ? 'on' : 'pay'} onClick={() => setOn(!on)}>{on ? 'إيقاف مشاركة موقعي' : 'ابدأ الشغل (مشاركة الموقع)'}</button>{pos && <small dir="ltr">{pos.lat.toFixed(5)}, {pos.lng.toFixed(5)}</small>}</div>{msg && <div className="msg">{msg}</div>}</div>
     <MapView pins={pins} height={300} />
-    <div className="grid">{mine.map((o) => <div key={o.id} className="tile"><div className="row"><b>#{o.order_no}</b><Chip s={o.status} /></div><div>{o.customer_name} <a href={'tel:' + o.phone} dir="ltr">{o.phone}</a></div><div>{o.address}</div>{pos && validLatLng({ lat: o.lat ?? undefined, lng: o.lng ?? undefined }) && <small>المسافة: {(distanceM(pos, { lat: o.lat!, lng: o.lng! }) / 1000).toFixed(1)} كم</small>}<b>{fmt(o.total, ctx.currency)} (كاش عند الاستلام)</b>
-      {o.status === 'ready' && <button className="pay" onClick={async () => { setMsg(await setStatus(o.id, 'out')); reload(); }}>استلمت الطلب وخرجت</button>}{o.status === 'out' && <button className="pay" onClick={async () => { setMsg(await setStatus(o.id, 'delivered')); reload(); }}>تم التسليم</button>}{(o.status === 'new' || o.status === 'preparing') && <small>لسه بيتحضّر…</small>}</div>)}</div>
+    <div className="grid">{mine.map((o) => <div key={o.id} className="tile"><div className="row"><b>#{o.order_no}</b><Chip s={o.status} /></div><div>{o.customer_name} <a href={'tel:' + o.phone} dir="ltr">{o.phone}</a></div><div>{o.address}</div>{pos && validLatLng({ lat: o.lat ?? undefined, lng: o.lng ?? undefined }) && <small>المسافة: {(distanceM(pos, { lat: o.lat!, lng: o.lng! }) / 1000).toFixed(1)} كم</small>}<b>{fmt(o.total, ctx.currency)} (المبلغ حسب وسيلة الدفع)</b>
+      {o.status === 'ready' && <button className="pay" onClick={async () => { setMsg(await setStatus(o.id, 'out')); reload(); }}>استلمت الطلب وخرجت</button>}
+      {o.status === 'out' && <><button className="pay" onClick={() => issueQr(o.id)}>إصدار QR لتأكيد استلام العميل</button>{qr[o.id] && <div className="card"><Qr text={qr[o.id]} size={210} /><b>اعرض الرمز للعميل ليمسحه من حسابه</b><small>الرمز صالح لمدة 15 دقيقة، ويمكن إصدار رمز جديد عند انتهاء الصلاحية.</small></div>}</>}
+      {(o.status === 'new' || o.status === 'preparing') && <small>لسه بيتحضّر…</small>}</div>)}</div>
     {!mine.length && <div className="card">مفيش طلبات متعيّنة ليك دلوقتي.</div>}</div>);
 }
 export default function Restaurant({ ctx, screen }: { ctx: Ctx; screen: Screen }) {
