@@ -41,7 +41,7 @@ const OrderTile = ({ o, tables, drivers, cur, act, assign }: { o: Order; tables:
     {o.notes && <div className="msg">{o.notes}</div>}
     <div className="row"><b>{fmt(o.total, cur)}</b>{o.delivery_fee > 0 && <small>({t('توصيل')} {fmt(o.delivery_fee, cur)})</small>}</div>
     {o.kind === 'delivery' && o.status !== 'delivered' && o.status !== 'cancelled' && <select value={o.driver_id || ''} onChange={(e) => assign(o.id, e.target.value)}><option value="">— الطيار —</option>{drivers.map((d) => <option key={d.user_id} value={d.user_id}>{d.full_name}</option>)}</select>}
-    <div className="row">{nx && nx !== 'out' && <button className="pay" onClick={() => act(o.id, nx)}>{label[nx]}</button>}{nx === 'out' && <button className="pay" onClick={() => act(o.id, nx)}>{label.out}</button>}{canCancel(o.status) && <button className="danger" onClick={() => act(o.id, 'cancelled')}>إلغاء</button>}</div></div>);
+    <div className="row">{nx && nx !== 'out' && !(o.kind === 'delivery' && nx === 'delivered') && <button className="pay" onClick={() => act(o.id, nx)}>{label[nx]}</button>}{o.kind === 'delivery' && o.status === 'out' && <small>بانتظار مسح العميل للفاتورة وتأكيد الاستلام من حسابه.</small>}{nx === 'out' && <button className="pay" onClick={() => act(o.id, nx)}>{label.out}</button>}{canCancel(o.status) && <button className="danger" onClick={() => act(o.id, 'cancelled')}>إلغاء</button>}</div></div>);
 };
 function Orders({ ctx }: { ctx: Ctx }) {
   const t = useT(); const { orders, err, reload } = useOrders(true); const drivers = useDrivers(); const [msg, setMsg] = useState(''); const [tables, setTables] = useState<Record<string, string>>({}); const [f, setF] = useState<'live' | 'done'>('live');
