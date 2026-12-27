@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client';
 import { db } from '../ui/cloud';
 import { Mark } from '../ui/Logo';
 import MapView, { type Pin } from '../ui/MapView';
+import CameraScanner from '../ui/CameraScanner';
 import { useLang, setLang, type Lang } from '../ui/i18n';
 import { fmt, guestMinutesLeft, orderTotals, parseMenuUrl, normPhone, progressPct, statusFlow, distanceM, etaMinutes, validLatLng, type OrderKind, type OrderStatus } from '../core';
 import '../ui/style.css';
@@ -29,24 +30,36 @@ interface BLine { key: string; b: Bld; picks: Record<string, number>; qty: numbe
 interface Menu { builders?: Bld[]; tenant: { id: string; name: string; currency: string; delivery_fee: number; lat: number | null; lng: number | null; accepting: boolean }; table: { id: string; label: string } | null; categories: { id: string; name: string; name_en: string | null }[]; items: { id: string; category_id: string | null; name: string; name_en: string | null; description: string | null; price: number; discount_pct?: number; image_url: string | null }[] }
 const nm = (l: Lang, x: { name: string; name_en: string | null }) => (l === 'en' && x.name_en) || x.name;
 
-function Track({ track, tx, onBack }: { track: string; tx: (k: string) => string; onBack: () => void }) {
+function Track({ track, tx, onBack, customerToken }: { track: string; tx: (k: string) => string; onBack: () => void; customerToken: string }) {
   const l = useLang(); const [o, setO] = useState<any>(null); const [bad, setBad] = useState(false); const [ps, setPs] = useState<any>(null);
+  const [scan, setScan] = useState(false); const [qrToken, setQrToken] = useState(''); const [scannedAt, setScannedAt] = useState(0); const [now, setNow] = useState(Date.now());
+  const [confirmMsg, setConfirmMsg] = useState(''); const [confirmBusy, setConfirmBusy] = useState(false);
+  const [rating, setRating] = useState(5); const [review, setReview] = useState(''); const [reviewMsg, setReviewMsg] = useState('');
+  const load = async () => { const { data, error } = await db().rpc('rs_track', { p_track: track }); if (error || !data) setBad(true); else setO(data); const p = await db().rpc('rs_pay_status', { p_track: track }); setPs(p.data); };
   useEffect(() => { let on = true; const f = async () => { const { data, error } = await db().rpc('rs_track', { p_track: track }); if (!on) return; if (error || !data) setBad(true); else setO(data); const p = await db().rpc('rs_pay_status', { p_track: track }); if (on) setPs(p.data); }; f(); const i = setInterval(f, 5000); return () => { on = false; clearInterval(i); }; }, [track]);
+  useEffect(() => { if (!scannedAt) return; const i = setInterval(() => setNow(Date.now()), 200); return () => clearInterval(i); }, [scannedAt]);
   if (bad) return <div className="msg">{tx('notfound')}</div>; if (!o) return <p>{tx('loading')}</p>;
   const kind = o.kind as OrderKind; const st = o.status as OrderStatus; const flow = statusFlow(kind); const cust = validLatLng({ lat: o.lat, lng: o.lng }) ? { lat: o.lat, lng: o.lng } : null; const d = o.driver && validLatLng(o.driver) ? o.driver : null;
   const eta = d && cust ? etaMinutes(distanceM(d, cust)) : null;
   const pins: Pin[] = [...(cust ? [{ id: 'c', ...cust, label: '📍', color: '#f2a33a' }] : []), ...(d ? [{ id: 'd', lat: d.lat, lng: d.lng, label: '🛵 ' + (d.name || ''), color: '#1b8a57' }] : [])];
   const PS: Record<string, [string, string]> = { unpaid: ['لم يتم الدفع بعد (الدفع عند الاستلام أو لم تكتمل عملية الدفع)', 'Not paid yet'], pending_verification: ['إيصال التحويل قيد المراجعة من المطعم', 'Transfer receipt is being verified'], paid: ['تم الدفع ✓', 'Paid ✓'], failed: ['تعذّر تأكيد الدفع. كلّم المطعم.', 'Payment could not be confirmed. Contact the restaurant.'] };
+  const onCode = (value: string) => { const token = value.trim(); if (!/^[a-f0-9]{32}$/i.test(token)) { setConfirmMsg('رمز QR غير صالح لهذه الفاتورة.'); return; } setQrToken(token); setScannedAt(Date.now()); setNow(Date.now()); setConfirmMsg('تمت قراءة رمز التسليم. راجع الطلب وانتظر انتهاء مهلة التأكيد.'); setScan(false); };
+  const ready = !!scannedAt && now >= scannedAt + 5000;
+  const confirm = async () => { if (!ready || !customerToken || !qrToken || confirmBusy) return; setConfirmBusy(true); setConfirmMsg(''); const { data, error } = await db().rpc('rs_confirm_delivery', { p_track: track, p_customer: customerToken, p_qr_token: qrToken }); setConfirmBusy(false); if (error) { setConfirmMsg(error.message); return; } setQrToken(''); setScannedAt(0); setConfirmMsg((data as any)?.settlement_status === 'release_requested' ? 'تم تأكيد الاستلام، وتم تسجيل طلب تحرير مستحقات النشاط لدى مزود الدفع.' : 'تم تأكيد استلام الطلب بنجاح.'); await load(); };
+  const submitReview = async () => { const { error } = await db().rpc('rs_submit_store_review', { p_track: track, p_customer: customerToken, p_rating: rating, p_body: review }); setReviewMsg(error ? error.message : 'وصل تقييمك وهو الآن قيد المراجعة. شكراً لك.'); };
   return (<div className="track"><h3>{tx('order')}{o.order_no}</h3>{ps?.payment_method && <div className="msg">{PS[ps.payment_status]?.[l === 'ar' ? 0 : 1]}</div>}
     <div className="steps">{flow.map((s, i) => <div key={s} className={'step' + (flow.indexOf(st) >= i && st !== 'cancelled' ? ' on' : '')}><i>{i + 1}</i><span>{tx(s)}</span></div>)}</div>
-    <div className="bar"><div style={{ width: progressPct(kind, st) + '%' }} /></div>
-    <h3 className={'now ' + st}>{tx(st)}</h3>
+    <div className="bar"><div style={{ width: progressPct(kind, st) + '%' }} /></div><h3 className={'now ' + st}>{tx(st)}</h3>
     {st === 'out' && eta != null && <p><b>{tx('eta')} {eta} {tx('min')}</b></p>}
+    {st === 'out' && kind === 'delivery' && customerToken && <div className="card"><h4>تأكيد استلام الطلب</h4><p>امسح رمز QR الذي يعرضه المندوب من حسابك لتأكيد استلام الفاتورة والطلب.</p>{scan ? <CameraScanner onCode={onCode} onClose={() => setScan(false)} /> : <button className="pay" onClick={() => { setConfirmMsg(''); setScan(true); }}>مسح QR الفاتورة</button>}
+      {qrToken && <div className="msg">تمت قراءة الرمز. {ready ? 'يمكنك الآن تأكيد الاستلام.' : 'تأكيد الاستلام متاح بعد ' + Math.max(0,Math.ceil((scannedAt+5000-now)/1000)) + ' ثوانٍ.'}</div>}
+      {qrToken && <button className="pay" disabled={!ready || confirmBusy} onClick={confirm}>{confirmBusy ? 'جاري التأكيد…' : ready ? 'تأكيد استلام الطلب' : 'انتظر انتهاء مهلة المراجعة'}</button>}{confirmMsg && <div className="msg">{confirmMsg}</div>}</div>}
     {pins.length > 0 && (st === 'out' || kind === 'delivery') && <MapView pins={pins} height={260} />}
     <ul>{o.items.map((i: any, k: number) => <li key={k}>{i.qty} × {i.name} — {fmt(i.price * i.qty, 'EGP')}</li>)}</ul>
-    <p>{o.delivery_fee > 0 && <>{tx('deliveryFee')}: {fmt(o.delivery_fee, 'EGP')} · </>}<b>{tx('total')}: {fmt(o.total, 'EGP')}</b></p><button onClick={onBack}>{tx('back')}</button><span style={{ display: 'none' }}>{l}</span></div>);
+    <p>{o.delivery_fee > 0 && <>{tx('deliveryFee')}: {fmt(o.delivery_fee, 'EGP')} · </>}<b>{tx('total')}: {fmt(o.total, 'EGP')}</b></p>
+    {st === 'delivered' && customerToken && <div className="card"><h4>قيّم تجربتك</h4><div className="row">{[1,2,3,4,5].map((n) => <button type="button" key={n} className={rating===n?'on':''} onClick={() => setRating(n)} aria-label={String(n)}>{n} ★</button>)}</div><textarea maxLength={1200} placeholder="اكتب رأيك (اختياري)" value={review} onChange={(e) => setReview(e.target.value)} /><button className="pay" onClick={submitReview}>إرسال التقييم</button>{reviewMsg && <div className="msg">{reviewMsg}</div>}</div>}
+    <button onClick={onBack}>{tx('back')}</button><span style={{ display: 'none' }}>{l}</span></div>);
 }
-
 export function CustomerApp({ code, table, onExit, startedMs }: { code: string | null; table: string | null; onExit?: () => void; startedMs?: number }) {
   const l = useLang(); const tx = useTx(); const [left, setLeft] = useState<number | null>(null);
   useEffect(() => { if (!startedMs || !onExit) return; const f = () => { const m = guestMinutesLeft(startedMs, Date.now()); setLeft(m); if (m <= 0) onExit(); }; f(); const i = setInterval(f, 15000); return () => clearInterval(i); }, [startedMs]);
@@ -109,7 +122,7 @@ export function CustomerApp({ code, table, onExit, startedMs }: { code: string |
         {(payChoice === 'kashier' || payChoice === 'paymob') && pm.kashier && pm.paymob && <div className="row"><button type="button" className={payChoice === 'kashier' ? 'on' : ''} onClick={() => setPayChoice('kashier')}>Kashier</button><button type="button" className={payChoice === 'paymob' ? 'on' : ''} onClick={() => setPayChoice('paymob')}>Paymob</button></div>}</div>}
       <div className="row">{tot.deliveryFee > 0 && <span>{tx('deliveryFee')}: {fmt(tot.deliveryFee, cur)}</span>}<b style={{ marginInlineStart: 'auto', fontSize: 20 }}>{tx('total')}: {fmt(tot.total, cur)}</b></div>{err && <div className="msg">{err}</div>}
       <div className="row"><button onClick={() => setView('menu')}>{tx('back')}</button><button className="pay" disabled={busy || !lines.length} onClick={place}>{busy ? '…' : tx('place')}</button></div></div>}
-    {view === 'track' && track && <Track track={track} tx={tx} onBack={() => setView('menu')} />}
+    {view === 'track' && track && <Track track={track} tx={tx} customerToken={cust} onBack={() => setView('menu')} />}
     {view === 'orders' && <div className="co"><h3>{tx('orders')}</h3>{my.map((o) => <button key={o.track} onClick={() => { setTrack(o.track); LS.set('nv-track', o.track); setView('track'); }}>{tx('order')}{o.order_no} · {tx(o.status)} · {fmt(o.total, cur)}</button>)}<div className="row"><button onClick={() => setView('menu')}>{tx('back')}</button><button className="danger" onClick={() => { LS.del('nv-cust'); setCust(''); setMode('guest'); setView('menu'); }}>{tx('bye')}</button><button className="danger" onClick={async () => { if (window.confirm(tx('delAcc') + '?')) { await db().rpc('rs_delete_customer', { p_customer: cust }); LS.del('nv-cust'); setCust(''); setMode('guest'); setView('menu'); } }}>{tx('delAcc')}</button></div></div>}
   </div>);
 }
