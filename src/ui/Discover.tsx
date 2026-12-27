@@ -65,10 +65,10 @@ function List({ cat, acts, q0, title, tone, pos, locMsg, locate, radius, setRadi
     {pos ? <RadiusBar radius={radius} setRadius={setRadius} /> : null}{locMsg && <small>{locMsg}</small>}{err && <div className="msg">{err}</div>}
     {busy && !rows.length ? <div className="skel"><i /><i /><i /></div> : shown.length ? shown.map((r) => {
       const gallery = Array.isArray(r.gallery_urls) ? r.gallery_urls : [];
-      const images = [...new Set([r.cover_url, ...gallery, r.logo_url].filter((x): x is string => !!x))].slice(0, 3);
+      const images = [...new Set([r.cover_url, ...gallery].filter((x): x is string => !!x))].slice(0, 3);
       return (<article key={r.id} className="shopc" style={{ ['--tone' as any]: tone || '#0f4c5c' }}>
         <div className="shopc-visual" aria-label={r.name}>
-          {images.length ? images.map((src, i) => <img key={src} className={'shopc-photo ' + (images.length > 1 ? 'cycle' : 'solo')} style={images.length > 1 ? { animationDelay: '-' + (i * 18 / images.length) + 's' } : undefined} src={src} alt="" loading="lazy" />) : <div className="shopc-placeholder"><GI k="store" size={42} duo /></div>}
+          {images.length ? images.map((src, i) => <img key={src} className={'shopc-photo ' + (images.length > 1 ? 'cycle' : 'solo')} style={images.length > 1 ? { animationDelay: '-' + (i * 18 / images.length) + 's' } : undefined} src={src} alt="" loading="lazy" />) : <div className="shopc-placeholder"><GI k="store" size={42} duo /><span className="shopc-placeholder-label">{ar ? "لا توجد صور مضافة للنشاط" : "No business photos yet"}</span></div>}
           <div className="shopc-shade" />
           {r.logo_url && <span className="shopc-brand"><img src={r.logo_url} alt="" loading="lazy" /></span>}
           {r.recommendation_score != null && sort === 'recommended' && <span className="shopc-feature">✦ {ar ? 'اختيار مناسب ليك' : 'Recommended for you'}</span>}
