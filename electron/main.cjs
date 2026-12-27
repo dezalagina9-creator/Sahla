@@ -14,7 +14,7 @@ http.createServer((req, res) => {
 // واجهات Serial / USB / Bluetooth الخاصة بالمتصفح (للطابعات وقارئات الباركود) محتاجة اختيار الجهاز من نافذة
 const pick = (title, items) => { if (!items.length) return -1; if (items.length === 1) return 0; const r = dialog.showMessageBoxSync({ type: 'question', title, message: title, buttons: [...items.slice(0, 8).map((x) => x), 'إلغاء'], cancelId: items.slice(0, 8).length }); return r >= items.slice(0, 8).length ? -1 : r; };
 function create() {
-  const w = win = new BrowserWindow({ width: 1280, height: 800, autoHideMenuBar: true, icon: path.join(__dirname, '..', 'build', 'icon.png'), title: 'Nodeva One | نوديفا ون', webPreferences: { contextIsolation: true, nodeIntegration: false, preload: path.join(__dirname, 'preload.cjs') } });
+  const w = win = new BrowserWindow({ width: 1280, height: 800, autoHideMenuBar: true, icon: path.join(__dirname, '..', 'build', 'icon.png'), title: 'Sahla | سهلا', webPreferences: { contextIsolation: true, nodeIntegration: false, preload: path.join(__dirname, 'preload.cjs') } });
   const s = w.webContents.session;
   s.setPermissionCheckHandler(() => true); s.setDevicePermissionHandler(() => true); s.setPermissionRequestHandler((_wc, _p, cb) => cb(true));
   w.webContents.on('select-serial-port', (e, list, _wc, cb) => { e.preventDefault(); const i = pick('اختار المنفذ', list.map((p) => p.displayName || p.portName)); cb(i < 0 ? '' : list[i].portId); });
@@ -29,7 +29,7 @@ ipcMain.handle('google-login', (_e, url) => new Promise((resolve, reject) => {
   const srv = http.createServer((req, res) => {
     const u = new URL(req.url, 'http://127.0.0.1:53682'); if (u.pathname !== '/auth') { res.writeHead(404); return res.end(); }
     const code = u.searchParams.get('code'); res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' });
-    res.end('<meta charset="utf-8"><body style="font-family:sans-serif;text-align:center;padding:60px"><h2>' + (code ? 'تم تسجيل الدخول ✔' : 'فشل تسجيل الدخول') + '</h2><p>ارجع لبرنامج Nodeva One.</p></body>');
+    res.end('<meta charset="utf-8"><body style="font-family:sans-serif;text-align:center;padding:60px"><h2>' + (code ? 'تم تسجيل الدخول ✔' : 'فشل تسجيل الدخول') + '</h2><p>ارجع لبرنامج سهلا.</p></body>');
     clearTimeout(timer); srv.close(); if (code) { resolve(code); if (win) { win.show(); win.focus(); } } else reject(new Error(u.searchParams.get('error_description') || 'auth_failed'));
   });
   const timer = setTimeout(() => { srv.close(); reject(new Error('انتهت مهلة الدخول')); }, 180000);
