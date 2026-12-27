@@ -16,11 +16,26 @@ export default function StoreFront({ d, cfg, prods, svcs, more, busy, onMore, on
   const tpl = TEMPLATES.find((t) => t.key === cfg.template)!; const wa = digits(d.whatsapp) || digits(d.phone); const tel = digits(d.phone) || digits(d.whatsapp);
   const cats = useMemo(() => [...new Set(prods.map((p) => p.category).filter(Boolean) as string[])], [prods]);
   const shown = prods.filter((p) => (!cat || p.category === cat) && (!q.trim() || p.name.includes(q.trim())));
+  useEffect(() => { if (!preview) shown.forEach((p) => trackEvent('product_view', p.id)); }, [d.id, preview, shown.map((p) => p.id).join('|')]);
   const msg = (t: string) => `https://wa.me/${wa}?text=${encodeURIComponent(t)}`;
   const dir = d.lat != null && d.lng != null ? `https://www.google.com/maps/dir/?api=1${pos ? `&origin=${pos.lat},${pos.lng}` : ''}&destination=${d.lat},${d.lng}` : null;
   const quoteItems = prods.filter((p) => pickd[p.id]);
   const form = useMemo(() => bookingForm(d.activities || []), [d.activities]);
   const [resume, setResume] = useState(() => (d.id ? lsGet(bkKey(d.id)) : ''));
+  const [ratingSummary, setRatingSummary] = useState<{ average: number; count: number } | null>(null);
+  const visitorKeys = useMemo(() => {
+    const make = () => typeof crypto !== 'undefined' && 'randomUUID' in crypto ? crypto.randomUUID() : String(Date.now()) + '-' + Math.random().toString(36).slice(2) + '-' + Math.random().toString(36).slice(2);
+    const get = (key: string) => { try { let v = localStorage.getItem(key); if (!v) { v = make(); localStorage.setItem(key,v); } return v; } catch { return make(); } };
+    return { visitor: get('sahla-store-visitor'), session: make() };
+  }, [d.id]);
+  const trackEvent = (event_type: string, product_ref?: string) => {
+    if (preview || !d.id) return;
+    const source = new URLSearchParams(location.search).get('utm_source') || undefined;
+    let referrer_host = ''; try { referrer_host = document.referrer ? new URL(document.referrer).hostname : ''; } catch { /* ignore */ }
+    const width = window.innerWidth; const device_type = width < 600 ? 'mobile' : width < 1024 ? 'tablet' : 'desktop';
+    void db().rpc('store_track_event', { p_tenant_id: d.id, p_event_type: event_type, p_visitor_key: visitorKeys.visitor, p_session_key: visitorKeys.session, p_product_ref: product_ref || null, p_source: source || null, p_referrer_host: referrer_host || null, p_device_type: device_type });
+  };
+  useEffect(() => { if (preview || !d.id) return; trackEvent('store_view'); void db().rpc('pub_store_rating', { p_tenant_id: d.id }).then(({ data }) => { if (data) setRatingSummary(data as any); }); }, [d.id, preview]);
   const cta = () => {
     if (preview) return <span className="sf-cta">{CTA_LABEL[cfg.cta]}</span>;
     if (cfg.cta === 'order' && d.code && onOrder) return <button type="button" className="sf-cta" onClick={() => onOrder(d.code!)}>{CTA_LABEL.order}</button>;
@@ -62,7 +77,7 @@ export default function StoreFront({ d, cfg, prods, svcs, more, busy, onMore, on
     <header className="sf-hero" style={cover ? { backgroundImage: `linear-gradient(180deg,#0000 30%,#000a),url("${cover}")` } : undefined}>
       <div className="sf-id">{logo ? <img src={logo} alt="" className="sf-logo" /> : <span className="sf-logo lg">{d.name.slice(0, 1)}</span>}<div><h2>{d.name}</h2>{cfg.tagline && <p>{cfg.tagline}</p>}</div></div>
     </header>
-    <div className="sf-badges">{d.delivers && <span>توصيل للمنزل</span>}{cfg.badges.map((b) => <span key={b}>{b}</span>)}</div>
+    <div className="sf-badges">{ratingSummary && <span>★ {ratingSummary.average.toFixed(1)} · {ratingSummary.count} تقييم</span>}{d.delivers && <span>توصيل للمنزل</span>}{cfg.badges.map((b) => <span key={b}>{b}</span>)}</div>
     <div className="sf-actions">{cta()}{dir && !preview && <a className="sf-sec2" href={dir} target="_blank" rel="noreferrer">الاتجاهات</a>}</div>
     {tpl.sections.map(block)}
     {quoteItems.length > 0 && wa && <div className="sf-bar"><b>{quoteItems.length} صنف</b><a className="sf-cta" href={msg(`السلام عليكم، عايز عرض سعر على:\n${quoteItems.map((p) => '- ' + p.name + ' (' + p.unit + ')').join('\n')}`)} target="_blank" rel="noreferrer">ابعت طلب عرض السعر</a></div>}
