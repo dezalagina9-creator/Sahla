@@ -40,6 +40,7 @@ export const SERVICE_BIZ: string[] = ['health', 'tourism', 'service'];
 /** مديولات اختيارية بيحددها صاحب النشاط (null = كلها شغالة). المبيعات والإعدادات والأصناف والعملاء دايمًا شغالين. */
 export interface OptModule { key: string; ar: string; en: string; descAr: string; descEn: string }
 export const OPTIONAL_MODULES: OptModule[] = [
+  { key: 'store', ar: 'المتجر والطلبات', en: 'Store & orders', descAr: 'متجر عام، سلة، طلبات، توصيل، QR وتأكيد استلام', descEn: 'Public storefront, cart, orders, delivery, QR and receipt confirmation' },
   { key: 'inventory', ar: 'المخازن والجرد', en: 'Warehouses & stocktake', descAr: 'أرصدة المخازن، أرفف وخانات، جرد بالباركود، هالك وإعدام', descEn: 'Stock levels, shelves, barcode stocktake, damage & write-off' },
   { key: 'purchasing', ar: 'المشتريات والنواقص', en: 'Purchasing & shortages', descAr: 'أوامر شراء، موردين، وتنبيه يومي بالنواقص', descEn: 'Purchase orders, suppliers and a daily low-stock alert' },
   { key: 'finance', ar: 'الديون (الآجل)', en: 'Debts (credit)', descAr: 'الفلوس اللي بره عند العملاء والديون اللي علينا للموردين', descEn: 'Customer receivables and supplier payables' },
