@@ -56,12 +56,16 @@ export default function Accounting({ ctx, screen, allowed }: { ctx: Ctx; screen:
     setBusy(true); setMsg('');
     const seeded = await db().rpc('finance_ensure_chart');
     if (seeded.error) { setBusy(false); setMsg(seeded.error.message); return; }
+    const journalQuery = db().from('finance_journals').select('id,entry_no,entry_date,description,status,branch_id,total_debit,total_credit,created_at').gte('entry_date', from || '1900-01-01').lte('entry_date', to || today()).order('entry_date', { ascending: false }).limit(200);
+    const expenseQuery = db().from('finance_expenses').select('id,expense_no,expense_date,description,amount,expense_account_id,payment_account_id,branch_id,receipt_url,journal_id').gte('expense_date', from || '1900-01-01').lte('expense_date', to || today()).order('expense_date', { ascending: false }).limit(100);
+    const transferQuery = db().from('finance_cash_transfers').select('id,transfer_no,transfer_date,from_account_id,to_account_id,amount,description,branch_id,journal_id').gte('transfer_date', from || '1900-01-01').lte('transfer_date', to || today()).order('transfer_date', { ascending: false }).limit(100);
+    if (branch) { journalQuery.eq('branch_id', branch); expenseQuery.eq('branch_id', branch); transferQuery.eq('branch_id', branch); }
     const [a, j, b, e, tr] = await Promise.all([
       db().from('finance_accounts').select('id,parent_id,code,name,name_en,account_type,normal_balance,is_group,is_active,allow_manual_entry').order('code'),
-      db().from('finance_journals').select('id,entry_no,entry_date,description,status,branch_id,total_debit,total_credit,created_at').gte('entry_date', from || '1900-01-01').lte('entry_date', to || today()).order('entry_date', { ascending: false }).limit(200),
+      journalQuery,
       db().rpc('finance_trial_balance', { p_from: section === 'acc_profit_loss' ? (from || null) : null, p_to: to || today(), p_branch_id: branch || null }),
-      db().from('finance_expenses').select('id,expense_no,expense_date,description,amount,expense_account_id,payment_account_id,branch_id,receipt_url,journal_id').gte('expense_date', from || '1900-01-01').lte('expense_date', to || today()).order('expense_date', { ascending: false }).limit(100),
-      db().from('finance_cash_transfers').select('id,transfer_no,transfer_date,from_account_id,to_account_id,amount,description,branch_id,journal_id').gte('transfer_date', from || '1900-01-01').lte('transfer_date', to || today()).order('transfer_date', { ascending: false }).limit(100),
+      expenseQuery,
+      transferQuery,
     ]);
     setBusy(false);
     if (a.error) return setMsg(a.error.message);
