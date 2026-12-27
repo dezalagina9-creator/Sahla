@@ -23,6 +23,7 @@ export default function StoreFront({ d, cfg, prods, svcs, more, busy, onMore, on
   const form = useMemo(() => bookingForm(d.activities || []), [d.activities]);
   const [resume, setResume] = useState(() => (d.id ? lsGet(bkKey(d.id)) : ''));
   const [ratingSummary, setRatingSummary] = useState<{ average: number; count: number } | null>(null);
+  const [publicReviews, setPublicReviews] = useState<Array<{ rating: number; body: string | null; owner_reply: string | null; created_at: string; verified_purchase: boolean }>>([]);
   const visitorKeys = useMemo(() => {
     const make = () => typeof crypto !== 'undefined' && 'randomUUID' in crypto ? crypto.randomUUID() : String(Date.now()) + '-' + Math.random().toString(36).slice(2) + '-' + Math.random().toString(36).slice(2);
     const get = (key: string) => { try { let v = localStorage.getItem(key); if (!v) { v = make(); localStorage.setItem(key,v); } return v; } catch { return make(); } };
@@ -35,7 +36,7 @@ export default function StoreFront({ d, cfg, prods, svcs, more, busy, onMore, on
     const width = window.innerWidth; const device_type = width < 600 ? 'mobile' : width < 1024 ? 'tablet' : 'desktop';
     void db().rpc('store_track_event', { p_tenant_id: d.id, p_event_type: event_type, p_visitor_key: visitorKeys.visitor, p_session_key: visitorKeys.session, p_product_ref: product_ref || null, p_source: source || null, p_referrer_host: referrer_host || null, p_device_type: device_type });
   };
-  useEffect(() => { if (preview || !d.id) return; trackEvent('store_view'); void db().rpc('pub_store_rating', { p_tenant_id: d.id }).then(({ data }) => { if (data) setRatingSummary(data as any); }); }, [d.id, preview]);
+  useEffect(() => { if (preview || !d.id) return; trackEvent('store_view'); Promise.all([db().rpc('pub_store_rating', { p_tenant_id: d.id }), db().rpc('pub_store_reviews', { p_tenant_id: d.id, p_limit: 6 })]).then(([rating, reviews]) => { if (rating.data) setRatingSummary(rating.data as any); setPublicReviews((reviews.data || []) as any); }); }, [d.id, preview]);
   const cta = () => {
     if (preview) return <span className="sf-cta">{CTA_LABEL[cfg.cta]}</span>;
     if (cfg.cta === 'order' && d.code && onOrder) return <button type="button" className="sf-cta" onClick={() => onOrder(d.code!)}>{CTA_LABEL.order}</button>;
@@ -52,7 +53,7 @@ export default function StoreFront({ d, cfg, prods, svcs, more, busy, onMore, on
       <span className="sf-prc"><em>{fmt(p.price)}</em><small>/ {p.unit}</small></span>
       {!preview && cfg.template === 'resto' && d.code && onOrder && <button type="button" className="sf-add" onClick={() => onOrder(d.code!)}>اطلب</button>}
       {!preview && cfg.template === 'pharma' && wa && <a className="sf-add" href={msg(`السلام عليكم، هل ${p.name} متوفر؟`)} target="_blank" rel="noreferrer">اسأل عن التوفر</a>}
-      {!preview && (cfg.template === 'boutique' || cfg.template === 'market' || cfg.template === 'showcase') && wa && <a className="sf-add" href={msg(`السلام عليكم، عايز أطلب ${p.name} من ${d.name}`)} target="_blank" rel="noreferrer">اطلب</a>}</div>);
+      {!preview && (cfg.template === 'boutique' || cfg.template === 'market' || cfg.template === 'showcase') && wa && <a className="sf-add" href={msg(`السلام عليكم، عايز أطلب ${p.name} من ${d.name}`)} onClick={() => trackEvent("contact_click", p.id)} target="_blank" rel="noreferrer">اطلب</a>}</div>);
   };
   const block = (s: SectionKey) => {
     if (!cfg.sections[s]) return null;
@@ -77,7 +78,7 @@ export default function StoreFront({ d, cfg, prods, svcs, more, busy, onMore, on
     <header className="sf-hero" style={cover ? { backgroundImage: `linear-gradient(180deg,#0000 30%,#000a),url("${cover}")` } : undefined}>
       <div className="sf-id">{logo ? <img src={logo} alt="" className="sf-logo" /> : <span className="sf-logo lg">{d.name.slice(0, 1)}</span>}<div><h2>{d.name}</h2>{cfg.tagline && <p>{cfg.tagline}</p>}</div></div>
     </header>
-    <div className="sf-badges">{ratingSummary && <span>★ {ratingSummary.average.toFixed(1)} · {ratingSummary.count} تقييم</span>}{d.delivers && <span>توصيل للمنزل</span>}{cfg.badges.map((b) => <span key={b}>{b}</span>)}</div>
+    <div className="sf-badges">{ratingSummary && <span>★ {ratingSummary.average.toFixed(1)} · {ratingSummary.count} تقييم</span>}{d.delivers && <span>توصيل للمنزل</span>}{cfg.badges.map((b) => <span key={b}>{b}</span>)}</div><div className="sf-reviews" style={{ padding: "10px 16px" }}>{publicReviews.map((r, i) => <div key={i} className="card" style={{ marginBottom: 8 }}><b>{r.rating} ★</b>{r.verified_purchase && <small> · شراء موثّق</small>}{r.body && <p>{r.body}</p>}{r.owner_reply && <p><b>رد النشاط:</b> {r.owner_reply}</p>}</div>)}</div>
     <div className="sf-actions">{cta()}{dir && !preview && <a className="sf-sec2" href={dir} target="_blank" rel="noreferrer">الاتجاهات</a>}</div>
     {tpl.sections.map(block)}
     {quoteItems.length > 0 && wa && <div className="sf-bar"><b>{quoteItems.length} صنف</b><a className="sf-cta" href={msg(`السلام عليكم، عايز عرض سعر على:\n${quoteItems.map((p) => '- ' + p.name + ' (' + p.unit + ')').join('\n')}`)} target="_blank" rel="noreferrer">ابعت طلب عرض السعر</a></div>}
