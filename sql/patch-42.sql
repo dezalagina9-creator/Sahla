@@ -53,7 +53,8 @@ begin
   return jsonb_build_object('session_id',sid,'confirm_after',now()+interval '5 seconds','expires_at',exp);
 end $$;
 
-create or replace function public.rs_confirm_delivery(p_track text,p_customer uuid,p_session_id text) returns jsonb
+drop function if exists public.rs_confirm_delivery(text,uuid,text);
+create function public.rs_confirm_delivery(p_track text,p_customer uuid,p_session_id text) returns jsonb
 language plpgsql security definer set search_path=public as $$
 declare o public.rest_orders; c public.rest_customers; sess public.delivery_confirm_sessions; s public.store_payment_settings; sid uuid;
 begin
@@ -82,7 +83,8 @@ begin
   return jsonb_build_object('ok',true,'delivered_at',now(),'settlement_status',case when sid is not null then 'release_requested' else 'not_applicable' end);
 end $$;
 
-create or replace function public.store_confirm_delivery(p_track text,p_customer uuid,p_session_id text) returns jsonb
+drop function if exists public.store_confirm_delivery(text,uuid,text);
+create function public.store_confirm_delivery(p_track text,p_customer uuid,p_session_id text) returns jsonb
 language plpgsql security definer set search_path=public as $$
 declare o public.store_orders; c public.store_customers; sess public.delivery_confirm_sessions; s public.store_payment_settings; fee bigint; settlement_id uuid; posted jsonb; sid uuid;
 begin
