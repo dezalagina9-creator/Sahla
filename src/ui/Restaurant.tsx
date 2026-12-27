@@ -9,7 +9,7 @@ import { useT, ST_AR, KIND_AR } from './i18n';
 export const ORDER_URL = 'https://dezalagina9-creator.github.io/Nodeva-cacher/order.html';
 type Screen = 'rs_orders' | 'rs_menu' | 'rs_tables' | 'rs_delivery' | 'rs_driver';
 interface Item { id: string; name: string; qty: number; price: number; note: string | null }
-interface Order { id: string; order_no: number; kind: OrderKind; status: OrderStatus; table_id: string | null; customer_name: string | null; phone: string | null; address: string | null; lat: number | null; lng: number | null; notes: string | null; subtotal: number; delivery_fee: number; total: number; driver_id: string | null; created_at: string; rest_order_items: Item[] }
+interface Order { id: string; order_no: number; kind: OrderKind; status: OrderStatus; table_id: string | null; customer_name: string | null; phone: string | null; address: string | null; lat: number | null; lng: number | null; notes: string | null; subtotal: number; delivery_fee: number; total: number; driver_id: string | null; created_at: string; rest_order_items: Item[]; invoice_id?: string | null; invoice_posting_status?: string; inventory_posting_status?: string; invoices?: { invoice_no: string } | null }
 interface Drv { user_id: string; full_name: string | null; lat: number | null; lng: number | null; pos_at: string | null }
 const beep = () => { try { const a = new AudioContext(); const o = a.createOscillator(); const g = a.createGain(); o.connect(g); g.connect(a.destination); o.frequency.value = 880; g.gain.value = 0.2; o.start(); setTimeout(() => { o.stop(); a.close(); }, 350); } catch { /* sound blocked */ } };
 const errMsg = (e: any) => ({ bad_transition: 'الحالة دي مش متاحة للطلب', not_yours: 'الطلب ده مش بتاعك', forbidden: 'مش مسموح' } as Record<string, string>)[e?.message] || e?.message || String(e);
@@ -18,7 +18,7 @@ function useOrders(sound: boolean) {
   const [orders, setOrders] = useState<Order[]>([]); const [err, setErr] = useState(''); const seen = useRef<Set<string> | null>(null);
   const load = useCallback(async () => {
     const since = new Date(Date.now() - 18 * 3600e3).toISOString();
-    const { data, error } = await db().from('rest_orders').select('*, rest_order_items(*)').gte('created_at', since).order('created_at', { ascending: false }).limit(200);
+    const { data, error } = await db().from('rest_orders').select('*, rest_order_items(*), invoices(invoice_no)').gte('created_at', since).order('created_at', { ascending: false }).limit(200);
     if (error) return setErr(error.message); setErr('');
     const list = (data || []) as Order[]; const ids = new Set(list.map((o) => o.id));
     if (seen.current && sound && list.some((o) => o.status === 'new' && !seen.current!.has(o.id))) beep();
@@ -38,7 +38,7 @@ const OrderTile = ({ o, tables, drivers, cur, act, assign }: { o: Order; tables:
     <div className="row"><b>#{o.order_no}</b><span className="chip">{t(KIND_AR[o.kind])}{o.table_id && tables[o.table_id] ? ' · ' + tables[o.table_id] : ''}</span><Chip s={o.status} />{(o as any).payment_method && <span className={'chip ' + ((o as any).payment_status === 'paid' ? 'ready' : (o as any).payment_status === 'failed' ? 'cancelled' : 'new')}>{(o as any).payment_status === 'paid' ? 'مدفوع' : (o as any).payment_status === 'pending_verification' ? 'إيصال للمراجعة' : (o as any).payment_status === 'failed' ? 'دفع مرفوض' : 'في انتظار الدفع'}</span>}{(o as any).payment_status === 'pending_verification' && <PayVerify o={o as any} />}<small style={{ marginInlineStart: 'auto' }}>{mins} د</small></div>
     {o.customer_name && <div>{o.customer_name} {o.phone && <span dir="ltr">{o.phone}</span>}</div>}{o.address && <div>{o.address}</div>}
     <ul style={{ margin: 0, paddingInlineStart: 18 }}>{o.rest_order_items.map((i) => <li key={i.id}>{i.qty} × {i.name}{i.note ? ` (${i.note})` : ''}</li>)}</ul>
-    {o.notes && <div className="msg">{o.notes}</div>}
+    {o.notes && <div className="msg">{o.notes}</div>}{o.invoice_id && <div className="msg">فاتورة {o.invoices?.invoice_no || o.invoice_id.slice(0, 8)} · تم ترحيلها محاسبياً.</div>}{o.invoice_posting_status === 'pending_branch' && <div className="msg">الفاتورة معلقة: لازم تعيين فرع للطلب.</div>}{o.inventory_posting_status === 'not_configured' && o.status === 'delivered' && <small>مخزون وتكلفة مكونات الوجبة لم يتم ربطهما بعد.</small>}
     <div className="row"><b>{fmt(o.total, cur)}</b>{o.delivery_fee > 0 && <small>({t('توصيل')} {fmt(o.delivery_fee, cur)})</small>}</div>
     {o.kind === 'delivery' && o.status !== 'delivered' && o.status !== 'cancelled' && <select value={o.driver_id || ''} onChange={(e) => assign(o.id, e.target.value)}><option value="">— الطيار —</option>{drivers.map((d) => <option key={d.user_id} value={d.user_id}>{d.full_name}</option>)}</select>}
     <div className="row">{nx && nx !== 'out' && !(o.kind === 'delivery' && nx === 'delivered') && <button className="pay" onClick={() => act(o.id, nx)}>{label[nx]}</button>}{o.kind === 'delivery' && o.status === 'out' && <small>بانتظار مسح العميل للفاتورة وتأكيد الاستلام من حسابه.</small>}{nx === 'out' && <button className="pay" onClick={() => act(o.id, nx)}>{label.out}</button>}{canCancel(o.status) && <button className="danger" onClick={() => act(o.id, 'cancelled')}>إلغاء</button>}</div></div>);
