@@ -36,41 +36,34 @@ jobs:
           M=android/app/src/main/AndroidManifest.xml
           sed -i 's#<application#<uses-permission android:name="android.permission.CAMERA" />\n    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />\n    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />\n    <uses-permission android:name="android.permission.BLUETOOTH" />\n    <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />\n    <uses-feature android:name="android.hardware.camera" android:required="false" />\n    <application#' $M
           sed -i '0,/<\/activity>/s#</activity>#<intent-filter><action android:name="android.intent.action.VIEW" /><category android:name="android.intent.category.DEFAULT" /><category android:name="android.intent.category.BROWSABLE" /><data android:scheme="com.nodeva.one" android:host="auth" /></intent-filter></activity>#' $M
-      - name: Build both APK variants with retry
+      - name: Build APK with retry
         working-directory: android
         shell: bash
         run: |
           for attempt in 1 2 3; do
-            if ./gradlew assembleDebug assembleRelease --no-daemon --max-workers=2; then
-              exit 0
-            fi
-            if [ "$attempt" -lt 3 ]; then
-              delay=$((attempt * 30))
-              echo "Gradle build failed; retrying in ${delay}s (attempt $((attempt + 1))/3)"
-              sleep "$delay"
-            fi
+            if ./gradlew assembleDebug assembleRelease --no-daemon --max-workers=2; then exit 0; fi
+            if [ "$attempt" -lt 3 ]; then delay=$((attempt * 30)); echo "Gradle retry in ${delay}s"; sleep "$delay"; fi
           done
           exit 1
-      - name: Prepare installable APK files
+      - name: Prepare single installable APK
         shell: bash
         run: |
           set -euo pipefail
-          mkdir -p dist
-          cp android/app/build/outputs/apk/debug/app-debug.apk dist/sahla-debug.apk
           RELEASE_APK=android/app/build/outputs/apk/release/app-release-unsigned.apk
           test -f "$RELEASE_APK"
           BUILD_TOOLS="$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -1)"
-          "$BUILD_TOOLS/zipalign" -f -v 4 "$RELEASE_APK" dist/sahla-release-aligned.apk
-          "$BUILD_TOOLS/apksigner" sign --ks "$HOME/.android/debug.keystore" --ks-pass pass:android --key-pass pass:android --out dist/sahla-release.apk dist/sahla-release-aligned.apk
-          "$BUILD_TOOLS/apksigner" verify dist/sahla-release.apk
-          rm dist/sahla-release-aligned.apk
+          "$BUILD_TOOLS/zipalign" -f -v 4 "$RELEASE_APK" dist-sahla-aligned.apk
+          "$BUILD_TOOLS/apksigner" sign --ks "$HOME/.android/debug.keystore" --ks-pass pass:android --key-pass pass:android --out sahla.apk dist-sahla-aligned.apk
+          "$BUILD_TOOLS/apksigner" verify sahla.apk
+          rm dist-sahla-aligned.apk
       - uses: actions/upload-artifact@v4
         with:
-          name: sahla-android-apks
-          path: dist/*.apk
-      - name: Publish release
+          name: sahla-android
+          path: sahla.apk
+          if-no-files-found: error
+      - name: Publish single APK
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          TAG="apk-$(date +%Y%m%d-%H%M)-${GITHUB_RUN_ID}"
-          gh release create "$TAG" dist/sahla-debug.apk dist/sahla-release.apk --title "Sahla Android $TAG" --notes "نسختان لأندرويد: Debug للاختبار، وRelease محسّنة وموقعة بمفتاح الاختبار للتثبيت المباشر. نسخة Release ليست موقعة بمفتاح نشر متجر Google Play."
+          TAG="android-$(date +%Y%m%d-%H%M)-${GITHUB_RUN_ID}"
+          gh release create "$TAG" sahla.apk --title "Sahla Android $TAG" --notes "ملف APK واحد للتثبيت المباشر. التوقيع بمفتاح الاختبار؛ يلزم مفتاح نشر مستقل قبل النشر على Google Play."
