@@ -13,54 +13,42 @@ on:
 permissions:
   contents: write
 jobs:
-  ios:
+  ipa:
     runs-on: macos-latest
-    env:
-      HAS_SIGNING: ${{ secrets.APPLE_CERT_P12_BASE64 != '' && secrets.APPLE_CERT_PASSWORD != '' && secrets.APPLE_PROVISION_PROFILE_BASE64 != '' && secrets.APPLE_TEAM_ID != '' && secrets.ASC_KEY_ID != '' && secrets.ASC_ISSUER_ID != '' && secrets.ASC_KEY_P8_BASE64 != '' && 'yes' || 'no' }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      - name: Require Apple distribution credentials
+        env:
+          CERT: ${{ secrets.APPLE_CERT_P12_BASE64 }}
+          CERT_PW: ${{ secrets.APPLE_CERT_PASSWORD }}
+          PROFILE: ${{ secrets.APPLE_PROVISION_PROFILE_BASE64 }}
+          TEAM: ${{ secrets.APPLE_TEAM_ID }}
+        run: |
+          test -n "$CERT" || (echo "::error::Missing APPLE_CERT_P12_BASE64"; exit 1)
+          test -n "$CERT_PW" || (echo "::error::Missing APPLE_CERT_PASSWORD"; exit 1)
+          test -n "$PROFILE" || (echo "::error::Missing APPLE_PROVISION_PROFILE_BASE64"; exit 1)
+          test -n "$TEAM" || (echo "::error::Missing APPLE_TEAM_ID"; exit 1)
       - run: npm install --no-audit --no-fund
       - run: npm test
       - run: npm run typecheck
-      - name: Build native web assets
+      - name: Build native app assets
         run: npm run build
         env:
           VITE_SUPABASE_URL: ${{ vars.SUPABASE_URL }}
           VITE_SUPABASE_KEY: ${{ vars.SUPABASE_KEY }}
-      - name: Add and configure iOS project
+      - name: Configure Capacitor iOS project
         run: |
           npx cap add ios
-          cp resources/ios/AppIcon-512@2x.png ios/App/App/Assets.xcassets/AppIcon.appiconset/AppIcon-512@2x.png
           P=ios/App/App/Info.plist
-          /usr/libexec/PlistBuddy -c "Add :NSCameraUsageDescription string 'الكاميرا لقراءة الباركود و QR فقط — Camera is used only to scan barcodes and QR codes'" $P
-          /usr/libexec/PlistBuddy -c "Add :NSLocationWhenInUseUsageDescription string 'الموقع لتحديد مكان التوصيل وتتبع الطلب — Location is used to set the delivery address and track orders'" $P
-          /usr/libexec/PlistBuddy -c "Add :ITSAppUsesNonExemptEncryption bool false" $P
-          /usr/libexec/PlistBuddy -c "Add :CFBundleURLTypes array" $P || true
-          /usr/libexec/PlistBuddy -c "Add :CFBundleURLTypes:0 dict" $P || true
-          /usr/libexec/PlistBuddy -c "Add :CFBundleURLTypes:0:CFBundleURLSchemes array" $P || true
-          /usr/libexec/PlistBuddy -c "Add :CFBundleURLTypes:0:CFBundleURLSchemes:0 string com.nodeva.one" $P || true
-          /usr/libexec/PlistBuddy -c "Set :CFBundleDisplayName 'Sahla'" $P || true
+          /usr/libexec/PlistBuddy -c "Add :NSCameraUsageDescription string 'الكاميرا لقراءة الباركود و QR'" "$P"
+          /usr/libexec/PlistBuddy -c "Add :NSLocationWhenInUseUsageDescription string 'الموقع للتوصيل وتتبع الطلبات'" "$P"
+          /usr/libexec/PlistBuddy -c "Add :ITSAppUsesNonExemptEncryption bool false" "$P"
+          /usr/libexec/PlistBuddy -c "Set :CFBundleDisplayName Sahla" "$P"
           npx cap sync ios
-      - name: Compile iOS simulator app
-        run: |
-          set -o pipefail
-          cd ios/App
-          if [ -d App.xcworkspace ]; then T=(-workspace App.xcworkspace); else T=(-project App.xcodeproj); fi
-          xcodebuild "${T[@]}" -scheme App -sdk iphonesimulator -configuration Debug -derivedDataPath "$RUNNER_TEMP/DerivedData" CODE_SIGNING_ALLOWED=NO build | tail -40
-          mkdir -p "$RUNNER_TEMP/ios-simulator"
-          cp -R "$RUNNER_TEMP/DerivedData/Build/Products/Debug-iphonesimulator/App.app" "$RUNNER_TEMP/ios-simulator/Sahla.app"
-          cd "$RUNNER_TEMP/ios-simulator"
-          zip -r "$GITHUB_WORKSPACE/sahla-ios-simulator.zip" Sahla.app
-      - uses: actions/upload-artifact@v4
-        with:
-          name: sahla-ios-simulator
-          path: sahla-ios-simulator.zip
-          if-no-files-found: error
-      - name: Sign, archive and upload to TestFlight
-        if: env.HAS_SIGNING == 'yes'
+      - name: Sign and export one IPA
         env:
           CERT: ${{ secrets.APPLE_CERT_P12_BASE64 }}
           CERT_PW: ${{ secrets.APPLE_CERT_PASSWORD }}
@@ -71,31 +59,42 @@ jobs:
           KEY_P8: ${{ secrets.ASC_KEY_P8_BASE64 }}
         run: |
           set -euo pipefail
-          KC=$RUNNER_TEMP/build.keychain
+          KC=$RUNNER_TEMP/sahla.keychain
           security create-keychain -p tmp "$KC"
           security default-keychain -s "$KC"
           security unlock-keychain -p tmp "$KC"
           security set-keychain-settings "$KC"
-          echo "$CERT" | base64 --decode > "$RUNNER_TEMP/c.p12"
-          security import "$RUNNER_TEMP/c.p12" -k "$KC" -P "$CERT_PW" -T /usr/bin/codesign
+          echo "$CERT" | base64 --decode > "$RUNNER_TEMP/cert.p12"
+          security import "$RUNNER_TEMP/cert.p12" -k "$KC" -P "$CERT_PW" -T /usr/bin/codesign
           security set-key-partition-list -S apple-tool:,apple: -s -k tmp "$KC"
-          echo "$PROFILE" | base64 --decode > "$RUNNER_TEMP/p.mobileprovision"
-          security cms -D -i "$RUNNER_TEMP/p.mobileprovision" > "$RUNNER_TEMP/p.plist"
-          UUID=$(/usr/libexec/PlistBuddy -c "Print :UUID" "$RUNNER_TEMP/p.plist")
-          NAME=$(/usr/libexec/PlistBuddy -c "Print :Name" "$RUNNER_TEMP/p.plist")
+          echo "$PROFILE" | base64 --decode > "$RUNNER_TEMP/profile.mobileprovision"
+          security cms -D -i "$RUNNER_TEMP/profile.mobileprovision" > "$RUNNER_TEMP/profile.plist"
+          PROFILE_NAME=$(/usr/libexec/PlistBuddy -c "Print :Name" "$RUNNER_TEMP/profile.plist")
+          PROFILE_APP_ID=$(/usr/libexec/PlistBuddy -c "Print :Entitlements:application-identifier" "$RUNNER_TEMP/profile.plist")
+          case "$PROFILE_APP_ID" in *.com.nodeva.one) ;; *) echo "::error::Provisioning profile does not match com.nodeva.one"; exit 1;; esac
           mkdir -p "$HOME/Library/MobileDevice/Provisioning Profiles"
-          cp "$RUNNER_TEMP/p.mobileprovision" "$HOME/Library/MobileDevice/Provisioning Profiles/$UUID.mobileprovision"
+          PROFILE_UUID=$(/usr/libexec/PlistBuddy -c "Print :UUID" "$RUNNER_TEMP/profile.plist")
+          cp "$RUNNER_TEMP/profile.mobileprovision" "$HOME/Library/MobileDevice/Provisioning Profiles/$PROFILE_UUID.mobileprovision"
           cd ios/App
           if [ -d App.xcworkspace ]; then T=(-workspace App.xcworkspace); else T=(-project App.xcodeproj); fi
-          xcodebuild "${T[@]}" -scheme App -configuration Release -sdk iphoneos -archivePath "$RUNNER_TEMP/App.xcarchive" archive CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM="$TEAM" PROVISIONING_PROFILE_SPECIFIER="$NAME" CODE_SIGN_IDENTITY="Apple Distribution"
-          printf '<?xml version="1.0" encoding="UTF-8"?><plist version="1.0"><dict><key>method</key><string>app-store-connect</string><key>teamID</key><string>%s</string><key>signingStyle</key><string>manual</string><key>provisioningProfiles</key><dict><key>com.nodeva.one</key><string>%s</string></dict></dict></plist>' "$TEAM" "$NAME" > "$RUNNER_TEMP/export.plist"
-          xcodebuild -exportArchive -archivePath "$RUNNER_TEMP/App.xcarchive" -exportOptionsPlist "$RUNNER_TEMP/export.plist" -exportPath "$RUNNER_TEMP/out"
-          mkdir -p "$HOME/.appstoreconnect/private_keys"
-          echo "$KEY_P8" | base64 --decode > "$HOME/.appstoreconnect/private_keys/AuthKey_$KEY_ID.p8"
-          xcrun altool --upload-app -f "$RUNNER_TEMP/out/App.ipa" -t ios --apiKey "$KEY_ID" --apiIssuer "$ISSUER"
-          cp "$RUNNER_TEMP/out/App.ipa" "$GITHUB_WORKSPACE/sahla.ipa"
+          xcodebuild "${T[@]}" -scheme App -configuration Release -sdk iphoneos -archivePath "$RUNNER_TEMP/Sahla.xcarchive" archive CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM="$TEAM" PROVISIONING_PROFILE_SPECIFIER="$PROFILE_NAME" CODE_SIGN_IDENTITY="Apple Distribution"
+          printf '<?xml version="1.0" encoding="UTF-8"?><plist version="1.0"><dict><key>method</key><string>app-store-connect</string><key>teamID</key><string>%s</string><key>signingStyle</key><string>manual</string><key>provisioningProfiles</key><dict><key>com.nodeva.one</key><string>%s</string></dict></dict></plist>' "$TEAM" "$PROFILE_NAME" > "$RUNNER_TEMP/export.plist"
+          xcodebuild -exportArchive -archivePath "$RUNNER_TEMP/Sahla.xcarchive" -exportOptionsPlist "$RUNNER_TEMP/export.plist" -exportPath "$RUNNER_TEMP/ipa"
+          cp "$RUNNER_TEMP/ipa/App.ipa" "$GITHUB_WORKSPACE/sahla.ipa"
+          test -s "$GITHUB_WORKSPACE/sahla.ipa"
+          if [ -n "$KEY_ID" ] && [ -n "$ISSUER" ] && [ -n "$KEY_P8" ]; then
+            mkdir -p "$HOME/.appstoreconnect/private_keys"
+            echo "$KEY_P8" | base64 --decode > "$HOME/.appstoreconnect/private_keys/AuthKey_$KEY_ID.p8"
+            xcrun altool --upload-app -f "$GITHUB_WORKSPACE/sahla.ipa" -t ios --apiKey "$KEY_ID" --apiIssuer "$ISSUER"
+          fi
       - uses: actions/upload-artifact@v4
-        if: env.HAS_SIGNING == 'yes'
         with:
           name: sahla-ios-ipa
           path: sahla.ipa
+          if-no-files-found: error
+      - name: Publish IPA release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TAG="ios-$(date +%Y%m%d-%H%M)-${GITHUB_RUN_ID}"
+          gh release create "$TAG" sahla.ipa --title "Sahla iOS $TAG" --notes "IPA موقّع بتوزيع Apple App Store Connect. التثبيت يتطلب TestFlight أو توزيع Apple معتمد."
