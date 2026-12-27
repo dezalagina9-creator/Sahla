@@ -4,6 +4,7 @@ import { db } from './cloud';
 import { useT, useLang } from './i18n';
 import { downloadCsv } from './report';
 import type { Ctx } from './session';
+import PurchaseReturns from './PurchaseReturns';
 
 type Low = { product_id: string; name: string; unit: string | null; reorder_level: number; qty: number };
 type Line = { product_id: string; name: string; qty: string; cost: string };
@@ -66,5 +67,5 @@ export default function Purchasing({ ctx }: { ctx: Ctx }) {
         <td><button onClick={() => setLines(lines.filter((_, j) => j !== i))}>×</button></td></tr>)}</tbody></table>}
       {lines.length > 0 && <div className="row"><b>{t('الإجمالي')}: {fmt(Math.round(total), ctx.currency)}</b><button disabled={busy} onClick={() => save(false)}>{t('حفظ كمسودة')}</button><button className="pay" disabled={busy} onClick={() => save(true)}>{t('حفظ واستلام الآن')}</button></div>}</div>
     <div className="card"><h4>{t('آخر أوامر الشراء')}</h4>{pos.length === 0 ? <small>{t('لا يوجد.')}</small> : <table><thead><tr><th>{t('التاريخ')}</th><th>{t('المورد')}</th><th>{t('المخزن')}</th><th>{t('الإجمالي')}</th><th>{t('الحالة')}</th><th /></tr></thead><tbody>{pos.map((p) => <tr key={p.id}><td>{new Date(p.created_at).toLocaleDateString(lang === 'en' ? 'en-GB' : 'ar-EG')}</td><td>{supName(p.supplier_id)}</td><td>{whName(p.warehouse_id)}</td><td>{fmt(Number(p.total), ctx.currency)}</td><td>{st(p.status)}</td>
-      <td>{p.status === 'draft' && <><button disabled={busy} onClick={() => receive(p.id)}>{t('استلام')}</button><button onClick={() => cancel(p.id)}>{t('إلغاء')}</button></>}</td></tr>)}</tbody></table>}</div></div>);
+      <td>{p.status === 'draft' && <><button disabled={busy} onClick={() => receive(p.id)}>{t('استلام')}</button><button onClick={() => cancel(p.id)}>{t('إلغاء')}</button></>}</td></tr>)}</tbody></table>}</div><PurchaseReturns ctx={ctx} /></div>);
 }
