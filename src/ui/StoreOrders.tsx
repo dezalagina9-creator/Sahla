@@ -5,7 +5,7 @@ import Qr from './Qr';
 
 type Order = { id:string; order_no:number; status:string; fulfillment:string; customer_name:string; phone:string; address:string|null; subtotal:number; delivery_fee:number; total:number; driver_id:string|null; payment_status:string; payment_method:string|null; created_at:string; invoice_no?:string|null; invoice_posting_status?:string; inventory_posting_status?:string; items:Array<{id:string;product_name:string;qty:number;unit_price:number;line_total:number}> };
 type Driver = { user_id:string; full_name:string|null };
-type ReturnRequest = { id:string; order_no:number; customer_name:string; phone:string; payment_status:string; payment_method:string|null; status:string; reason:string; owner_note:string|null; refund_amount:number; return_invoice_no:string|null; items:Array<{name:string;qty:number;unit_price:number}> };
+type ReturnRequest = { id:string; order_no:number; customer_name:string; phone:string; payment_status:string; payment_method:string|null; status:string; reason:string; owner_note:string|null; refund_amount:number; refund_reference:string|null; return_invoice_no:string|null; items:Array<{name:string;qty:number;unit_price:number}> };
 const money=(n:number,cur:string)=>new Intl.NumberFormat('ar-EG',{style:'currency',currency:cur||'EGP',maximumFractionDigits:2}).format(Number(n||0)/100);
 const stateName:Record<string,string>={new:'طلب جديد',preparing:'قيد التجهيز',ready:'جاهز',out:'مع المندوب',delivered:'تم التسليم',cancelled:'ملغي'};
 export default function StoreOrders({ctx,screen}:{ctx:Ctx;screen:'store_orders'|'store_driver'}) {
