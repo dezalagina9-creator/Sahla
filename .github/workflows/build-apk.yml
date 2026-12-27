@@ -25,7 +25,7 @@ jobs:
       - name: App icon
         run: |
           for d in mdpi hdpi xhdpi xxhdpi xxxhdpi; do cp resources/android/mipmap-$d/*.png android/app/src/main/res/mipmap-$d/; done
-          printf '<?xml version="1.0" encoding="utf-8"?>\n<resources>\n  <color name="ic_launcher_background">#0F4C5C</color>\n</resources>\n' > android/app/src/main/res/values/ic_launcher_background.xml
+          printf '<?xml version="1.0" encoding="utf-8"?>\n<resources>\n  <color name="ic_launcher_background">#FFFFFF</color>\n</resources>\n' > android/app/src/main/res/values/ic_launcher_background.xml
       - name: Camera and Bluetooth permissions
         run: |
           M=android/app/src/main/AndroidManifest.xml
@@ -36,11 +36,11 @@ jobs:
         working-directory: android
         run: ./gradlew assembleDebug --no-daemon
       - name: Rename
-        run: cp android/app/build/outputs/apk/debug/app-debug.apk nodeva-one.apk
+        run: cp android/app/build/outputs/apk/debug/app-debug.apk sahla.apk
       - uses: actions/upload-artifact@v4
-        with: { name: nodeva-one-apk, path: nodeva-one.apk }
+        with: { name: sahla-apk, path: sahla.apk }
       - name: Publish release
         env: { GH_TOKEN: "${{ secrets.GITHUB_TOKEN }}" }
         run: |
           TAG="apk-$(date +%Y%m%d-%H%M)"
-          gh release create "$TAG" nodeva-one.apk --title "Nodeva One $TAG" --notes "نسخة تجريبية (debug). حمّل الملف وثبّته على الأندرويد."
+          gh release create "$TAG" sahla.apk --title "Sahla $TAG" --notes "نسخة تجريبية (debug). حمّل الملف وثبّته على الأندرويد."

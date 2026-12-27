@@ -35,7 +35,7 @@ function Track({ track, tx, onBack }: { track: string; tx: (k: string) => string
   if (bad) return <div className="msg">{tx('notfound')}</div>; if (!o) return <p>{tx('loading')}</p>;
   const kind = o.kind as OrderKind; const st = o.status as OrderStatus; const flow = statusFlow(kind); const cust = validLatLng({ lat: o.lat, lng: o.lng }) ? { lat: o.lat, lng: o.lng } : null; const d = o.driver && validLatLng(o.driver) ? o.driver : null;
   const eta = d && cust ? etaMinutes(distanceM(d, cust)) : null;
-  const pins: Pin[] = [...(cust ? [{ id: 'c', ...cust, label: '📍', color: '#f2a33a' }] : []), ...(d ? [{ id: 'd', lat: d.lat, lng: d.lng, label: '🛵 ' + (d.name || ''), color: '#1b8a57' }] : [])];
+  const pins: Pin[] = [...(cust ? [{ id: 'c', ...cust, label: '📍', color: '#f97516' }] : []), ...(d ? [{ id: 'd', lat: d.lat, lng: d.lng, label: '🛵 ' + (d.name || ''), color: '#1b8a57' }] : [])];
   const PS: Record<string, [string, string]> = { unpaid: ['لم يتم الدفع بعد (الدفع عند الاستلام أو لم تكتمل عملية الدفع)', 'Not paid yet'], pending_verification: ['إيصال التحويل قيد المراجعة من المطعم', 'Transfer receipt is being verified'], paid: ['تم الدفع ✓', 'Paid ✓'], failed: ['تعذّر تأكيد الدفع. كلّم المطعم.', 'Payment could not be confirmed. Contact the restaurant.'] };
   return (<div className="track"><h3>{tx('order')}{o.order_no}</h3>{ps?.payment_method && <div className="msg">{PS[ps.payment_status]?.[l === 'ar' ? 0 : 1]}</div>}
     <div className="steps">{flow.map((s, i) => <div key={s} className={'step' + (flow.indexOf(st) >= i && st !== 'cancelled' ? ' on' : '')}><i>{i + 1}</i><span>{tx(s)}</span></div>)}</div>

@@ -26,7 +26,7 @@ jobs:
           /usr/libexec/PlistBuddy -c "Add :CFBundleURLTypes:0 dict" $P || true
           /usr/libexec/PlistBuddy -c "Add :CFBundleURLTypes:0:CFBundleURLSchemes array" $P || true
           /usr/libexec/PlistBuddy -c "Add :CFBundleURLTypes:0:CFBundleURLSchemes:0 string com.nodeva.one" $P || true
-          /usr/libexec/PlistBuddy -c "Set :CFBundleDisplayName 'Nodeva One'" $P || true
+          /usr/libexec/PlistBuddy -c "Set :CFBundleDisplayName 'Sahla'" $P || true
           npx cap sync ios
       - name: Compile check (no signing)
         if: env.HAS_CERT != 'yes'

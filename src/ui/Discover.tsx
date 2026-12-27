@@ -62,7 +62,7 @@ function List({ cat, acts, q0, title, tone, pos, locMsg, locate, radius, setRadi
     <input placeholder="ابحث بالاسم" value={q} onChange={(e) => setQ(e.target.value)} />
     <div className="row"><label><input type="checkbox" checked={onlyDeliver} onChange={(e) => setOnlyDeliver(e.target.checked)} /> فيه توصيل للمنزل بس</label>{!pos && <button type="button" onClick={locate}>رتّب بالأقرب ليّ</button>}</div>
     {pos ? <RadiusBar radius={radius} setRadius={setRadius} /> : null}{locMsg && <small>{locMsg}</small>}{err && <div className="msg">{err}</div>}
-    {busy && !rows.length ? <div className="skel"><i /><i /><i /></div> : shown.length ? shown.map((r) => (<article key={r.id} className="shopc" style={{ ['--tone' as any]: tone || '#0f4c5c' }}>
+    {busy && !rows.length ? <div className="skel"><i /><i /><i /></div> : shown.length ? shown.map((r) => (<article key={r.id} className="shopc" style={{ ['--tone' as any]: tone || '#2250d7' }}>
       <div className="hd">{r.logo_url ? <img className="pic" src={r.logo_url} alt="" loading="lazy" width={64} height={64} /> : <span className="pic">{r.name.slice(0, 1)}</span>}
         <span className="nm"><b>{r.name}</b>{r.address && <small><GI k="pin" size={12} /> {r.address}</small>}</span></div>
       <div className="chips">{r.distance_km != null && <em>{fmtKm(r.distance_km)}</em>}{r.delivers && <em className="ok"><GI k="truck" size={12} /> توصيل</em>}{r.hours && <em>{r.hours}</em>}</div>

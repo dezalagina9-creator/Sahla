@@ -48,7 +48,7 @@ function Login({ onCtx, reset, onVisit }: { onCtx: (c: Ctx) => void; reset: () =
   if (forgot) return <Forgot onBack={() => setForgot(false)} onCtx={onCtx} />;
   return (<div className="login"><form className="box" onSubmit={(e) => { e.preventDefault(); goPw(); }}>
     <button type="button" className="visit-pill" onClick={onVisit}><GI k="eye" size={15} /> {t('زائر')}</button>
-    <div className="brand"><AnimatedLogo size={96} loop /><div className="name">{t('نوديفا ون')}</div><div className="tag">{t('نظام واحد للمحلات والمولات والمطاعم')}</div></div>
+    <div className="brand"><AnimatedLogo size={96} loop /><div className="name">{t('سهلة')}</div><div className="tag">{t('كاشير ومتجر في تطبيق واحد')}</div></div>
     <input dir="ltr" autoComplete="username" autoCapitalize="none" autoCorrect="off" placeholder={t('اسم المستخدم أو البريد الإلكتروني')} value={email} onChange={(e) => setEmail(e.target.value)} />
     <input type="password" autoComplete="current-password" placeholder={t('كلمة السر')} value={pw} onChange={(e) => setPw(e.target.value)} />
     <button className="pay" type="submit" disabled={busy || !email || !pw}>{busy ? '…' : t('تسجيل الدخول')}</button>
@@ -59,7 +59,7 @@ function Login({ onCtx, reset, onVisit }: { onCtx: (c: Ctx) => void; reset: () =
     {msg && <div className="msg">{msg}</div>}
     <LangBtn />{!isBaked && <small onClick={reset}>{t('تغيير إعدادات الاتصال')}</small>}</form></div>);
 }
-function NoInvite() { const [w, setW] = useState(''); useEffect(() => { db().rpc('nv_contact').then(({ data }) => setW(((data as any)?.whatsapp || '').replace(/\D/g, ''))).catch(() => {}); }, []); return (<div className="msg">حسابك لسه مش مفعّل في أي نشاط. تواصل مع الدعم عشان يفعّله بإيميلك.{w && <> <a href={`https://wa.me/${w}?text=${encodeURIComponent('عايز أفعّل حسابي على Nodeva One')}`} target="_blank" rel="noreferrer">واتساب الدعم</a></>}</div>); }
+function NoInvite() { const [w, setW] = useState(''); useEffect(() => { db().rpc('nv_contact').then(({ data }) => setW(((data as any)?.whatsapp || '').replace(/\D/g, ''))).catch(() => {}); }, []); return (<div className="msg">حسابك لسه مش مفعّل في أي نشاط. تواصل مع الدعم عشان يفعّله بإيميلك.{w && <> <a href={`https://wa.me/${w}?text=${encodeURIComponent('عايز أفعّل حسابي على Sahla')}`} target="_blank" rel="noreferrer">واتساب الدعم</a></>}</div>); }
 function LogoutBtn({ onOut, cls }: { onOut: () => void; cls?: string }) {
   const t = useT(); const [ask, setAsk] = useState(false);
   return (<><button type="button" className={cls} onClick={() => setAsk(true)}>{t('خروج')}</button>
