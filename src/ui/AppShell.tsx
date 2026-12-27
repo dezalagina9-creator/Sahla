@@ -20,8 +20,8 @@ const P: Record<string, string> = {
   globe: 'M12 21a9 9 0 100-18 9 9 0 000 18z M3 12h18 M12 3c3 3 3 15 0 18 M12 3c-3 3-3 15 0 18',
 };
 export const Ico = ({ k, size = 22 }: { k: string; size?: number }) => (<svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={P[k] || P.store} /></svg>);
-const MOD_ICON: Record<string, string> = { sales: 'cart', inventory: 'box', purchasing: 'store', reports: 'chart', hr: 'users', restaurant: 'fork', contracting: 'building', finance: 'coin', services: 'calendar', settings: 'gear' };
-const SCREEN_ICON: Record<string, string> = { pos: 'cart', dashboard: 'dash', rep_sales: 'chart', stock: 'box', account: 'user', public_profile: 'globe', store_designer: 'store', owner_settings: 'gear', debts: 'coin' };
+const MOD_ICON: Record<string, string> = { sales: 'cart', inventory: 'box', purchasing: 'store', reports: 'chart', hr: 'users', restaurant: 'fork', contracting: 'building', finance: 'coin', accounting: 'chart', services: 'calendar', settings: 'gear' };
+const SCREEN_ICON: Record<string, string> = { pos: 'cart', dashboard: 'dash', rep_sales: 'chart', stock: 'box', account: 'user', public_profile: 'globe', store_designer: 'store', owner_settings: 'gear', debts: 'coin', acc_accounts: 'building', acc_journals: 'coin', acc_trial_balance: 'chart', acc_profit_loss: 'chart', acc_balance_sheet: 'building' };
 const icoFor = (screen: string, mod?: string) => SCREEN_ICON[screen] || MOD_ICON[mod || ''] || 'store';
 const SLOTS: { right: string[][]; left: string[][] } = { right: [['pos', 'rs_orders', 'svc_bookings', 'ct_projects'], ['stock', 'products', 'invoices', 'rs_menu', 'svc_services']], left: [['dashboard', 'rep_sales', 'debts'], []] };
 
