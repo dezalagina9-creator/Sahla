@@ -8,3 +8,5 @@ export * from './activities'; export * from './subscription'; export * from './p
 export * from './import'; export * from './importSchemas';
 
 export * from './activityProfiles';
+
+export * from './settlement';
