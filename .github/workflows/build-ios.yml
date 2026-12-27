@@ -1,19 +1,33 @@
 name: build-ios
-# بيبني نسخة الأيفون. من غير شهادات أبل: بيتأكد بس إن المشروع بيتبني (محاكي). ومع الشهادات (Secrets): بيوقّع ويرفع TestFlight.
+# Builds the iOS app. Without Apple signing credentials this performs a simulator compile check.
+# With the required Apple certificates and App Store Connect credentials it signs and uploads to TestFlight.
 on:
-  push: { branches: [main], paths: ['src/**', 'index.html', 'package.json', 'capacitor.config.json', 'resources/ios/**', '.github/workflows/build-ios.yml'] }
+  push:
+    branches: [main]
+    paths:
+      - 'src/**'
+      - 'index.html'
+      - 'package.json'
+      - 'capacitor.config.json'
+      - 'resources/ios/**'
+      - '.github/workflows/build-ios.yml'
   workflow_dispatch:
+
 jobs:
   ios:
     runs-on: macos-latest
-    env: { HAS_CERT: "${{ secrets.APPLE_CERT_P12_BASE64 != '' && 'yes' || 'no' }}" }
+    env:
+      HAS_CERT: ${{ secrets.APPLE_CERT_P12_BASE64 != '' && 'yes' || 'no' }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
-        with: { node-version: 20 }
+        with:
+          node-version: 22
       - run: npm install
       - run: npm run build
-        env: { VITE_SUPABASE_URL: '${{ vars.VITE_SUPABASE_URL }}', VITE_SUPABASE_KEY: '${{ vars.VITE_SUPABASE_KEY }}' }
+        env:
+          VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
+          VITE_SUPABASE_KEY: ${{ vars.VITE_SUPABASE_KEY }}
       - name: Add iOS project
         run: |
           npx cap add ios
@@ -26,7 +40,7 @@ jobs:
           /usr/libexec/PlistBuddy -c "Add :CFBundleURLTypes:0 dict" $P || true
           /usr/libexec/PlistBuddy -c "Add :CFBundleURLTypes:0:CFBundleURLSchemes array" $P || true
           /usr/libexec/PlistBuddy -c "Add :CFBundleURLTypes:0:CFBundleURLSchemes:0 string com.nodeva.one" $P || true
-          /usr/libexec/PlistBuddy -c "Set :CFBundleDisplayName 'Nodeva One'" $P || true
+          /usr/libexec/PlistBuddy -c "Set :CFBundleDisplayName 'Sahla'" $P || true
           npx cap sync ios
       - name: Compile check (no signing)
         if: env.HAS_CERT != 'yes'
