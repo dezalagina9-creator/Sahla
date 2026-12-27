@@ -165,7 +165,7 @@ test('restaurant: مسافة وزمن وصول وتليفون ورابط', () =>
 });
 test('restaurant: شاشات المطعم للمطاعم بس والطيار شاشته بس', () => {
   assert.ok(!C.screensForBusiness(C.defaultScreens('cashier'), 'retail').includes('rs_orders')); assert.ok(C.screensForBusiness(C.defaultScreens('cashier'), 'restaurant').includes('rs_orders'));
-  assert.deepEqual(C.defaultScreens('driver'), ['rs_driver']);
+  assert.deepEqual(C.defaultScreens('driver'), ['rs_driver', 'store_driver']);
 });
 test('دعوة الزائر: كود الطاولة وانتهاء النص ساعة', () => {
   const g = C.guestCode('cafe1', 'a1b2c3d4e5f60718293a4b5c6d7e8f90'); assert.deepEqual(C.parseGuestCode(g), { code: 'cafe1', table: 'a1b2c3d4e5f60718293a4b5c6d7e8f90' });
