@@ -7,7 +7,7 @@
 - A return cannot remove more units than are currently available and unreserved in the purchase warehouse.
 - Supplier returns take the same warehouse/product advisory lock as customer order reservations, and subtract active reservations before validating available stock.
 - Inventory movements are immutable negative return movements.
-- The credit note uses the original purchase-line unit cost, reduces inventory (debit supplier payable / credit inventory), and creates a supplier-ledger payment movement with an explicit credit-note description.
+- The credit note uses the original purchase-line unit cost, reduces inventory (debit supplier payable / credit inventory), and creates a supplier-ledger payment movement with a negative delta so the supplier balance is reduced.
 - The operation is atomic and supports a client request key to prevent duplicate posting after retries.
 - Direct table access is revoked; tenant- and role-checked RPCs provide the UI data and posting action.
 - Credit purchase journal lines now carry the supplier party dimension; the internal posting helper is not directly executable by authenticated clients.
