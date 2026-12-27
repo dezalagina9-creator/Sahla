@@ -45,6 +45,7 @@ export default function StoreDesigner({ ctx }: { ctx: Ctx }) {
       <input placeholder="شارات مميزة مفصولة بفاصلة (حد أقصى 4)" value={badgesTxt} onChange={(e) => setBadgesTxt(e.target.value)} />
       {prof.badges.length > 0 && <small>اقتراحات لنشاطك: {prof.badges.join('، ')}</small>}
       <h4>4) الصور</h4>
+      <p className="hint">صورة الغلاف ومعرض الصور هما اللي بيظهروا في بطاقات الدليل؛ لو رفعت أكتر من صورة، البطاقة هتبدّل بينها بحركة هادئة.</p>
       <div className="row"><ImagePick tid={tid} folder="brand" label={d.logo_url ? 'غيّر اللوجو' : 'ارفع اللوجو'} max={512} onUrl={(u) => setD({ ...d, logo_url: u })} onError={setMsg} /><ImagePick tid={tid} folder="brand" label={d.cover_url ? 'غيّر صورة الغلاف' : 'ارفع صورة الغلاف'} onUrl={(u) => setD({ ...d, cover_url: u })} onError={setMsg} />
         {cfg.gallery.length < 8 && <ImagePick tid={tid} folder="gallery" label={`ضيف صورة للمعرض (${cfg.gallery.length}/8)`} onUrl={(u) => set({ gallery: [...cfg.gallery, u] })} onError={setMsg} />}</div>
       {cfg.gallery.length > 0 && <div className="sf-gal">{cfg.gallery.map((u) => <span key={u} style={{ position: 'relative' }}><img src={u} alt="" style={{ width: '100%', aspectRatio: '1', objectFit: 'cover', borderRadius: 10 }} /><button type="button" aria-label="حذف الصورة" onClick={() => set({ gallery: cfg.gallery.filter((x) => x !== u) })} style={{ position: 'absolute', top: 4, insetInlineEnd: 4 }}>×</button></span>)}</div>}
