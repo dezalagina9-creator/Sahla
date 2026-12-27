@@ -14,7 +14,7 @@ export default function Purchasing({ ctx }: { ctx: Ctx }) {
   const t = useT(); const lang = useLang(); const tid = ctx.profile.tenant_id!;
   const [low, setLow] = useState<Low[]>([]); const [sup, setSup] = useState<{ id: string; name: string }[]>([]); const [whs, setWhs] = useState<{ id: string; name: string; kind: string }[]>([]);
   const [pos, setPos] = useState<Po[]>([]); const [lines, setLines] = useState<Line[]>([]); const [supplier, setSupplier] = useState(''); const [wh, setWh] = useState(ctx.warehouseId || '');
-  const [pay, setPay] = useState<'cash' | 'credit'>('cash'); const [msg, setMsg] = useState(''); const [busy, setBusy] = useState(false); const [q, setQ] = useState(''); const [found, setFound] = useState<any[]>([]);
+  const [pay, setPay] = useState<'cash' | 'bank' | 'credit'>('cash'); const [msg, setMsg] = useState(''); const [busy, setBusy] = useState(false); const [q, setQ] = useState(''); const [found, setFound] = useState<any[]>([]);
   const [costs, setCosts] = useState<Record<string, number>>({});
 
   const load = async () => {
@@ -57,7 +57,7 @@ export default function Purchasing({ ctx }: { ctx: Ctx }) {
     <div className="card"><h4>{t('أمر شراء جديد')}</h4>
       <div className="row"><label>{t('المورد')} <select value={supplier} onChange={(e) => setSupplier(e.target.value)}><option value="">—</option>{sup.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</select></label>
         <label>{t('المخزن')} <select value={wh} onChange={(e) => setWh(e.target.value)}>{whs.map((w) => <option key={w.id} value={w.id}>{w.name}</option>)}</select></label>
-        <label>{t('الدفع')} <select value={pay} onChange={(e) => setPay(e.target.value as any)}><option value="cash">{t('نقدي')}</option><option value="credit">{t('آجل')}</option></select></label></div>
+        <label>{t('الدفع')} <select value={pay} onChange={(e) => setPay(e.target.value as any)}><option value="cash">{t('نقدي')}</option><option value="bank">{t('تحويل بنكي')}</option><option value="credit">{t('آجل')}</option></select></label></div>
       <input placeholder={t('ابحث عن صنف لإضافته')} value={q} onChange={(e) => setQ(e.target.value)} />
       {found.map((p) => <div key={p.id} className="row"><span>{p.name}</span><button onClick={() => { add(p.id, p.name, 1, Number(p.cost) || 0); setQ(''); }}>{t('إضافة')}</button></div>)}
       {lines.length > 0 && <table><thead><tr><th>{t('الصنف')}</th><th>{t('الكمية')}</th><th>{t('التكلفة')}</th><th /></tr></thead><tbody>{lines.map((l, i) => <tr key={l.product_id}><td>{l.name}</td>
