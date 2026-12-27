@@ -353,3 +353,9 @@ test('ranking: التقييم المنفرد لا يتغلب تلقائياً ع
 test('settlement: يرفض رسوم خارج الحدود', () => {
   assert.throws(() => C.settlementBreakdown(1000, 5000), /bad_fee/);
 });
+
+test('store module is controlled by super-admin module selection', () => {
+  assert.equal(C.moduleEnabled('store_orders', ['inventory']), false);
+  assert.equal(C.moduleEnabled('store_driver', ['store']), true);
+  assert.equal(C.moduleEnabled('store_orders', null), true);
+});
