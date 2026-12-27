@@ -20,3 +20,6 @@ A purchase return creates a supplier credit note; it does not claim that cash ha
 - Refund/cancel paid store orders before delivery.
 - External marketplace escrow and settlement adapter.
 - Full end-to-end purchase/return tests require a non-production tenant with real seeded test data; no synthetic production transactions were created.
+
+## Directory API compatibility
+- The old 8-argument `pub_search2` overload was removed after verifying it had no database dependents. The remaining 9-argument RPC retains a default `p_sort`, so older clients that omit the sort argument continue to resolve unambiguously.
