@@ -13,13 +13,19 @@ Deno.serve(async (req) => {
     const sb = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, { auth: { persistSession: false } });
     const body = await req.json();
     let ref = '', paid = false, amountOk = false, txn = ''; let secret = '';
-    // الطلب = طلب مطعم أو حجز (العربون). نفس التحقق من التوقيع ومطابقة المبلغ للاتنين.
-    type Ord = { id: string; tenant_id: string; total: number; payment_status: string; kind: 'order' | 'booking' };
+    // يدعم طلبات المطاعم والمتاجر العامة والحجوزات، مع التحقق من توقيع البوابة والمبلغ.
+    type Ord = { id: string; tenant_id: string; total: number; payment_status: string; kind: 'order' | 'store_order' | 'booking' };
     const loadOrder = async (r: string) => { const id = (r.match(UUID) || [])[0]; if (!id) return null; let o: Ord | null = null;
-      const { data: ro } = await sb.from('rest_orders').select('id,tenant_id,total,payment_status').eq('id', id).maybeSingle(); if (ro) o = { ...(ro as any), kind: 'order' };
-      else { const { data: b } = await sb.from('svc_bookings').select('id,tenant_id,amount_due,pay_status').eq('id', id).maybeSingle(); if (b) o = { id: b.id, tenant_id: b.tenant_id, total: Number((b as any).amount_due), payment_status: (b as any).pay_status === 'paid' ? 'paid' : 'unpaid', kind: 'booking' }; }
+      const { data: so } = await sb.from('store_orders').select('id,tenant_id,total,payment_status').eq('id', id).maybeSingle(); if (so) o = { ...(so as any), kind: 'store_order' };
+      else { const { data: ro } = await sb.from('rest_orders').select('id,tenant_id,total,payment_status').eq('id', id).maybeSingle(); if (ro) o = { ...(ro as any), kind: 'order' };
+        else { const { data: b } = await sb.from('svc_bookings').select('id,tenant_id,amount_due,pay_status').eq('id', id).maybeSingle(); if (b) o = { id: b.id, tenant_id: b.tenant_id, total: Number((b as any).amount_due), payment_status: (b as any).pay_status === 'paid' ? 'paid' : 'unpaid', kind: 'booking' }; }
+      }
       if (!o) return null; const { data: s } = await sb.from('store_payment_settings').select('*').eq('tenant_id', o.tenant_id).maybeSingle(); return s ? { o, s } : null; };
-    const markPaid = async (o: Ord, method: string, txn: string) => { if (o.kind === 'order') await sb.from('rest_orders').update({ payment_status: 'paid', payment_method: method, pay_ref: txn, updated_at: new Date().toISOString() }).eq('id', o.id).neq('payment_status', 'paid'); else await sb.from('svc_bookings').update({ pay_status: 'paid', pay_method: method, pay_ref: txn, paid: o.total }).eq('id', o.id).neq('pay_status', 'paid'); };
+    const markPaid = async (o: Ord, method: string, txn: string) => {
+      if (o.kind === 'store_order') await sb.from('store_orders').update({ payment_status: 'paid', payment_method: method, pay_ref: txn, updated_at: new Date().toISOString() }).eq('id', o.id).neq('payment_status', 'paid');
+      else if (o.kind === 'order') await sb.from('rest_orders').update({ payment_status: 'paid', payment_method: method, pay_ref: txn, updated_at: new Date().toISOString() }).eq('id', o.id).neq('payment_status', 'paid');
+      else await sb.from('svc_bookings').update({ pay_status: 'paid', pay_method: method, pay_ref: txn, paid: o.total }).eq('id', o.id).neq('pay_status', 'paid');
+    };
     if (g === 'kashier') {
       const d = body?.data; if (!d || !Array.isArray(d.signatureKeys)) return bad();
       ref = String(d.merchantOrderId ?? ''); const x = await loadOrder(ref); if (!x || !x.s.kashier_api_key) return bad(404);
