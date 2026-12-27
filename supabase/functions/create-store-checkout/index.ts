@@ -13,8 +13,8 @@ Deno.serve(async (req) => {
     if (typeof return_url !== 'string' || !/^https?:\/\//i.test(return_url) || return_url.length > 500) return json({ error: 'bad_return_url' }, 400);
     const base = Deno.env.get('SUPABASE_URL')!; const sb = createClient(base, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, { auth: { persistSession: false } });
     // يدعم طلب المتجر العام وطلبات المطاعم والحجوزات. بيانات مفاتيح التاجر لا تغادر السيرفر.
-    let o: { id: string; tenant_id: string; total: number; payment_status: string; phone: string | null; customer_name: string | null; status?: string; payment_method?: string | null } | null = null; let kind: 'order' | 'store_order' | 'booking' = 'order';
-    const { data: so } = await sb.from('store_orders').select('id,tenant_id,total,payment_status,phone,customer_name,status,payment_method').eq('track_token', track).maybeSingle();
+    let o: { id: string; tenant_id: string; total: number; payment_status: string; phone: string | null; customer_name: string | null; status?: string; payment_method?: string | null; payment_attempt_ref?: string | null } | null = null; let kind: 'order' | 'store_order' | 'booking' = 'order';
+    const { data: so } = await sb.from('store_orders').select('id,tenant_id,total,payment_status,phone,customer_name,status,payment_method,payment_attempt_ref').eq('track_token', track).maybeSingle();
     if (so) { o = so as any; kind = 'store_order'; }
     else {
       const { data: ro } = await sb.from('rest_orders').select('id,tenant_id,total,payment_status,phone,customer_name,status').eq('track_token', track).maybeSingle();
@@ -52,7 +52,7 @@ Deno.serve(async (req) => {
       url = `https://accept.paymob.com/api/acceptance/iframes/${encodeURIComponent(s.paymob_iframe_id)}?payment_token=${encodeURIComponent(pk.token)}`;
     }
     if (kind === 'order') await sb.from('rest_orders').update({ payment_method: gateway, updated_at: new Date().toISOString() }).eq('id', o.id).neq('payment_status', 'paid');
-    else if (kind === 'store_order') { const { data: updated, error: updateError } = await sb.from('store_orders').update({ payment_method: gateway, updated_at: new Date().toISOString() }).eq('id', o.id).eq('payment_status', 'unpaid').eq('payment_method', 'cod').neq('status', 'cancelled').neq('status', 'delivered').select('id').maybeSingle(); if (updateError || !updated) return json({ error: 'checkout_already_started_or_order_changed' }, 409); }
+    else if (kind === 'store_order') { const { data: updated, error: updateError } = await sb.from('store_orders').update({ payment_method: gateway, payment_attempt_ref: ref, updated_at: new Date().toISOString() }).eq('id', o.id).eq('payment_status', 'unpaid').eq('payment_method', 'cod').is('payment_attempt_ref', null).neq('status', 'cancelled').neq('status', 'delivered').select('id').maybeSingle(); if (updateError || !updated) return json({ error: 'checkout_already_started_or_order_changed' }, 409); }
     else await sb.from('svc_bookings').update({ pay_method: gateway }).eq('id', o.id).neq('pay_status', 'paid');
     return json({ url });
   } catch (e) { console.error('checkout_error', String((e as Error).message)); return json({ error: 'checkout_failed' }, 502); }
