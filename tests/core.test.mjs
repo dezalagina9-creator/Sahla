@@ -333,3 +333,23 @@ test('الدليل: كل نشاط في بطاقة فرعية واحدة بالظ
   for (const a of C.ACTIVITIES) assert.equal(seen.get(a.key), 1, 'نشاط ' + a.key + ' عدده ' + seen.get(a.key));
   for (const k of seen.keys()) assert.ok(C.ACTIVITIES.some((a) => a.key === k), 'مفتاح مجهول ' + k);
 });
+
+test('settlement: تقسيم العمولة يحافظ على إجمالي المبلغ', () => {
+  const r = C.settlementBreakdown(10001, 250);
+  assert.equal(r.fee, 250); assert.equal(r.net, 9751); assert.equal(r.fee + r.net, r.gross);
+});
+test('settlement: يمنع تحرير مستحق قبل طلب التحرير', () => {
+  assert.equal(C.canTransitionSettlement('held', 'released'), false);
+  assert.equal(C.canTransitionSettlement('held', 'release_requested'), true);
+  assert.equal(C.canTransitionSettlement('release_requested', 'released'), true);
+});
+test('delivery: تأكيد الاستلام لا يصبح جاهزاً قبل خمس ثوانٍ', () => {
+  const at = 10000; assert.equal(C.isDeliveryReviewReady(at, 14999), false); assert.equal(C.isDeliveryReviewReady(at, 15000), true);
+});
+test('ranking: التقييم المنفرد لا يتغلب تلقائياً على متجر بتقييمات كثيرة', () => {
+  const one = C.rankStore(5, 1, 1); const established = C.rankStore(4.8, 100, 95);
+  assert.ok(established > one);
+});
+test('settlement: يرفض رسوم خارج الحدود', () => {
+  assert.throws(() => C.settlementBreakdown(1000, 5000), /bad_fee/);
+});
