@@ -58,10 +58,10 @@ export default function Accounting({ ctx, screen, allowed }: { ctx: Ctx; screen:
     if (seeded.error) { setBusy(false); setMsg(seeded.error.message); return; }
     const [a, j, b, e, tr] = await Promise.all([
       db().from('finance_accounts').select('id,parent_id,code,name,name_en,account_type,normal_balance,is_group,is_active,allow_manual_entry').order('code'),
-      db().from('finance_journals').select('id,entry_no,entry_date,description,status,branch_id,total_debit,total_credit,created_at').order('entry_date', { ascending: false }).limit(200),
+      db().from('finance_journals').select('id,entry_no,entry_date,description,status,branch_id,total_debit,total_credit,created_at').gte('entry_date', from || '1900-01-01').lte('entry_date', to || today()).order('entry_date', { ascending: false }).limit(200),
       db().rpc('finance_trial_balance', { p_from: section === 'acc_profit_loss' ? (from || null) : null, p_to: to || today(), p_branch_id: branch || null }),
-      db().from('finance_expenses').select('id,expense_no,expense_date,description,amount,expense_account_id,payment_account_id,branch_id,receipt_url,journal_id').order('expense_date', { ascending: false }).limit(100),
-      db().from('finance_cash_transfers').select('id,transfer_no,transfer_date,from_account_id,to_account_id,amount,description,branch_id,journal_id').order('transfer_date', { ascending: false }).limit(100),
+      db().from('finance_expenses').select('id,expense_no,expense_date,description,amount,expense_account_id,payment_account_id,branch_id,receipt_url,journal_id').gte('expense_date', from || '1900-01-01').lte('expense_date', to || today()).order('expense_date', { ascending: false }).limit(100),
+      db().from('finance_cash_transfers').select('id,transfer_no,transfer_date,from_account_id,to_account_id,amount,description,branch_id,journal_id').gte('transfer_date', from || '1900-01-01').lte('transfer_date', to || today()).order('transfer_date', { ascending: false }).limit(100),
     ]);
     setBusy(false);
     if (a.error) return setMsg(a.error.message);
@@ -159,7 +159,7 @@ export default function Accounting({ ctx, screen, allowed }: { ctx: Ctx; screen:
     <div className="row" style={{ flexWrap: 'wrap' }}>{visibleScreens.map((item) => <button key={item.key} className={section === item.key ? 'on' : ''} onClick={() => setSection(item.key)}>{item.name}</button>)}</div>
     {msg && <div className="msg" role="status">{msg}</div>}
     <div className="row" style={{ flexWrap: 'wrap' }}>
-      {section !== 'acc_accounts' && <><label>من <input type="date" value={from} onChange={(e) => setFrom(e.target.value)} /></label><label>إلى <input type="date" value={to} onChange={(e) => setTo(e.target.value)} /></label></>}
+      {['acc_profit_loss','acc_journals','acc_expenses','acc_transfers'].includes(section) && <label>من <input type="date" value={from} onChange={(e) => setFrom(e.target.value)} /></label>}{section !== 'acc_accounts' && <label>إلى <input type="date" value={to} onChange={(e) => setTo(e.target.value)} /></label>}
       {ctx.branches.length > 1 && <label>الفرع <select value={branch} onChange={(e) => setBranch(e.target.value)}><option value="">كل الفروع المتاحة</option>{ctx.branches.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}</select></label>}
       <button type="button" disabled={busy} onClick={() => void load()}>تحديث</button>
     </div>
