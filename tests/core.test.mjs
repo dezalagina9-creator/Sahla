@@ -359,3 +359,14 @@ test('store module is controlled by super-admin module selection', () => {
   assert.equal(C.moduleEnabled('store_driver', ['store']), true);
   assert.equal(C.moduleEnabled('store_orders', null), true);
 });
+
+
+test('accounting: القيود لازم تكون متوازنة وكل سطر مدين أو دائن فقط', () => {
+  const lines = [{ account_id: 'cash', debit: 12500, credit: 0 }, { account_id: 'sales', debit: 0, credit: 12500 }];
+  assert.deepEqual(C.journalTotals(lines), { debit: 12500, credit: 12500, difference: 0 });
+  assert.equal(C.validateJournal(lines), null);
+  assert.ok(C.validateJournal([{ account_id: 'cash', debit: 100, credit: 100 }, { account_id: 'sales', debit: 0, credit: 100 }]));
+  assert.ok(C.validateJournal([{ account_id: 'cash', debit: 100, credit: 0 }, { account_id: 'sales', debit: 0, credit: 90 }]));
+  assert.equal(C.accountNormalBalance('asset', 100, 20), 80);
+  assert.equal(C.accountNormalBalance('revenue', 20, 100), 80);
+});
