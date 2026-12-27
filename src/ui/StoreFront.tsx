@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { TEMPLATES, CTA_LABEL, SECTION_LABEL, fmt, bookingForm, nightsBetween, type StoreConfig, type SectionKey, type BookForm } from '../core';
 import { db } from './cloud';
 import MapView from './MapView';
+import CameraScanner from './CameraScanner';
 export interface StoreData { id?: string; name: string; code: string | null; description: string | null; logo_url: string | null; cover_url: string | null; phone: string | null; whatsapp: string | null; address: string | null; lat: number | null; lng: number | null; hours: string | null; delivers: boolean; show_catalog: boolean; category: string; activities?: string[] }
 export interface SProd { id: string; name: string; price: number; category: string | null; unit: string; image_url?: string | null }
 export interface SSvc { id: string; name: string; price: number; duration_min: number }
@@ -13,6 +14,25 @@ interface Props { d: StoreData; cfg: StoreConfig; prods: SProd[]; svcs: SSvc[]; 
 /** المتجر العام: بيتغيّر شكله حسب القالب اللي صاحب النشاط اختاره (متجري ← الإعدادات). نفس المكوّن بيتستخدم للمعاينة الحية. */
 export default function StoreFront({ d, cfg, prods, svcs, more, busy, onMore, onOrder, pos, preview }: Props) {
   const [q, setQ] = useState(''); const [cat, setCat] = useState(''); const [pickd, setPickd] = useState<Record<string, boolean>>({}); const [book, setBook] = useState<SSvc | 'any' | null>(null);
+  const [cart, setCart] = useState<Record<string,number>>({});
+  const [checkout, setCheckout] = useState(false);
+  const [customerToken, setCustomerToken] = useState(() => d.id ? lsGet('sahla-store-customer-' + d.id) : '');
+  const [orderTrack, setOrderTrack] = useState(() => d.id ? lsGet('sahla-store-track-' + d.id) : '');
+  const [customerName, setCustomerName] = useState('');
+  const [customerPhone, setCustomerPhone] = useState('');
+  const [customerPin, setCustomerPin] = useState('');
+  const [fulfillment, setFulfillment] = useState<'delivery'|'pickup'>(d.delivers ? 'delivery' : 'pickup');
+  const [deliveryAddress, setDeliveryAddress] = useState('');
+  const [orderInfo, setOrderInfo] = useState<any>(null);
+  const [orderMsg, setOrderMsg] = useState('');
+  const [orderBusy, setOrderBusy] = useState(false);
+  const [scan, setScan] = useState(false);
+  const [qrToken, setQrToken] = useState('');
+  const [scannedAt, setScannedAt] = useState(0);
+  const [now, setNow] = useState(Date.now());
+  const [reviewRating, setReviewRating] = useState(5);
+  const [reviewText, setReviewText] = useState('');
+  const [reviewMsg, setReviewMsg] = useState('');
   const tpl = TEMPLATES.find((t) => t.key === cfg.template)!; const wa = digits(d.whatsapp) || digits(d.phone); const tel = digits(d.phone) || digits(d.whatsapp);
   const cats = useMemo(() => [...new Set(prods.map((p) => p.category).filter(Boolean) as string[])], [prods]);
   const shown = prods.filter((p) => (!cat || p.category === cat) && (!q.trim() || p.name.includes(q.trim())));
@@ -37,15 +57,39 @@ export default function StoreFront({ d, cfg, prods, svcs, more, busy, onMore, on
     void db().rpc('store_track_event', { p_tenant_id: d.id, p_event_type: event_type, p_visitor_key: visitorKeys.visitor, p_session_key: visitorKeys.session, p_product_ref: product_ref || null, p_source: source || null, p_referrer_host: referrer_host || null, p_device_type: device_type });
   };
   useEffect(() => { if (preview || !d.id) return; trackEvent('store_view'); Promise.all([db().rpc('pub_store_rating', { p_tenant_id: d.id }), db().rpc('pub_store_reviews', { p_tenant_id: d.id, p_limit: 6 })]).then(([rating, reviews]) => { if (rating.data) setRatingSummary(rating.data as any); setPublicReviews((reviews.data || []) as any); }); }, [d.id, preview]);
+  useEffect(() => { if (!orderTrack) { setOrderInfo(null); return; } let on = true; const load = async () => { const { data, error } = await db().rpc('store_track_order', { p_track: orderTrack }); if (!on) return; if (!error && data) setOrderInfo(data); }; load(); const i = setInterval(load,5000); return () => { on=false; clearInterval(i); }; }, [orderTrack]);
+  useEffect(() => { if (!scannedAt) return; const i=setInterval(()=>setNow(Date.now()),200); return ()=>clearInterval(i); },[scannedAt]);
   const cta = () => {
     if (preview) return <span className="sf-cta">{CTA_LABEL[cfg.cta]}</span>;
-    if (cfg.cta === 'order' && d.code && onOrder) return <button type="button" className="sf-cta" onClick={() => onOrder(d.code!)}>{CTA_LABEL.order}</button>;
+    if (cfg.cta === 'order' && cfg.template === 'resto' && d.code && onOrder) return <button type="button" className="sf-cta" onClick={() => onOrder(d.code!)}>{CTA_LABEL.order}</button>;
+    if (cfg.cta === 'order' && cfg.template !== 'resto') return <button type="button" className="sf-cta" onClick={() => { trackEvent('checkout_started'); setCheckout(true); }}>{CTA_LABEL.order}</button>;
     if (cfg.cta === 'book') return <button type="button" className="sf-cta" onClick={() => setBook('any')}>{CTA_LABEL.book}</button>;
     if (cfg.cta === 'call' && tel) return <a className="sf-cta" href={`tel:${tel}`}>{CTA_LABEL.call}</a>;
     if (wa) return <a className="sf-cta" href={msg(cfg.cta === 'quote' ? `السلام عليكم، عايز عرض سعر من ${d.name}` : `السلام عليكم، عايز أستفسر من ${d.name}`)} target="_blank" rel="noreferrer">{cfg.cta === 'quote' ? CTA_LABEL.quote : CTA_LABEL.whatsapp}</a>;
     return null;
   };
   const price = (n: number) => (n > 0 ? fmt(n) : 'حسب المعاينة');
+  const cartLines = prods.filter(p => (cart[p.id]||0)>0);
+  const cartCount = cartLines.reduce((n,p)=>n+(cart[p.id]||0),0);
+  const cartTotal = cartLines.reduce((n,p)=>n+p.price*(cart[p.id]||0),0);
+  const placeStoreOrder = async () => {
+    if (!d.id || !cartLines.length) return;
+    if (!customerPhone.trim() || !/^\\d{4,8}$/.test(customerPin)) { setOrderMsg('اكتب رقم الموبايل ورقم PIN من 4 إلى 8 أرقام.'); return; }
+    if (fulfillment==='delivery' && (!d.delivers || deliveryAddress.trim().length<6)) { setOrderMsg('اكتب عنوان توصيل واضح.'); return; }
+    setOrderBusy(true); setOrderMsg('');
+    try {
+      const auth = await db().rpc('store_customer_auth',{p_tenant_id:d.id,p_phone:customerPhone,p_pin:customerPin,p_name:customerName||null});
+      if (auth.error) throw auth.error;
+      const token=(auth.data as any).token as string; setCustomerToken(token); lsSet('sahla-store-customer-'+d.id,token);
+      const placed=await db().rpc('store_place_order',{p_tenant_id:d.id,p_customer:token,p_fulfillment:fulfillment,p_address:fulfillment==='delivery'?deliveryAddress:null,p_notes:null,p_items:cartLines.map(p=>({id:p.id,qty:cart[p.id]})),p_branch_id:null});
+      if (placed.error) throw placed.error;
+      const track=(placed.data as any).track as string; setOrderTrack(track); lsSet('sahla-store-track-'+d.id,track); setCart({}); setCheckout(false); setOrderMsg('تم استلام طلبك. تابع حالة الطلب من نفس الصفحة.'); setCustomerPin('');
+    } catch(e:any) { setOrderMsg(e?.message||'تعذّر إنشاء الطلب.'); }
+    finally { setOrderBusy(false); }
+  };
+  const onStoreQr = (value:string) => { const token=value.trim(); if(!/^[a-f0-9]{32}$/i.test(token)){setOrderMsg('رمز QR غير صالح.');return;} setQrToken(token);setScannedAt(Date.now());setNow(Date.now());setScan(false);setOrderMsg('تمت قراءة رمز المندوب. راجع بيانات الطلب قبل التأكيد.'); };
+  const confirmStoreDelivery = async () => { if(!customerToken||!orderTrack||!qrToken||now<scannedAt+5000||orderBusy)return;setOrderBusy(true);const {data,error}=await db().rpc('store_confirm_delivery',{p_track:orderTrack,p_customer:customerToken,p_qr_token:qrToken});setOrderBusy(false);if(error){setOrderMsg(error.message);return;}setQrToken('');setScannedAt(0);setOrderMsg((data as any)?.settlement_status==='release_requested'?'تم تأكيد الاستلام وتسجيل طلب تحرير المستحقات.':'تم تأكيد استلام الطلب.');const r=await db().rpc('store_track_order',{p_track:orderTrack});if(r.data)setOrderInfo(r.data); };
+  const submitStoreReview = async () => { if(!customerToken||!orderTrack)return;const {error}=await db().rpc('store_submit_review',{p_track:orderTrack,p_customer:customerToken,p_rating:reviewRating,p_body:reviewText});setReviewMsg(error?error.message:'وصل تقييمك وهو الآن قيد المراجعة. شكراً لك.'); };
   const Prod = (p: SProd) => {
     const img = safeImg(p.image_url); const isCat = cfg.template === 'catalog' && !preview;
     return (<div key={p.id} className={`sf-pc${isCat && pickd[p.id] ? ' sel' : ''}`}><div className="sf-pimg">{img ? <img src={img} alt={p.name} loading="lazy" decoding="async" /> : <span className="sf-ph">{p.name.slice(0, 1)}</span>}{isCat && <label className="sf-chk"><input type="checkbox" aria-label="ضيف لطلب عرض السعر" checked={!!pickd[p.id]} onChange={(e) => setPickd({ ...pickd, [p.id]: e.target.checked })} /></label>}</div>
@@ -53,7 +97,7 @@ export default function StoreFront({ d, cfg, prods, svcs, more, busy, onMore, on
       <span className="sf-prc"><em>{fmt(p.price)}</em><small>/ {p.unit}</small></span>
       {!preview && cfg.template === 'resto' && d.code && onOrder && <button type="button" className="sf-add" onClick={() => onOrder(d.code!)}>اطلب</button>}
       {!preview && cfg.template === 'pharma' && wa && <a className="sf-add" href={msg(`السلام عليكم، هل ${p.name} متوفر؟`)} target="_blank" rel="noreferrer">اسأل عن التوفر</a>}
-      {!preview && (cfg.template === 'boutique' || cfg.template === 'market' || cfg.template === 'showcase') && wa && <a className="sf-add" href={msg(`السلام عليكم، عايز أطلب ${p.name} من ${d.name}`)} onClick={() => trackEvent("contact_click", p.id)} target="_blank" rel="noreferrer">اطلب</a>}</div>);
+      {!preview && cfg.template !== 'resto' && <button type="button" className="sf-add" onClick={() => { setCart(v => ({ ...v, [p.id]: Math.min(99,(v[p.id]||0)+1) })); trackEvent('add_to_cart',p.id); }}>أضف للسلة</button>}{!preview && wa && cfg.template === 'pharma' && <a className="sf-add" href={msg(`السلام عليكم، هل ${p.name} متوفر؟`)} onClick={() => trackEvent('contact_click',p.id)} target="_blank" rel="noreferrer">استفسار</a>}</div>);
   };
   const block = (s: SectionKey) => {
     if (!cfg.sections[s]) return null;
@@ -78,11 +122,13 @@ export default function StoreFront({ d, cfg, prods, svcs, more, busy, onMore, on
     <header className="sf-hero" style={cover ? { backgroundImage: `linear-gradient(180deg,#0000 30%,#000a),url("${cover}")` } : undefined}>
       <div className="sf-id">{logo ? <img src={logo} alt="" className="sf-logo" /> : <span className="sf-logo lg">{d.name.slice(0, 1)}</span>}<div><h2>{d.name}</h2>{cfg.tagline && <p>{cfg.tagline}</p>}</div></div>
     </header>
-    <div className="sf-badges">{ratingSummary && <span>★ {ratingSummary.average.toFixed(1)} · {ratingSummary.count} تقييم</span>}{d.delivers && <span>توصيل للمنزل</span>}{cfg.badges.map((b) => <span key={b}>{b}</span>)}</div><div className="sf-reviews" style={{ padding: "10px 16px" }}>{publicReviews.map((r, i) => <div key={i} className="card" style={{ marginBottom: 8 }}><b>{r.rating} ★</b>{r.verified_purchase && <small> · شراء موثّق</small>}{r.body && <p>{r.body}</p>}{r.owner_reply && <p><b>رد النشاط:</b> {r.owner_reply}</p>}</div>)}</div>
+    <div className="sf-cart-bar" style={{display:cartCount>0&&!preview?"flex":"none",alignItems:"center",justifyContent:"space-between",gap:12,padding:12,position:"sticky",bottom:8,zIndex:5,background:"var(--card,#fff)",border:"1px solid var(--line,#ddd)",borderRadius:12}}><b>{cartCount} صنف · {fmt(cartTotal)}</b><button type="button" className="sf-cta" onClick={()=>{trackEvent("checkout_started");setCheckout(true);}}>إتمام الطلب</button></div><div className="sf-badges">{ratingSummary && <span>★ {ratingSummary.average.toFixed(1)} · {ratingSummary.count} تقييم</span>}{d.delivers && <span>توصيل للمنزل</span>}{cfg.badges.map((b) => <span key={b}>{b}</span>)}</div><div className="sf-reviews" style={{ padding: "10px 16px" }}>{publicReviews.map((r, i) => <div key={i} className="card" style={{ marginBottom: 8 }}><b>{r.rating} ★</b>{r.verified_purchase && <small> · شراء موثّق</small>}{r.body && <p>{r.body}</p>}{r.owner_reply && <p><b>رد النشاط:</b> {r.owner_reply}</p>}</div>)}</div>
     <div className="sf-actions">{cta()}{dir && !preview && <a className="sf-sec2" href={dir} target="_blank" rel="noreferrer">الاتجاهات</a>}</div>
     {tpl.sections.map(block)}
     {quoteItems.length > 0 && wa && <div className="sf-bar"><b>{quoteItems.length} صنف</b><a className="sf-cta" href={msg(`السلام عليكم، عايز عرض سعر على:\n${quoteItems.map((p) => '- ' + p.name + ' (' + p.unit + ')').join('\n')}`)} target="_blank" rel="noreferrer">ابعت طلب عرض السعر</a></div>}
-    {book && <BookSheet d={d} cfg={cfg} form={form} svcs={svcs} first={book === 'any' ? null : book} onClose={() => setBook(null)} wa={wa} />}
+    {checkout && <div className="modal-bg" role="dialog" aria-modal="true"><div className="modal-card" style={{maxWidth:560,maxHeight:"90vh",overflow:"auto"}}><h3>إتمام طلب المتجر</h3>{cartLines.map(p=><div className="row" key={p.id}><span>{p.name}</span><b>{cart[p.id]} × {fmt(p.price)}</b><button type="button" onClick={()=>setCart(v=>{const n={...v};if((n[p.id]||0)<=1)delete n[p.id];else n[p.id]--;return n;})}>−</button><button type="button" onClick={()=>setCart(v=>({...v,[p.id]:Math.min(99,(v[p.id]||0)+1)}))}>+</button></div>)}<b>الإجمالي: {fmt(cartTotal)}</b><div className="row"><button type="button" className={fulfillment==="delivery"?"on":""} disabled={!d.delivers} onClick={()=>setFulfillment("delivery")}>توصيل للمنزل</button><button type="button" className={fulfillment==="pickup"?"on":""} onClick={()=>setFulfillment("pickup")}>استلام من النشاط</button></div>{fulfillment==="delivery"&&<textarea placeholder="عنوان التوصيل بالتفصيل" value={deliveryAddress} onChange={e=>setDeliveryAddress(e.target.value)} />}<input placeholder="اسم العميل" value={customerName} onChange={e=>setCustomerName(e.target.value)} /><input dir="ltr" inputMode="tel" placeholder="رقم الموبايل" value={customerPhone} onChange={e=>setCustomerPhone(e.target.value)} /><input dir="ltr" inputMode="numeric" type="password" placeholder="PIN من 4 إلى 8 أرقام (حساب العميل)" value={customerPin} onChange={e=>setCustomerPin(e.target.value)} /><small>الدفع المتاح حالياً عند الاستلام أو الاستلام من النشاط. الدفع بالفيزا المعلّق لن يظهر قبل اعتماد مزود التسوية المؤجلة.</small>{orderMsg&&<div className="msg">{orderMsg}</div>}<div className="row"><button type="button" onClick={()=>setCheckout(false)}>إلغاء</button><button type="button" className="pay" disabled={orderBusy||!cartLines.length} onClick={placeStoreOrder}>{orderBusy?"جاري إنشاء الطلب…":"تأكيد الطلب"}</button></div></div></div>}
+  {orderInfo && <div className="card" style={{margin:"12px 0",padding:14}}><div className="row"><b>متابعة طلبك #{orderInfo.order_no}</b><span className="chip">{({new:"طلب جديد",preparing:"قيد التجهيز",ready:"جاهز",out:"مع المندوب",delivered:"تم التسليم",cancelled:"ملغي"} as any)[orderInfo.status]||orderInfo.status}</span></div><ul>{(orderInfo.items||[]).map((it:any,i:number)=><li key={i}>{it.qty} × {it.name} — {fmt(it.price*it.qty)}</li>)}</ul><b>الإجمالي: {fmt(orderInfo.total)}</b>{orderInfo.status==="out"&&orderInfo.fulfillment==="delivery"&&customerToken&&<div><p>امسح رمز QR الذي يعرضه المندوب من حسابك لتأكيد الاستلام.</p>{scan?<CameraScanner onCode={onStoreQr} onClose={()=>setScan(false)}/>:<button type="button" className="pay" onClick={()=>{setOrderMsg("");setScan(true);}}>مسح QR الفاتورة</button>}{qrToken&&<div className="msg">{now>=scannedAt+5000?"انتهت مهلة المراجعة. يمكنك تأكيد الاستلام.":"يمكنك التأكيد بعد "+Math.ceil((scannedAt+5000-now)/1000)+" ثوانٍ."}</div>}{qrToken&&<button type="button" className="pay" disabled={now<scannedAt+5000||orderBusy} onClick={confirmStoreDelivery}>تأكيد استلام الطلب</button>}</div>}{orderInfo.status==="delivered"&&customerToken&&<div><h4>قيّم تجربتك</h4><div className="row">{[1,2,3,4,5].map(n=><button type="button" key={n} className={reviewRating===n?"on":""} onClick={()=>setReviewRating(n)}>{n} ★</button>)}</div><textarea placeholder="اكتب رأيك (اختياري)" maxLength={1200} value={reviewText} onChange={e=>setReviewText(e.target.value)}/><button type="button" className="pay" onClick={submitStoreReview}>إرسال التقييم</button>{reviewMsg&&<div className="msg">{reviewMsg}</div>}</div>}{orderMsg&&<div className="msg">{orderMsg}</div>}<button type="button" onClick={()=>{setOrderTrack("");setOrderInfo(null);lsDel('sahla-store-track-'+d.id);}}>إخفاء متابعة الطلب</button></div>}
+  {book && <BookSheet d={d} cfg={cfg} form={form} svcs={svcs} first={book === 'any' ? null : book} onClose={() => setBook(null)} wa={wa} />}
     {resume && !book && !preview && <div className="modal-bg" role="dialog" aria-modal="true"><div className="modal-card" style={{ textAlign: 'start', maxWidth: 420 }}><BookingDone d={d} track={resume} wa={wa} onClose={() => { lsDel(bkKey(d.id)); setResume(''); }} /></div></div>}
   </div>);
 }
