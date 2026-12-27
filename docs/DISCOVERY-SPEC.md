@@ -58,3 +58,5 @@
 
 
 - إذا لم يرفع النشاط صورة غلاف أو صور معرض، لا نمدّد الشعار ليبدو كأنه صورة؛ نعرض خلفية متحركة توضيحية مع تنبيه واضح لصاحب النشاط لإضافة صور حقيقية. نحترم إعداد تقليل الحركة.
+
+- All directory filters, sorting labels, empty states, and location-permission errors must follow the active app language.
