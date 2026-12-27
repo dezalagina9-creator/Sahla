@@ -77,7 +77,7 @@ function List({ cat, acts, q0, title, tone, pos, locMsg, locate, radius, setRadi
         <div className="shopc-body">
           {r.address && <div className="shopc-address"><GI k="pin" size={13} /> <span>{r.address}</span></div>}
           <div className="chips">
-            {r.distance_km != null && <em className="distance"><GI k="navigation" size={12} /> {fmtKm(r.distance_km)}</em>}
+            {r.distance_km != null && <em className="distance"><GI k="pin" size={12} /> {fmtKm(r.distance_km)}</em>}
             {r.rating_count ? <em className="rating">★ {Number(r.rating_average || 0).toFixed(1)} <small>({r.rating_count})</small></em> : <em>{ar ? 'لسه مفيش تقييمات' : 'No reviews yet'}</em>}
             {r.visits_30d ? <em>{r.visits_30d} {ar ? 'زيارة / 30 يوم' : 'visits / 30d'}</em> : null}
             {r.delivers && <em className="ok"><GI k="truck" size={12} /> {ar ? 'توصيل' : 'Delivery'}</em>}
