@@ -24,7 +24,7 @@ export default function Discover({ onBack, onOrder, top, notice }: { onBack?: ()
   const setCat = (v: string | null) => { NAV.cat = v; setCatS(v); }; const setSel = (v: Sel | null) => { NAV.sel = v; setSelS(v); }; const setPick = (v: string | null) => { NAV.pick = v; setPickS(v); };
   const [pos, setPos] = useState<{ lat: number; lng: number } | null>(null); const [locMsg, setLocMsg] = useState(''); const [radius, setRadiusS] = useState<number | null>(getRadius()); const [q, setQ] = useState('');
   const setRadius = (r: number | null) => { setRadiusS(r); saveRadius(r); };
-  const locate = async () => { setLocMsg(''); try { const x = await getPosition(); setPos({ lat: x.lat, lng: x.lng }); } catch (e) { setLocMsg(geoError(e) + ' هنعرض النتائج من غير ترتيب بالمسافة.'); } };
+  const locate = async () => { setLocMsg(''); try { const x = await getPosition(); setPos({ lat: x.lat, lng: x.lng }); } catch (e) { setLocMsg(l === 'ar' ? geoError(e, 'ar') + ' هنعرض النتائج من غير ترتيب بالمسافة.' : geoError(e, 'en') + ' Results will be shown without distance sorting.'); } };
   useEffect(() => { if (!pos) locate(); }, []);
   useEffect(() => { const h = () => { setCatS(NAV.cat); setSelS(NAV.sel); setPickS(NAV.pick); }; window.addEventListener('nv-nav', h); return () => window.removeEventListener('nv-nav', h); }, []);
   const fwd = <T,>(f: (v: T) => void) => (v: T) => { const snap = { ...NAV }; pushBack(() => { Object.assign(NAV, snap); navDir = 'back'; window.dispatchEvent(new Event('nv-nav')); }); navDir = 'fwd'; f(v); };
@@ -55,13 +55,13 @@ function Shell({ title, onBack, right, children }: { title: string; onBack?: () 
 function List({ cat, acts, q0, title, tone, pos, locMsg, locate, radius, setRadius, onBack, onPick }: { cat: PubCategory | null; acts: string[] | null; q0: string; title: string; tone?: string; pos: { lat: number; lng: number } | null; locMsg: string; locate: () => void; radius: number | null; setRadius: (r: number | null) => void; onBack: () => void; onPick: (id: string) => void }) {
   const ar = useLang() === 'ar'; const [rows, setRows] = useState<Item[]>([]); const [q, setQ] = useState(q0); const [more, setMore] = useState(false); const [busy, setBusy] = useState(true); const [err, setErr] = useState(''); const [onlyDeliver, setOnlyDeliver] = useState(false);
   const [sort, setSort] = useState<'recommended'|'nearby'|'rating'|'visits'|'sales'>('recommended');
-  const load = async (off: number, reset: boolean) => { setBusy(true); setErr(''); const { data, error } = await db().rpc('pub_search2', { p_category: cat, p_acts: acts, p_lat: pos?.lat ?? null, p_lng: pos?.lng ?? null, p_q: q.trim() || null, p_limit: PAGE, p_offset: off, p_radius_km: pos ? radius : null, p_sort: sort }); setBusy(false); if (error) return setErr('تعذّر التحميل. اتأكد من الإنترنت.');
+  const load = async (off: number, reset: boolean) => { setBusy(true); setErr(''); const { data, error } = await db().rpc('pub_search2', { p_category: cat, p_acts: acts, p_lat: pos?.lat ?? null, p_lng: pos?.lng ?? null, p_q: q.trim() || null, p_limit: PAGE, p_offset: off, p_radius_km: pos ? radius : null, p_sort: sort }); setBusy(false); if (error) return setErr(ar ? 'تعذّر التحميل. اتأكد من الإنترنت.' : 'Could not load businesses. Check your connection.');
     const list = (data as Item[]) || []; setRows((r) => (reset ? list : [...r, ...list])); setMore(list.length === PAGE); };
   useEffect(() => { const id = setTimeout(() => load(0, true), 250); return () => clearTimeout(id); }, [cat, acts?.join(','), pos?.lat, pos?.lng, q, radius, sort]);
   const shown = onlyDeliver ? rows.filter((r) => r.delivers) : rows;
   return (<Shell title={title} onBack={onBack}>
-    <input placeholder="ابحث بالاسم" value={q} onChange={(e) => setQ(e.target.value)} />
-    <div className="row"><label><input type="checkbox" checked={onlyDeliver} onChange={(e) => setOnlyDeliver(e.target.checked)} /> فيه توصيل للمنزل بس</label>{!pos && <button type="button" onClick={locate}>رتّب بالأقرب ليّ</button>}</div><div className="row rad"><small>ترتيب الأنشطة:</small>{([{k:'recommended',t:'الأنسب ليك'},{k:'nearby',t:'الأقرب'},{k:'rating',t:'الأعلى تقييماً'},{k:'visits',t:'الأكثر زيارة'},{k:'sales',t:'الأكثر مبيعاً'}] as const).map(x=><button key={x.k} type="button" className={sort===x.k?'on':''} onClick={()=>setSort(x.k)}>{x.t}</button>)}</div>
+    <input placeholder={ar ? "ابحث بالاسم" : "Search by name"} value={q} onChange={(e) => setQ(e.target.value)} />
+    <div className="row"><label><input type="checkbox" checked={onlyDeliver} onChange={(e) => setOnlyDeliver(e.target.checked)} /> {ar ? "فيه توصيل للمنزل بس" : "Home delivery only"}</label>{!pos && <button type="button" onClick={locate}>{ar ? "رتّب بالأقرب ليّ" : "Sort by distance"}</button>}</div><div className="row rad"><small>{ar ? "ترتيب الأنشطة:" : "Sort by:"}</small>{([{k:'recommended',ar:'الأنسب ليك',en:'Best match'},{k:'nearby',ar:'الأقرب',en:'Nearest'},{k:'rating',ar:'الأعلى تقييماً',en:'Top rated'},{k:'visits',ar:'الأكثر زيارة',en:'Most visited'},{k:'sales',ar:'الأكثر مبيعاً',en:'Best selling'}] as const).map(x=><button key={x.k} type="button" className={sort===x.k?'on':''} onClick={()=>setSort(x.k)}>{ar ? x.ar : x.en}</button>)}</div>
     {pos ? <RadiusBar radius={radius} setRadius={setRadius} /> : null}{locMsg && <small>{locMsg}</small>}{err && <div className="msg">{err}</div>}
     {busy && !rows.length ? <div className="skel"><i /><i /><i /></div> : shown.length ? shown.map((r) => {
       const gallery = Array.isArray(r.gallery_urls) ? r.gallery_urls : [];
@@ -86,8 +86,8 @@ function List({ cat, acts, q0, title, tone, pos, locMsg, locate, radius, setRadi
           <button type="button" className="go" onClick={() => onPick(r.id)}><GI k="store" size={18} /> {ar ? 'زيارة النشاط' : 'View business'}<span className="arr"><GI k="chevron" size={16} /></span></button>
         </div>
       </article>);
-    }) : !busy && <div className="msg">{pos && radius ? 'مفيش أنشطة في المحيط ده. جرّب محيط أكبر.' : 'مفيش أنشطة هنا لسه.'}</div>}
-    {more && <button type="button" disabled={busy} onClick={() => load(rows.length, false)}>{busy ? '…' : 'عرض المزيد'}</button>}
+    }) : !busy && <div className="msg">{pos && radius ? (ar ? 'مفيش أنشطة في المحيط ده. جرّب محيط أكبر.' : 'No businesses in this radius. Try a wider area.') : (ar ? 'مفيش أنشطة هنا لسه.' : 'No businesses found yet.')}</div>}
+    {more && <button type="button" disabled={busy} onClick={() => load(rows.length, false)}>{busy ? '…' : (ar ? 'عرض المزيد' : 'Show more')}</button>}
   </Shell>);
 }
 function Detail({ id, onBack, onOrder, pos }: { id: string; onBack: () => void; onOrder: (code: string) => void; pos: { lat: number; lng: number } | null }) {
