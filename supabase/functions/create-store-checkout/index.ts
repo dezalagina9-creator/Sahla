@@ -24,6 +24,7 @@ Deno.serve(async (req) => {
     if (o.payment_status === 'paid') return json({ error: 'already_paid' }, 409);
     const { data: s } = await sb.from('store_payment_settings').select('*').eq('tenant_id', o.tenant_id).maybeSingle();
     if (!s || !s.is_prepaid_enabled || !(s.active_gateway === gateway || s.active_gateway === 'both')) return json({ error: 'gateway_not_enabled' }, 400);
+    if (!s.escrow_enabled || !s.escrow_provider_approved) return json({ error: 'escrow_not_enabled' }, 409);
     const ref = `${o.id}_${Date.now().toString(36)}`; const egp = (Number(o.total) / 100).toFixed(2); const hook = `${base}/functions/v1/payment-webhook`;
     let url = '';
     if (gateway === 'kashier') {
