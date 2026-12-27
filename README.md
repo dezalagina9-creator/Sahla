@@ -1,11 +1,17 @@
 # Sahla — سهلا
-نظام واحد لإدارة المحلات والمولات والصيدليات والمطاعم: كاشير، مخازن وجرد، باركود، تقارير، موظفين ورواتب، وللمطاعم: منيو QR وطلبات ومطبخ وتوصيل.
 
-## التطبيق والبناء
-- Android: من GitHub Actions شغّل `build-apk`، والملف الناتج `sahla.apk` متاح كـ Artifact وإصدار Release.
-- Windows: شغّل `build-exe`، والملف المحمول يظهر باسم `sahla.exe`.
-- صفحة الطلبات العامة: `order.html`، وتنشر تلقائياً عبر GitHub Pages عند كل تحديث على `main`.
-- اختبارات المنطق: `npm test`، وفحص TypeScript: `npm run typecheck`، وبناء الواجهة: `npm run build`.
+تطبيق Sahla متعدد المنصات لإدارة المحلات والمولات والصيدليات والمطاعم: كاشير، مخازن وجرد، باركود، تقارير، موظفين ورواتب، وللمطاعم: منيو QR وطلبات ومطبخ وتوصيل.
+
+## إصدارات التطبيق
+- **Windows:** ملف محمول `sahla.exe` يعمل على Windows x64 دون مُثبّت منفصل.
+- **Android:** إصداران APK؛ Debug للاختبار وRelease محسّن وموقّع بمفتاح الاختبار للتثبيت المباشر. إصدار Release هذا ليس مفتاح نشر Google Play.
+- **iOS:** بناء Simulator للاختبار على محاكي Xcode. ملف IPA قابل للتثبيت على أجهزة iPhone أو الرفع إلى TestFlight يحتاج شهادات Apple وملف Provisioning Profile ومفاتيح App Store Connect الصحيحة في GitHub Secrets.
+
+## البناء والاختبارات
+- GitHub Actions: `build-exe`, `build-apk`, `build-ios`.
+- اختبارات المنطق: `npm test`.
+- فحص TypeScript: `npm run typecheck`.
+- بناء أصول التطبيق الأصلية: `npm run build`.
 
 ## قاعدة البيانات
 - التحديثات الكاملة: `sql/all-updates.sql`.
