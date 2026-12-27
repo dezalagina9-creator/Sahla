@@ -183,6 +183,7 @@ export default function Accounting({ ctx, screen, allowed }: { ctx: Ctx; screen:
       </div></div>}
     </>}
     {section === 'acc_journals' && <>
+      {canPost && <div className="card"><b>الأرصدة الافتتاحية</b><p>نفّذ هذا الترحيل مرة واحدة بعد إدخال أرصدة العملاء والموردين الافتتاحية. أي تعديل لاحق يُسجل بقيد تسوية.</p><button disabled={busy} onClick={async () => { setBusy(true); const { data, error } = await db().rpc('finance_post_opening_balances'); setBusy(false); if (error) return setMsg(error.message); await load(); setMsg((data as any)?.duplicate ? 'الأرصدة الافتتاحية سبق ترحيلها.' : (data as any)?.skipped ? 'لا توجد أرصدة افتتاحية لترحيلها.' : 'تم ترحيل الأرصدة الافتتاحية بنجاح.'); }}>ترحيل الأرصدة الافتتاحية</button></div>}
       {canPost && <div className="card"><b>قيد يومية جديد</b><div className="row" style={{ flexWrap: 'wrap' }}>
         <label>التاريخ <input type="date" value={entryDate} onChange={(e) => setEntryDate(e.target.value)} /></label>
         <input style={{ flex: 1, minWidth: 180 }} placeholder="شرح القيد" value={description} onChange={(e) => setDescription(e.target.value)} />
