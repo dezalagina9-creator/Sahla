@@ -4,7 +4,8 @@
 - Partial and repeated returns can reference received purchase-order lines only.
 - Returned quantity is capped at received quantity less previously posted returns.
 - The RPC locks the purchase order and affected warehouse/product pairs before checking on-hand stock.
-- A return cannot remove more units than are currently available in the purchase warehouse.
+- A return cannot remove more units than are currently available and unreserved in the purchase warehouse.
+- Supplier returns take the same warehouse/product advisory lock as customer order reservations, and subtract active reservations before validating available stock.
 - Inventory movements are immutable negative return movements.
 - The credit note uses the original purchase-line unit cost, reduces inventory (debit supplier payable / credit inventory), and creates a supplier-ledger payment movement with an explicit credit-note description.
 - The operation is atomic and supports a client request key to prevent duplicate posting after retries.
