@@ -15,8 +15,8 @@ const SCREENS: { key: Screen; name: string }[] = [
   { key: 'acc_balance_sheet', name: 'الميزانية العمومية' },
 ];
 const TYPE: Record<string, string> = { asset: 'أصول', liability: 'التزامات', equity: 'حقوق ملكية', revenue: 'إيرادات', expense: 'مصروفات' };
-const minor = (value: string) => { const n = Number(String(value).replace(/,/g, '').trim()); return Number.isFinite(n) && n > 0 ? Math.round(n * 100) : 0; };
-const today = () => new Date().toISOString().slice(0, 10);
+const minor = (value: string) => { const normalized = String(value).replace(/[٠-٩]/g, (d) => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d))).replace(/[٬,]/g, '').replace('٫', '.').trim(); const n = Number(normalized); return Number.isFinite(n) && n > 0 ? Math.round(n * 100) : 0; };
+const today = () => { const d = new Date(); return [d.getFullYear(), String(d.getMonth() + 1).padStart(2, '0'), String(d.getDate()).padStart(2, '0')].join('-'); };
 const blankLine = (): DraftLine => ({ account_id: '', debit: '', credit: '', description: '' });
 
 export default function Accounting({ ctx, screen, allowed }: { ctx: Ctx; screen: Screen; allowed: string[] }) {
@@ -77,8 +77,8 @@ export default function Accounting({ ctx, screen, allowed }: { ctx: Ctx; screen:
     });
     setBusy(false);
     if (error) return setMsg(error.message);
+    setDescription(''); setLines([blankLine(), blankLine()]); await load();
     setMsg((data as any)?.duplicate ? 'القيد مسجل بالفعل' : 'تم ترحيل القيد بنجاح');
-    setDescription(''); setLines([blankLine(), blankLine()]); void load();
   };
   const addAccount = async () => {
     const parent = groupAccounts.find((a) => a.id === newAccount.parent_id);
@@ -91,7 +91,7 @@ export default function Accounting({ ctx, screen, allowed }: { ctx: Ctx; screen:
     setBusy(false);
     if (error) return setMsg(error.message);
     setNewAccount({ code: '', name: '', name_en: '', parent_id: '', normal_balance: 'debit' });
-    setMsg('تم إضافة الحساب'); void load();
+    await load(); setMsg('تم إضافة الحساب');
   };
   const sum = (type: string, side: 'debit' | 'credit') => balances.filter((b) => b.account_type === type).reduce((s, b) => s + Number(b[side + '_balance' as 'debit_balance' | 'credit_balance']), 0);
   const revenue = sum('revenue', 'credit') - sum('revenue', 'debit');
