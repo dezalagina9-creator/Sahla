@@ -4,7 +4,7 @@ import MapView from './MapView'; import { ORDER_URL } from './Restaurant';
 import { fmt, CODE_RE, WEEKDAYS } from '../core';
 type T = { sub_status?: string; trial_ends_at?: string | null; subscription_until?: string | null; activities?: string[]; planned_branches?: number; owner_email?: string | null; id: string; name: string; code: string | null; business_type: string; has_branches: boolean; is_active: boolean; settings: any; engines?: string[]; modules?: string[] | null; created_at?: string };
 type P = { user_id: string; tenant_id: string | null; full_name: string | null; role: string; is_active: boolean; email?: string | null; created_at?: string };
-type Visitor = { id: string; kind: 'store' | 'restaurant'; name: string; email: string | null; phone: string; provider?: string | null; avatar_url?: string | null; tenant_id: string; tenant_name: string; business_type: string; created_at: string; order_count: number; total_spent: number; last_order_at: string | null };
+type Visitor = { id: string; kind: 'store' | 'restaurant' | 'service'; name: string; email: string | null; phone: string; provider?: string | null; avatar_url?: string | null; tenant_id: string; tenant_name: string; business_type: string; created_at: string; order_count: number; total_spent: number; last_order_at: string | null };
 const TYPES: [string, string][] = [['contracting', 'مقاولات / معمار'], ['retail', 'محلات / تجزئة'], ['supermarket', 'سوبر ماركت'], ['pharmacy', 'صيدلية'], ['mall', 'مول'], ['restaurant', 'مطعم / كافيه'], ['other', 'أخرى']];
 const dateLabel = (s?: string | null) => s ? new Date(s).toLocaleDateString('ar-EG') : '—';
 const subLabel = (t: T) => t.sub_status === 'trial' ? 'تجربة' : t.sub_status === 'expired' ? 'منتهي' : 'مشترك';
@@ -25,20 +25,22 @@ function Billing() {
     <h4>طلبات التحويل</h4>{reqs.map((r) => <div key={r.id} className="row"><b>{names[r.tenant_id] || '—'}</b><span>{r.months} شهر</span><span>{fmt(r.amount)}</span><span dir="ltr">{r.reference}</span><span className={'chip ' + (r.status === 'pending' ? 'new' : r.status === 'approved' ? 'ready' : 'cancelled')}>{r.status === 'pending' ? 'ينتظر' : r.status === 'approved' ? 'اتفعّل' : 'مرفوض'}</span>{r.status === 'pending' && <><button className="pay" onClick={() => decide(r.id, true)}>تفعيل</button><button className="danger" onClick={() => decide(r.id, false)}>رفض</button></>}</div>)}{!reqs.length && <small>مفيش طلبات.</small>}</div>);
 }
 export default function Admin() {
-  const [ts, setTs] = useState<T[]>([]); const [profiles, setProfiles] = useState<P[]>([]); const [branchSummary, setBranchSummary] = useState<Record<string, { total: number; active: number }>>({}); const [sel, setSel] = useState<T | null>(null); const [msg, setMsg] = useState('');
+  const [ts, setTs] = useState<T[]>([]); const [profiles, setProfiles] = useState<P[]>([]); const [branchSummary, setBranchSummary] = useState<Record<string, { total: number; active: number }>>({}); const [brandProfiles, setBrandProfiles] = useState<Record<string, any>>({}); const [sel, setSel] = useState<T | null>(null); const [msg, setMsg] = useState('');
   const [branches, setBranches] = useState<any[]>([]);
   const [n, setN] = useState(''); const [code, setCode] = useState(''); const [bn, setBn] = useState('');
   const [oe, setOe] = useState(''); const [ob, setOb] = useState('1'); const [os, setOs] = useState('trial');
   const [section, setSection] = useState<'owners' | 'visitors'>('owners'); const [search, setSearch] = useState('');
   const [visitors, setVisitors] = useState<Visitor[]>([]); const [visitorBusy, setVisitorBusy] = useState(false); const [visitorError, setVisitorError] = useState('');
   const loadT = async () => {
-    const [tr, pr, br] = await Promise.all([
+    const [tr, pr, br, pp] = await Promise.all([
       db().from('tenants').select('*').order('created_at', { ascending: false }),
       db().from('profiles').select('user_id,tenant_id,full_name,role,is_active,email,created_at'),
-      db().from('branches').select('id,tenant_id,is_active')
+      db().from('branches').select('id,tenant_id,is_active'),
+      db().from('public_profiles').select('tenant_id,logo_url,cover_url,category,subcategory,phone,listed')
     ]);
     if (tr.error) setMsg(tr.error.message); else setTs((tr.data || []) as T[]);
     if (pr.error) setMsg(pr.error.message); else setProfiles((pr.data || []) as P[]);
+    if (!pp.error) setBrandProfiles(Object.fromEntries((pp.data || []).map((p: any) => [p.tenant_id, p])));
     if (!br.error) { const summary: Record<string, { total: number; active: number }> = {}; (br.data || []).forEach((b: any) => { const x = summary[b.tenant_id] || { total: 0, active: 0 }; x.total += 1; if (b.is_active) x.active += 1; summary[b.tenant_id] = x; }); setBranchSummary(summary); }
   };
   const loadVisitors = async () => {
@@ -100,8 +102,8 @@ export default function Admin() {
           const p = ownerProfile(t); const email = ownerEmail(t); const team = profiles.filter(x => x.tenant_id === t.id); const activeTeam = team.filter(x => x.is_active).length;
           const bs = TYPES.find(x => x[0] === t.business_type)?.[1] || t.business_type || 'لم يحدد';
           return <article className={'admin-account-card' + (sel?.id === t.id ? ' selected' : '')} key={t.id}>
-            <div className="admin-card-top"><div className="admin-avatar">{(t.name || '؟').trim().slice(0, 1)}</div><div className="admin-card-title"><b>{t.name}</b><small dir="ltr">{t.code || 'بدون كود'}</small></div><span className={'chip ' + (t.is_active ? 'ready' : 'cancelled')}>{t.is_active ? 'نشط' : 'موقوف'}</span></div>
-            <div className="admin-email" dir="ltr">{email || 'لم يسجل صاحب الحساب بعد'}</div><div className="admin-card-owner">{p?.full_name || 'اسم صاحب الحساب غير مسجل بعد'}</div>
+            <div className="admin-card-top">{brandProfiles[t.id]?.logo_url ? <img className="admin-avatar-img" src={brandProfiles[t.id].logo_url} alt="" /> : <div className="admin-avatar">{(t.name || '؟').trim().slice(0, 1)}</div>}<div className="admin-card-title"><b>{t.name}</b><small dir="ltr">{t.code || 'بدون كود'}</small></div><span className={'chip ' + (t.is_active ? 'ready' : 'cancelled')}>{t.is_active ? 'نشط' : 'موقوف'}</span></div>
+            <div className="admin-email" dir="ltr">{email || 'لم يسجل صاحب الحساب بعد'}</div><div className="admin-card-owner">{p?.full_name || 'اسم صاحب الحساب غير مسجل بعد'}{brandProfiles[t.id]?.category ? ' · ' + brandProfiles[t.id].category : ''}</div>
             <div className="admin-meta-grid"><div><small>نوع النشاط</small><b>{bs}</b></div><div><small>الاشتراك</small><b>{subLabel(t)}</b></div><div><small>الفروع</small><b>{branchSummary[t.id]?.active || 0} نشط / {branchSummary[t.id]?.total || 0} إجمالي</b><small>{t.planned_branches || 1} ضمن الاشتراك</small></div><div><small>فريق العمل</small><b>{activeTeam} نشط / {team.length}</b></div></div>
             <div className="admin-card-bottom"><span className={'chip ' + (t.sub_status === 'expired' ? 'cancelled' : t.sub_status === 'trial' ? 'new' : 'ready')}>{t.sub_status === 'trial' ? 'تجربة حتى ' + dateLabel(t.trial_ends_at) : t.sub_status === 'expired' ? 'الاشتراك منتهي' : 'حتى ' + dateLabel(t.subscription_until)}</span><button className="pay" onClick={() => loadSel(t)}>إدارة الحساب والتفاصيل</button></div>
           </article>;
@@ -124,7 +126,7 @@ export default function Admin() {
           <label>نهاية الاشتراك<input type="date" value={(sel.subscription_until || '').slice(0, 10)} onChange={e => upd({ subscription_until: e.target.value || null })} /></label>
         </div>
         <div className="row"><button className="pay" onClick={() => upd({ name: sel.name.trim(), code: sel.code?.trim().toLowerCase() || null, planned_branches: Math.max(1, Number(sel.planned_branches) || 1) })}>حفظ بيانات النشاط</button><button onClick={() => upd({ has_branches: !sel.has_branches })}>{sel.has_branches ? 'تحويل لفرع واحد' : 'تفعيل الفروع المتعددة'}</button><button className={sel.is_active ? 'danger' : 'pay'} onClick={() => upd({ is_active: !sel.is_active })}>{sel.is_active ? 'إيقاف النشاط' : 'إعادة تفعيل النشاط'}</button></div>
-        <div className="row">نوع النشاط: <b>{TYPES.find(x => x[0] === sel.business_type)?.[1] || sel.business_type}</b>{!(sel.activities || []).length && <span className="chip new">لم يحدد نشاطه بعد</span>}</div>
+        <div className="row">نوع النشاط: <b>{TYPES.find(x => x[0] === sel.business_type)?.[1] || sel.business_type}</b>{brandProfiles[sel.id]?.listed && <span className="chip ready">ظاهر في دليل الأنشطة</span>}{!(sel.activities || []).length && <span className="chip new">لم يحدد نشاطه بعد</span>}</div>
         <div className="admin-activity-tags"><b>الأنشطة المحددة:</b>{(sel.activities || []).length ? sel.activities!.map(a => <span className="chip" key={a}>{a}</span>) : <span>لا توجد أنشطة محددة</span>}</div>
         <div className="admin-activity-tags"><b>الوحدات المفعلة:</b>{(sel.modules || sel.engines || []).length ? (sel.modules || sel.engines || []).map(a => <span className="chip" key={a}>{a}</span>) : <span>لم يتم تفعيل وحدات بعد</span>}</div>
         <div className="card"><h4>تغيير النشاط (عملية مدمرة للبيانات)</h4><div className="row"><select value={rb} onChange={e => setRb(e.target.value)}>{TYPES.map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select>{!rc ? <button className="danger" onClick={() => setRc(true)}>تغيير النشاط</button> : <><b>سيتم حذف بيانات النشاط الحالية (الأصناف والفواتير والموظفين…). متأكد؟</b><button className="danger" onClick={resetActivity}>تأكيد الحذف وتغيير النشاط</button><button onClick={() => setRc(false)}>إلغاء</button></>}</div></div>
@@ -140,12 +142,12 @@ export default function Admin() {
       </div>}
     </>}
     {section === 'visitors' && <>
-      <div className="admin-stats"><div className="admin-stat"><small>إجمالي حسابات الزوار</small><b>{visitorCount}</b></div><div className="admin-stat"><small>حسابات المتاجر</small><b>{visitors.filter(v => v.kind === 'store').length}</b></div><div className="admin-stat"><small>حسابات المطاعم</small><b>{visitors.filter(v => v.kind === 'restaurant').length}</b></div></div>
+      <div className="admin-stats"><div className="admin-stat"><small>إجمالي حسابات الزوار</small><b>{visitorCount}</b></div><div className="admin-stat"><small>حسابات المتاجر</small><b>{visitors.filter(v => v.kind === 'store').length}</b></div><div className="admin-stat"><small>حسابات المطاعم والخدمات</small><b>{visitors.filter(v => v.kind !== 'store').length}</b></div></div>
       <div className="card admin-directory"><div className="admin-section-head"><div><h4>دليل الزوار والعملاء</h4><small>حسابات زوار المتاجر والمطاعم، منفصلة تمامًا عن أصحاب الأنشطة.</small></div><button onClick={loadVisitors} disabled={visitorBusy}>{visitorBusy ? 'جاري التحديث…' : 'تحديث القائمة'}</button></div>
         <input className="admin-search" type="search" dir="auto" placeholder="ابحث باسم الزائر أو البريد أو الهاتف أو النشاط…" value={search} onChange={e => setSearch(e.target.value)} />
         {visitorError && <div className="msg">{visitorError}</div>}
         {visitorBusy ? <div className="admin-empty">جاري تحميل حسابات الزوار…</div> : <div className="grid admin-account-grid">{filteredVisitors.map(v => <article className="admin-account-card visitor-card" key={v.kind + v.id}>
-          <div className="admin-card-top">{v.avatar_url ? <img className="admin-avatar-img" src={v.avatar_url} alt="" /> : <div className="admin-avatar">{(v.name || 'ز').trim().slice(0, 1)}</div>}<div className="admin-card-title"><b>{v.name || 'زائر بدون اسم'}</b><small>{v.kind === 'store' ? 'زائر متجر' : 'زائر مطعم'}</small></div><span className="chip">{v.provider || 'هاتف'}</span></div>
+          <div className="admin-card-top">{v.avatar_url ? <img className="admin-avatar-img" src={v.avatar_url} alt="" /> : <div className="admin-avatar">{(v.name || 'ز').trim().slice(0, 1)}</div>}<div className="admin-card-title"><b>{v.name || 'زائر بدون اسم'}</b><small>{v.kind === 'store' ? 'زائر متجر' : v.kind === 'restaurant' ? 'زائر مطعم' : 'عميل حجوزات خدمات'}</small></div><span className="chip">{v.provider || 'هاتف'}</span></div>
           <div className="admin-email" dir="ltr">{v.email || 'لا يوجد بريد إلكتروني'}</div>
           <div className="admin-meta-grid"><div><small>الهاتف</small><b dir="ltr">{v.phone || '—'}</b></div><div><small>النشاط المرتبط</small><b>{v.tenant_name}</b></div><div><small>الطلبات</small><b>{v.order_count}</b></div><div><small>إجمالي المشتريات</small><b>{fmt(v.total_spent)}</b></div></div>
           <div className="admin-card-bottom"><small>تاريخ التسجيل: {dateLabel(v.created_at)}</small><small>آخر طلب: {dateLabel(v.last_order_at)}</small></div>
