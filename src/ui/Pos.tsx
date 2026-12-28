@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { addProduct, totals, checkCredit, withCustomer, creditOf, applyPromos, settle, fmt, toMinor, isValid, initScan, acceptScan, setQty, buildSale, shiftReport, type Cart, type Product, type Payment, type Method } from '../core';
 import { addOutbox, deviceId, nextSeq, getShift, setShift, localProducts, refreshProducts, localCustomers, saveLocalCustomers, refreshCustomers, type LocalCust, syncNow, pendingCount } from './store';
-import { put, all } from './db';
+import { put, all, db } from './db';
 import { useWedge } from './useWedge';
 import CameraScanner from './CameraScanner';
 import { printReceipt, type ReceiptData } from './receipt';
