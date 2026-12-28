@@ -355,3 +355,65 @@ td{border-bottom:1px solid #e5ebf4}
   button,input,select,textarea{transition:none}
   button:active:not(:disabled){transform:none}
 }
+
+
+/* ===== Screen layout refinement: dashboard, POS, stock and data tables ===== */
+:root{--surface-raised:#fff;--surface-muted:#f6f8fc;--border-soft:#dce5f1;--border-active:#6e8fc5;--text-muted:#64748b}
+.pos{width:min(100%,1120px);max-width:1120px;margin-inline:auto;padding:clamp(10px,2vw,20px);gap:14px}
+.pos>h3{font-size:clamp(19px,2.2vw,24px);letter-spacing:-.2px}
+.pos>.card{width:100%;max-width:none;margin:0;padding:clamp(13px,2vw,20px);border-radius:15px}
+.pos>.row{width:100%;gap:9px}.pos>.row>button,.pos>.row>select{max-width:100%}
+.pos .cards,.pos .grid{width:100%;gap:12px}
+.pos .cards{grid-template-columns:repeat(auto-fill,minmax(min(100%,155px),1fr))}
+.pos .grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr))}
+.pos .bigcard{min-width:0;min-height:104px;padding:14px 12px;gap:8px;text-align:center;overflow-wrap:anywhere}
+.pos .bigcard b{font-size:14px;line-height:1.45}.pos .bigcard small{font-size:12px;line-height:1.45}
+.pos .tile{min-width:0;overflow-wrap:anywhere}
+.pos table{display:block;width:100%;max-width:100%;overflow-x:auto;overscroll-behavior-inline:contain;border-collapse:separate;border-spacing:0;border:1px solid var(--border-soft);border-radius:12px;background:#fff}
+.pos table th,.pos table td{padding:11px 12px;white-space:normal;vertical-align:middle}
+.pos table th{position:sticky;top:0;z-index:1}.pos table td{min-width:72px}.pos table tr:last-child td{border-bottom:0}
+.pos label{display:flex;align-items:center;gap:8px;flex-wrap:wrap;min-width:0}
+.pos label input[type=checkbox]{width:18px;height:18px;min-height:18px;accent-color:var(--petrol)}
+.pos .total{font-size:clamp(22px,3vw,30px);font-variant-numeric:tabular-nums}
+.pos .msg{border-radius:11px;padding:11px 13px;line-height:1.55}
+.pos .scan{width:100%;min-height:54px;font-size:17px;font-weight:650;letter-spacing:.2px}
+.pos .row>input,.pos .row>select{min-width:min(100%,160px);flex:1 1 170px}.pos .row>button{flex:0 0 auto}
+.pos .card .card{background:var(--surface-muted);border:1px solid var(--border-soft);box-shadow:none}
+.pos .chip,.pos .pill{max-width:100%;overflow-wrap:anywhere}
+.pos h4{margin:0;font-size:16px}.pos h3,.pos h4{line-height:1.4}
+.pos .card>small{line-height:1.6;color:var(--text-muted)}.pos .card .row{align-items:center}
+.pos button.pay,.pos button.on{font-weight:800}
+.pos button.danger{background:#fff6f5;color:#a51f25;border-color:#d98e8e}
+.pos button.amber{background:#fff4df;color:#874900;border-color:#d99a43}
+.pos .plc{border:1px solid var(--border-soft);border-radius:12px;background:#fff;min-height:60px}
+.pos .plc:hover{border-color:var(--border-active);background:#f7faff}
+.pos .tile,.pos .bigcard,.pos .card{transition:border-color .16s ease,box-shadow .16s ease}
+.pos .bigcard:focus-visible,.pos .tile:focus-within{outline:3px solid rgba(36,88,223,.18);outline-offset:2px}
+.pos .map{width:100%;min-height:260px}.pos .row>*{min-width:0}.pos .row>label{flex:0 1 auto}
+.pos .row>label input:not([type=checkbox]){min-width:130px}
+.pos .card .row>button{min-height:42px}.pos .card .row>input,.pos .card .row>select{min-height:44px}
+.pos .grid .card{margin:0;max-width:none}.pos .grid .card h3{font-size:22px;font-variant-numeric:tabular-nums}
+.pos .cards .bigcard.on{background:linear-gradient(180deg,#f4f7ff,#eaf1ff)}
+.pos .bar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:10px 12px;border:1px solid var(--border-soft);border-radius:13px;background:#fff;box-shadow:0 2px 7px rgba(20,48,90,.04)}
+.pos .bar span{font-size:13px;color:var(--text-muted);font-weight:650}.pos .bar button{min-height:38px}
+.bnav{box-shadow:0 -5px 22px rgba(20,48,90,.07);border-top:1px solid #d5e0ef;backdrop-filter:blur(14px);background:rgba(255,255,255,.96)}
+.bnav button{border-radius:12px;color:#66758d;font-weight:650}.bnav button.on{color:#214fc4;background:#eef3ff}
+.bnav .nav-c .av{border-color:#fff;outline:2px solid #d9e4f7}
+.drw{box-shadow:0 0 36px rgba(10,30,70,.16)}.drw-b{scrollbar-width:thin;scrollbar-color:#c4d1e4 transparent}
+.drw-i{border:1px solid transparent;min-height:44px}.drw-i.on{border-color:#d5e1f6;background:#edf3ff;color:#204fbe}
+.modal-bg{backdrop-filter:blur(3px)}.modal-card,.modal{border:1px solid #d9e3f0;box-shadow:0 18px 55px rgba(12,35,75,.22)}
+.modal-card{width:min(440px,100%);text-align:start}.modal-card .row{justify-content:flex-end}
+.pos .modal,.pos .modal-card{max-width:min(100%,760px)}
+.pos input[type=date],.pos input[type=number],.pos input[inputmode=decimal]{font-variant-numeric:tabular-nums}
+@media(max-width:760px){
+ .pos{padding:9px 8px calc(18px + env(safe-area-inset-bottom,0px))}.pos>.card{padding:12px}
+ .pos .grid{grid-template-columns:repeat(2,minmax(0,1fr))}.pos .cards{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .pos table th,.pos table td{padding:9px 10px;font-size:13px}.pos .bar{gap:6px}.pos .bar span{flex:1 1 40%}.pos .scan{font-size:16px}
+}
+@media(max-width:420px){
+ .pos .grid{grid-template-columns:1fr}.pos .cards{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .pos .row>button{padding-inline:10px}.pos .card .row>input,.pos .card .row>select{flex-basis:100%}
+ .pos .total{margin-inline-start:0;width:100%}.bnav{padding-inline:3px}.bnav button{font-size:10px;padding-inline:1px}
+}
+@media(min-width:761px){.pos>.card{padding:18px}.pos .cards{grid-template-columns:repeat(auto-fill,minmax(175px,1fr))}}
+@media print{.pos{width:100%;max-width:none;padding:0}.pos>.card,.pos .tile{box-shadow:none}}
