@@ -70,6 +70,9 @@ begin
  if tg_table_name='surveillance_events' and not exists(
    select 1 from public.surveillance_cameras c where c.id=(to_jsonb(new)->>'camera_id')::uuid and c.tenant_id=new.tenant_id and c.branch_id=new.branch_id
  ) then raise exception 'Camera does not belong to this tenant and branch' using errcode='23514'; end if;
+ if tg_table_name='hr_financial_items' and tg_op='INSERT' then new.created_by:=auth.uid(); end if;
+ if tg_table_name='hr_leave_requests' and tg_op='UPDATE' and old.status is distinct from new.status and new.status in ('approved','rejected') then new.decided_by:=auth.uid(); new.decided_at:=now(); end if;
+ if tg_table_name='surveillance_events' and tg_op='UPDATE' and old.status is distinct from new.status then new.reviewed_by:=auth.uid(); new.reviewed_at:=now(); end if;
  return new;
 end $$;
 drop trigger if exists sahla_validate_branch_record on public.store_composers;
@@ -79,10 +82,10 @@ create trigger sahla_validate_branch_record before insert or update of tenant_id
 drop trigger if exists sahla_validate_branch_record on public.surveillance_cameras;
 create trigger sahla_validate_branch_record before insert or update of tenant_id,branch_id on public.surveillance_cameras for each row execute function public.sahla_validate_branch_record();
 drop trigger if exists sahla_validate_branch_record on public.surveillance_events;
-create trigger sahla_validate_branch_record before insert or update of tenant_id,branch_id,camera_id on public.surveillance_events for each row execute function public.sahla_validate_branch_record();
+create trigger sahla_validate_branch_record before insert or update on public.surveillance_events for each row execute function public.sahla_validate_branch_record();
 drop trigger if exists sahla_validate_branch_record on public.hr_financial_items;
-create trigger sahla_validate_branch_record before insert or update of tenant_id,branch_id,employee_id on public.hr_financial_items for each row execute function public.sahla_validate_branch_record();
+create trigger sahla_validate_branch_record before insert or update on public.hr_financial_items for each row execute function public.sahla_validate_branch_record();
 drop trigger if exists sahla_validate_branch_record on public.hr_leave_requests;
-create trigger sahla_validate_branch_record before insert or update of tenant_id,branch_id,employee_id on public.hr_leave_requests for each row execute function public.sahla_validate_branch_record();
+create trigger sahla_validate_branch_record before insert or update on public.hr_leave_requests for each row execute function public.sahla_validate_branch_record();
 
 -- surveillance_events has SELECT and column-limited UPDATE only; trusted gateway/service owns INSERT.
