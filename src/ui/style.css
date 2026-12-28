@@ -579,7 +579,7 @@ button.on:hover:not(:disabled),button.pay:hover:not(:disabled),.pay:hover:not(:d
   --amber:#C94718;--amber-ink:#FFFFFF;--bg:#FFFFFF;--card:#FFFFFF;
   --line:#E6E6E6;--soft:#F7F7F7;--warn:#FFF4EF;--control-edge:#D8D8D8;
   --control-edge-strong:#C94718;--control-face:#FFFFFF;
-  --primary-face:#C94718;--primary-edge:#A93612;--primary-hover:#A93612;
+  --primary-face:#C94718;--primary-edge:#A93612;--primary-hover:#A93612;--primary-text:#FFFFFF;
   --focus-ring:0 0 0 3px rgba(201,71,24,.18);
   --surface-raised:#FFFFFF;--surface-muted:#F7F7F7;--border-soft:#E6E6E6;
   --border-active:#C94718;--text-muted:#626262;color-scheme:light;
@@ -589,7 +589,7 @@ button.on:hover:not(:disabled),button.pay:hover:not(:disabled),.pay:hover:not(:d
   --amber:#FFFFFF;--amber-ink:#09090B;--bg:#09090B;--card:#151518;
   --line:#333338;--soft:#1D1D21;--warn:#242428;--control-edge:#3A3A40;
   --control-edge-strong:#FFFFFF;--control-face:#151518;
-  --primary-face:#FFFFFF;--primary-edge:#FFFFFF;--primary-hover:#E8E8E8;
+  --primary-face:#FFFFFF;--primary-edge:#FFFFFF;--primary-hover:#E8E8E8;--primary-text:#09090B;
   --focus-ring:0 0 0 3px rgba(255,255,255,.16);
   --surface-raised:#151518;--surface-muted:#1D1D21;--border-soft:#333338;
   --border-active:#FFFFFF;--text-muted:#C7C7C7;color-scheme:dark;
@@ -667,3 +667,8 @@ th{background:var(--soft);color:var(--ink2)}
 :root[data-theme="dark"] .gcard .gi,:root[data-theme="dark"] .dgrp .gh{background:#242428;color:#FFFFFF}
 .review-bar{background:var(--petrol);color:#FFFFFF}
 :root[data-theme="dark"] .review-bar{background:#09090B;color:#FFFFFF}
+
+/* Flat photo overlays retain legibility without using gradient fills. */
+.sf-hero-shade,.sf-quick-shade,.shopc-shade{background:#0008!important}
+.sf-quick-frame>i,.skel i{background:#EAEAEA!important;background-image:none!important;animation:none!important}
+:root[data-theme="dark"] .sf-quick-frame>i,:root[data-theme="dark"] .skel i{background:#303036!important}
