@@ -259,3 +259,7 @@ body.has-nav{padding-bottom:calc(76px + env(safe-area-inset-bottom,0px))}
 @keyframes shopc-drift{0%{transform:scale(1) translate3d(0,0,0)}100%{transform:scale(1.12) translate3d(-1.5%,-1%,0)}}
 @keyframes shopc-scene{0%,40%{opacity:1;transform:scale(1)}50%,100%{opacity:0;transform:scale(1.12) translate3d(-1.5%,0,0)}}
 @media (prefers-reduced-motion:reduce){.shopc-placeholder,.shopc-photo.solo,.shopc-photo.cycle{animation:none!important;transform:none!important}.shopc-photo.cycle:first-child{opacity:1}.shopc-photo.cycle:not(:first-child){opacity:0}}
+
+
+.sf-order-print{display:none}
+@media print{body.print-sf-order *{visibility:hidden!important}body.print-sf-order .sf-order-print,body.print-sf-order .sf-order-print *{visibility:visible!important}body.print-sf-order .sf-order-print{display:block!important;position:absolute!important;left:0!important;top:0!important;width:72mm!important;max-width:72mm!important;padding:3mm!important;background:#fff!important;color:#000!important;font:12px/1.5 Arial,sans-serif!important;box-sizing:border-box!important}body.print-sf-order .sf-order-print .row{display:flex!important;justify-content:space-between!important;gap:6px!important}}
