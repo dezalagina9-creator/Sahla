@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { TEMPLATES, CTA_LABEL, SECTION_LABEL, fmt, bookingForm, nightsBetween, type StoreConfig, type SectionKey, type BookForm } from '../core';
 import { db } from './cloud';
 import MapView from './MapView';
@@ -32,6 +32,7 @@ export default function StoreFront({ d, cfg, prods, svcs, more, busy, onMore, on
   const [orderInfo, setOrderInfo] = useState<any>(null);
   const [orderMsg, setOrderMsg] = useState('');
   const [orderBusy, setOrderBusy] = useState(false);
+  const orderRequest=useRef<{signature:string;key:string}|null>(null); const orderInFlight=useRef(false);
   const [scan, setScan] = useState(false);
   const [qrToken, setQrToken] = useState('');
   const [confirmSession, setConfirmSession] = useState('');
@@ -74,7 +75,7 @@ export default function StoreFront({ d, cfg, prods, svcs, more, busy, onMore, on
     void db().rpc('store_track_event', { p_tenant_id: d.id, p_event_type: event_type, p_visitor_key: visitorKeys.visitor, p_session_key: visitorKeys.session, p_product_ref: product_ref || null, p_source: source || null, p_referrer_host: referrer_host || null, p_device_type: device_type, p_campaign: campaign || null, p_branch_id: selectedBranchId || null });
   };
   useEffect(() => { if (preview || !d.id || !selectedBranchId) return; trackEvent('store_view'); Promise.all([db().rpc('pub_store_rating', { p_tenant_id: d.id, p_branch_id: selectedBranchId }), db().rpc('pub_store_reviews', { p_tenant_id: d.id, p_limit: 6, p_branch_id: selectedBranchId })]).then(([rating, reviews]) => { if (rating.data) setRatingSummary(rating.data as any); setPublicReviews((reviews.data || []) as any); }); }, [d.id, preview, selectedBranchId]);
-  useEffect(() => { if (!d.id) return; setCustomerToken(lsGet('sahla-store-customer-' + d.id)); setOrderTrack(lsGet('sahla-store-track-' + d.id)); setOrderInfo(null); setCart({}); setFulfillment(d.delivers ? 'delivery' : 'pickup'); setCheckoutPayment('cod'); }, [d.id]);
+  useEffect(() => { if (!d.id) return; orderRequest.current=null; orderInFlight.current=false; setCustomerToken(lsGet('sahla-store-customer-' + d.id)); setOrderTrack(lsGet('sahla-store-track-' + d.id)); setOrderInfo(null); setCart({}); setFulfillment(d.delivers ? 'delivery' : 'pickup'); setCheckoutPayment('cod'); }, [d.id]);
   useEffect(()=>{if(!d.id||preview){setOauthUser(null);return;}let live=true;const sync=(user:any)=>{if(!live)return;const provider=String(user?.app_metadata?.provider||'').toLowerCase();setOauthUser(user&&['google','apple'].includes(provider)?user:null);if(user){const nm=user.user_metadata?.full_name||user.user_metadata?.name||user.user_metadata?.preferred_username;if(nm)setCustomerName((old)=>old||String(nm).slice(0,80));}};db().auth.getSession().then(({data})=>sync(data.session?.user||null));const {data:{subscription}}=db().auth.onAuthStateChange((_event,session)=>sync(session?.user||null));return()=>{live=false;subscription.unsubscribe();};},[d.id,preview]);
   useEffect(() => { if (!d.id || preview) return; let active=true; db().rpc('store_public_branches',{p_tenant_id:d.id}).then(({data,error})=>{ if(!active)return; const list=(error?[]:(data||[])) as StoreBranch[]; setBranches(list); const requested=initialBranchId || new URLSearchParams(location.search).get('branch') || ''; const valid=requested && list.some(b=>b.id===requested) ? requested : list.length===1 ? list[0].id : ''; setSelectedBranchId(valid); }); return ()=>{active=false;}; },[d.id,preview,initialBranchId]);
   useEffect(() => { if (!d.id || !selectedBranchId || preview) { setBranchCatalog(null); setBranchCatalogId(''); return; } let active=true; setBranchCatalog(null); setBranchCatalogId(''); db().rpc('store_public_branch_catalog',{p_tenant_id:d.id,p_branch_id:selectedBranchId}).then(({data,error})=>{if(!active)return; if(error){setOrderMsg(error.message);setBranchCatalog([]);}else setBranchCatalog((data||[]) as SProd[]);setBranchCatalogId(selectedBranchId);}); return ()=>{active=false;}; },[d.id,selectedBranchId,preview]);
@@ -100,6 +101,7 @@ export default function StoreFront({ d, cfg, prods, svcs, more, busy, onMore, on
   const printStoreInvoice=()=>{document.body.classList.add('print-sf-order');const done=()=>document.body.classList.remove('print-sf-order');window.addEventListener('afterprint',done,{once:true});window.print();};
   const saveCustomerProfile=async()=>{if(!oauthUser)return setOrderMsg('سجّل الدخول باستخدام Google أو Apple أولاً.');const phone=customerPhone.replace(/\D/g,'');if(phone.length<8||phone.length>16)return setOrderMsg('اكتب رقم موبايل صحيحاً لحفظ ملفك.');setOauthBusy(true);const {data,error}=await db().rpc('store_customer_oauth_auth',{p_tenant_id:d.id,p_phone:customerPhone,p_name:customerName||null});setOauthBusy(false);if(error)return setOrderMsg(error.message);const token=(data as any)?.token;if(token){setCustomerToken(token);lsSet('sahla-store-customer-'+d.id,token);setOrderMsg('تم حفظ ملفك الشخصي وربطه بحسابك.');}};
   const placeStoreOrder = async () => {
+    if(orderInFlight.current)return;
     if (!d.id || !selectedBranchId || !cartLines.length) { setOrderMsg('اختار الفرع الذي تريد الشراء منه أولاً.'); return; }
     if (!oauthUser) { setOrderMsg('سجّل دخولك أولاً باستخدام Google أو Apple لإتمام الشراء.'); return; }
     if (customerPhone.replace(/\D/g,'').length<8 || customerPhone.replace(/\D/g,'').length>16) { setOrderMsg('اكتب رقم موبايل صحيحاً.'); return; }
@@ -108,14 +110,18 @@ export default function StoreFront({ d, cfg, prods, svcs, more, busy, onMore, on
     if (selectedBranch && cartTotal < selectedBranch.minimum_order) { setOrderMsg('الحد الأدنى للطلب من هذا الفرع هو '+fmt(selectedBranch.minimum_order)+'.'); return; }
     if (cartLines.some(p=>p.is_available===false || (p.available_qty!==undefined && (cart[p.id]||0)>p.available_qty))) { setOrderMsg('راجع الكميات؛ بعض الأصناف غير متاحة أو الكمية المطلوبة أكبر من رصيد الفرع.'); return; }
     if (checkoutPayment !== 'cod' && (!paymentMethods?.is_prepaid_enabled || !paymentMethods?.[checkoutPayment])) { setOrderMsg('الدفع بالبطاقة غير مفعّل لهذا النشاط حالياً.'); return; }
-    setOrderBusy(true); setOrderMsg('');
+    const signature=JSON.stringify({tenant:d.id,branch:selectedBranchId,fulfillment,address:fulfillment==='delivery'?deliveryAddress.trim():'',phone:customerPhone.replace(/\D/g,''),payment:checkoutPayment,items:cartLines.map(p=>[p.id,cart[p.id]||0])});
+    const requestKey=orderRequest.current?.signature===signature?orderRequest.current.key:crypto.randomUUID();
+    orderRequest.current={signature,key:requestKey};
+    orderInFlight.current=true; setOrderBusy(true); setOrderMsg('');
     try {
       const auth = await db().rpc('store_customer_oauth_auth',{p_tenant_id:d.id,p_phone:customerPhone,p_name:customerName||null});
       if (auth.error) throw auth.error;
       const token=(auth.data as any).token as string; setCustomerToken(token); lsSet('sahla-store-customer-'+d.id,token);
-      const placed=await db().rpc('store_place_order',{p_tenant_id:d.id,p_customer:token,p_fulfillment:fulfillment,p_address:fulfillment==='delivery'?deliveryAddress:null,p_notes:null,p_items:cartLines.map(p=>({id:p.id,qty:cart[p.id]})),p_branch_id:selectedBranchId});
+      const placed=await db().rpc('store_place_order_idempotent',{p_tenant_id:d.id,p_customer:token,p_fulfillment:fulfillment,p_address:fulfillment==='delivery'?deliveryAddress:null,p_notes:null,p_items:cartLines.map(p=>({id:p.id,qty:cart[p.id]})),p_branch_id:selectedBranchId,p_request_key:requestKey});
       if (placed.error) throw placed.error;
       const track=(placed.data as any).track as string;
+      orderRequest.current=null;
       setOrderTrack(track); lsSet('sahla-store-track-'+d.id,track); setCart({}); setCheckout(false); setOrderMsg('تم استلام طلبك. تابع حالة الطلب من نفس الصفحة.'); setCheckoutPayment('cod');
       if (checkoutPayment !== 'cod') {
         const returnUrl = location.origin + location.pathname + location.search;
@@ -124,7 +130,7 @@ export default function StoreFront({ d, cfg, prods, svcs, more, busy, onMore, on
         window.location.href=(data as any).url;
       }
     } catch(e:any) { setOrderMsg(e?.message||'تعذّر إنشاء الطلب.'); }
-    finally { setOrderBusy(false); }
+    finally { orderInFlight.current=false; setOrderBusy(false); }
   };
   const payStoreOrder = async (gateway:'kashier'|'paymob') => { if(!orderTrack||payBusy)return;setPayBusy(true);setOrderMsg('');const {data,error}=await db().functions.invoke('create-store-checkout',{body:{track:orderTrack,gateway,return_url:location.origin+location.pathname+location.search}});setPayBusy(false);if(error||!(data as any)?.url){setOrderMsg((data as any)?.error||error?.message||'تعذّر فتح بوابة الدفع. راجع إعدادات الدفع أو تواصل مع النشاط.');return;}window.location.href=(data as any).url; };
   const submitManualTransferProof = async () => { if(!orderTrack||!customerToken||transferBusy)return; if(transferReference.trim().length<4){setOrderMsg('اكتب رقم مرجع التحويل الصحيح.');return;}setTransferBusy(true);setOrderMsg('');const {error}=await db().rpc('store_submit_payment_proof',{p_track:orderTrack,p_customer:customerToken,p_method:transferMethod,p_reference:transferReference.trim()});setTransferBusy(false);if(error){setOrderMsg(error.message);return;}setTransferReference('');setOrderMsg('تم إرسال مرجع التحويل. سيُعتمد الدفع بعد مراجعة النشاط للعملية في حسابه.');const fresh=await db().rpc('store_track_order',{p_track:orderTrack});if(fresh.data)setOrderInfo(fresh.data); };
