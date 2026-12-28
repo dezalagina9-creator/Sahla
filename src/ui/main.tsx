@@ -79,9 +79,8 @@ function Login({ onCtx, reset, onVisit, onNoInvite, initialMessage = '' }: { onC
   const goGoogle = async (apple = false) => { setMsg(''); setBusy(true); try { await (apple ? appleSignIn() : googleSignIn()); const { data } = await db().auth.getSession(); if (data.session?.user.email) onCtx(await loadContext(data.session.user.email)); } catch (e: any) { fail(e); } finally { setBusy(false); } };
   const goPw = async () => { setMsg(''); setBusy(true); try { onCtx(off ? await offlineLogin(email.trim(), pw) : await signIn(email.trim(), pw)); } catch (e: any) { fail(e); } finally { setBusy(false); } };
   if (forgot) return <Suspense fallback={<div className="card">جاري تحميل استعادة كلمة السر…</div>}><Forgot onBack={() => setForgot(false)} onCtx={onCtx} /></Suspense>;
-  return (<div className="login"><form className="box" onSubmit={(e) => { e.preventDefault(); goPw(); }}>
+  return (<div className="login"><img className="login-screen-logo" src="./sahla-logo.svg" alt="سهلة Sahla — بين البائع والمشتري" /><form className="box" onSubmit={(e) => { e.preventDefault(); goPw(); }}>
     <button type="button" className="visit-pill" onClick={onVisit}><GI k="eye" size={15} /> {t('زائر')}</button>
-    <div className="brand"><img className="brand-logo" src="./sahla-logo.svg" alt="سهلة Sahla — كاشير ومتجر" /></div>
     <input dir="ltr" autoComplete="username" autoCapitalize="none" autoCorrect="off" placeholder={t('اسم المستخدم أو البريد الإلكتروني')} value={email} onChange={(e) => setEmail(e.target.value)} />
     <input type="password" autoComplete="current-password" placeholder={t('كلمة السر')} value={pw} onChange={(e) => setPw(e.target.value)} />
     <button className="pay" type="submit" disabled={busy || !email || !pw}>{busy ? '…' : t('تسجيل الدخول')}</button>
