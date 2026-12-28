@@ -34,9 +34,9 @@ export default function PlatformDashboard() {
         if (key) buckets.set(key, (buckets.get(key) || 0) + 1);
       });
       setDailyEvents(Array.from({ length: 7 }, (_, i) => {
-        const d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - (6 - i));
+        const now = new Date(); const d = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate())); d.setUTCDate(d.getUTCDate() - (6 - i));
         const key = d.toISOString().slice(0, 10);
-        return { day: d.toLocaleDateString('ar-EG', { weekday: 'short' }), count: buckets.get(key) || 0 };
+        return { day: d.toLocaleDateString('ar-EG', { weekday: 'short', timeZone: 'UTC' }), count: buckets.get(key) || 0 };
       }));
       setUpdatedAt(data?.generatedAt || new Date().toISOString());
     } catch (e: any) {
@@ -59,6 +59,7 @@ export default function PlatformDashboard() {
     { label: 'تجارب مجانية', value: metrics.trialBusinesses },
     { label: 'اشتراكات منتهية', value: metrics.expiredBusinesses },
     { label: 'سجلات العملاء والزوار', value: totalCustomerRecords },
+    { label: 'أحداث المتاجر بالفترة', value: metrics.storeEvents },
     { label: 'طلبات دفع معلقة', value: metrics.pendingPayments },
   ];
 
