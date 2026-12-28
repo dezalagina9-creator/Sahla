@@ -1,5 +1,6 @@
 import sharp from 'sharp';
 import { mkdir, readFile } from 'node:fs/promises';
+import { fileURLToPath } from 'node:url';
 
 const mark = await readFile(new URL('../public/sahla-mark.svg', import.meta.url));
 const logo = await readFile(new URL('../public/sahla-logo.svg', import.meta.url));
@@ -21,15 +22,15 @@ for (const [density, size] of Object.entries({ mdpi: 48, hdpi: 72, xhdpi: 96, xx
   const dir = new URL(`../resources/android/mipmap-${density}/`, import.meta.url);
   await mkdir(dir, { recursive: true });
   await Promise.all([
-    sharp(await tile(size)).toFile(new URL('ic_launcher.png', dir)),
-    sharp(await foreground(size)).toFile(new URL('ic_launcher_foreground.png', dir)),
-    sharp(await tile(size, 0.76, true)).toFile(new URL('ic_launcher_round.png', dir))
+    sharp(await tile(size)).toFile(fileURLToPath(new URL('ic_launcher.png', dir))),
+    sharp(await foreground(size)).toFile(fileURLToPath(new URL('ic_launcher_foreground.png', dir))),
+    sharp(await tile(size, 0.76, true)).toFile(fileURLToPath(new URL('ic_launcher_round.png', dir)))
   ]);
 }
 await mkdir(new URL('../resources/ios/', import.meta.url), { recursive: true });
-await sharp(await tile(1024, 0.78)).toFile(new URL('../resources/ios/AppIcon-512@2x.png', import.meta.url));
+await sharp(await tile(1024, 0.78)).toFile(fileURLToPath(new URL('../resources/ios/AppIcon-512@2x.png', import.meta.url)));
 await mkdir(new URL('../build/', import.meta.url), { recursive: true });
-await sharp(await tile(512, 0.78)).toFile(new URL('../build/icon.png', import.meta.url));
-await sharp(await tile(192, 0.78)).toFile(new URL('../public/sahla-pwa-192.png', import.meta.url));
-await sharp(await tile(512, 0.78)).toFile(new URL('../public/sahla-pwa-512.png', import.meta.url));
+await sharp(await tile(512, 0.78)).toFile(fileURLToPath(new URL('../build/icon.png', import.meta.url)));
+await sharp(await tile(192, 0.78)).toFile(fileURLToPath(new URL('../public/sahla-pwa-192.png', import.meta.url)));
+await sharp(await tile(512, 0.78)).toFile(fileURLToPath(new URL('../public/sahla-pwa-512.png', import.meta.url)));
 console.log('Sahla native, desktop and PWA icons generated from the brand mark.');
