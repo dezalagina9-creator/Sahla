@@ -80,6 +80,8 @@ function List({ cat, acts, q0, title, tone, pos, locMsg, locate, radius, setRadi
             {r.distance_km != null && <em className="distance"><GI k="pin" size={12} /> {fmtKm(r.distance_km)}</em>}
             {r.rating_count ? <em className="rating">★ {Number(r.rating_average || 0).toFixed(1)} <small>({r.rating_count})</small></em> : <em>{ar ? 'لسه مفيش تقييمات' : 'No reviews yet'}</em>}
             {r.visits_30d ? <em>{r.visits_30d} {ar ? 'زيارة / 30 يوم' : 'visits / 30d'}</em> : null}
+            {r.orders_30d ? <em>{r.orders_30d} {ar ? 'طلب آخر 30 يوم' : 'orders / 30d'}</em> : null}
+            {r.sold_units_30d ? <em>{Number(r.sold_units_30d).toLocaleString(ar ? 'ar-EG' : 'en-US')} {ar ? 'وحدة مباعة' : 'units sold'}</em> : null}
             {r.delivers && <em className="ok"><GI k="truck" size={12} /> {ar ? 'توصيل' : 'Delivery'}</em>}
             {r.hours && <em>{r.hours}</em>}
           </div>
