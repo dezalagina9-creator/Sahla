@@ -1,5 +1,7 @@
 -- Keep customer checkout tied to the authenticated customer identity.
 -- Manual-transfer proofs must be validated against the selected branch's own destination.
+alter table public.store_payment_proofs drop constraint if exists store_payment_proofs_method_check;
+alter table public.store_payment_proofs add constraint store_payment_proofs_method_check check(method in ('instapay','wallet','bank_transfer'));
 create or replace function public.store_place_order_idempotent(
  p_tenant_id uuid,p_customer uuid,p_fulfillment text,p_address text,p_notes text,
  p_items jsonb,p_branch_id uuid,p_request_key uuid
@@ -56,7 +58,7 @@ declare
 begin
  if auth.uid() is null then raise exception 'customer_login_required'; end if;
  if length(coalesce(p_track,''))<24 or length(p_track)>80 then raise exception 'bad_track'; end if;
- if p_method not in ('instapay','wallet') then raise exception 'bad_transfer_method'; end if;
+ if p_method not in ('instapay','wallet','bank_transfer') then raise exception 'bad_transfer_method'; end if;
  if length(coalesce(trim(p_reference),''))<4 or length(p_reference)>120 then raise exception 'bad_transfer_reference'; end if;
  select * into o from public.store_orders where track_token=p_track for update;
  if not found then raise exception 'order_not_found'; end if;
@@ -77,10 +79,12 @@ begin
    if not ba.is_enabled then raise exception 'branch_transfer_disabled'; end if;
    if p_method='instapay' and nullif(trim(ba.instapay_address),'') is null then raise exception 'instapay_not_configured'; end if;
    if p_method='wallet' and nullif(trim(ba.mobile_wallet_number),'') is null then raise exception 'wallet_not_configured'; end if;
+   if p_method='bank_transfer' and nullif(trim(ba.bank_account_number),'') is null then raise exception 'bank_transfer_not_configured'; end if;
  else
    if branch_count>1 then raise exception 'branch_transfer_account_required'; end if;
    if p_method='instapay' and nullif(trim(s.instapay_address),'') is null then raise exception 'instapay_not_configured'; end if;
    if p_method='wallet' and nullif(trim(s.mobile_wallet_number),'') is null then raise exception 'wallet_not_configured'; end if;
+   if p_method='bank_transfer' then raise exception 'bank_transfer_not_configured'; end if;
  end if;
  if exists(select 1 from public.store_payment_proofs where order_id=o.id and status='pending') then
    raise exception 'proof_already_pending';
@@ -153,3 +157,25 @@ returns jsonb language sql stable security definer set search_path=public as $$
 $$;
 revoke all on function public.store_public_composers(uuid,uuid) from public;
 grant execute on function public.store_public_composers(uuid,uuid) to anon,authenticated;
+
+-- Tell the storefront whether direct branch transfer is enabled, without exposing
+-- any tenant-wide payment destination; the branch RPC supplies that destination.
+create or replace function public.get_store_public_payment_methods(p_store_id uuid)
+returns jsonb language sql stable security definer set search_path=public as $$
+ select coalesce((
+  select jsonb_build_object(
+   'is_prepaid_enabled',false,
+   'escrow_enabled',s.escrow_enabled and s.escrow_provider_approved,
+   'escrow_ready',false,
+   'escrow_pending',s.is_prepaid_enabled and not (s.escrow_enabled and s.escrow_provider_approved),
+   'paymob',false,
+   'kashier',false,
+   'manual_transfer',s.is_prepaid_enabled and not s.escrow_enabled and s.active_gateway='manual_transfer',
+   'instapay_address',null,
+   'mobile_wallet_number',null
+  )
+  from public.store_payment_settings s
+  join public.tenants t on t.id=s.tenant_id and t.is_active and t.sub_status<>'expired'
+  where s.tenant_id=p_store_id
+ ),jsonb_build_object('is_prepaid_enabled',false,'escrow_enabled',false,'escrow_ready',false,'paymob',false,'kashier',false,'manual_transfer',false))
+$$;
