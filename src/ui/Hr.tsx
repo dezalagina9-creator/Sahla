@@ -82,13 +82,13 @@ function Attendance({ ctx }: { ctx: Ctx }) {
 }
 
 function Payroll({ ctx }: { ctx: Ctx }) {
-  const { emps } = useEmps(); const now = new Date(); const [ym, setYm] = useState(`${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`); const [empId, setEmpId] = useState('');
+  const { emps } = useEmps(); const now = new Date(); const [ym, setYm] = useState(`${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`); const [empId, setEmpId] = useState(''); const [branchId,setBranchId]=useState(ctx.profile.branch_ids?.[0]||ctx.branches[0]?.id||'');
   const [basis, setBasis] = useState<SalaryBasis>('thirty'); const [weekOff, setWeekOff] = useState<number[]>([5]); const [holidays, setHolidays] = useState(''); const [showPresent, setShowPresent] = useState(false); const [showAbsent, setShowAbsent] = useState(true);
   const [bonus, setBonus] = useState(''); const [other, setOther] = useState(''); const [res, setRes] = useState<any[]>([]); const [msg, setMsg] = useState('');
   useEffect(() => { db().from('tenants').select('settings').eq('id', ctx.profile.tenant_id!).single().then(({ data }) => { const s = data?.settings as any; if (s?.weekly_off) setWeekOff(s.weekly_off); if (s?.salary_basis) setBasis(s.salary_basis); }); }, []);
   const run = async () => {
-    const [y, m] = ym.split('-').map(Number); const list = emps.filter((e) => e.is_active && (!empId || e.id === empId)); const first = `${ym}-01 00:00:00`; const next = ymd(new Date(Date.UTC(y, m, 1))) + ' 00:00:00';
-    const { data, error } = await db().from('att_logs').select('employee_id,ts').gte('ts', first).lt('ts', next).limit(50000); if (error) return setMsg(error.message);
+    const [y, m] = ym.split('-').map(Number); const list = emps.filter((e) => e.is_active && (!branchId || e.branch_id===branchId) && (!empId || e.id === empId)); const first = `${ym}-01 00:00:00`; const next = ymd(new Date(Date.UTC(y, m, 1))) + ' 00:00:00';
+    let attendanceQuery=db().from('att_logs').select('employee_id,ts').gte('ts', first).lt('ts', next).limit(50000); if(branchId) attendanceQuery=attendanceQuery.eq('branch_id',branchId); const { data, error } = await attendanceQuery; if (error) return setMsg(error.message);
     const hol = holidays.split(/[\s,]+/).filter((x) => /^\d{4}-\d{2}-\d{2}$/.test(x)); const today = ymd(new Date()); const out: any[] = [];
     for (const e of list) { const days = new Set((data || []).filter((r: any) => r.employee_id === e.id).map((r: any) => String(r.ts).slice(0, 10))); const st: MonthStats = monthStats(y, m, weekOff, hol, days, today, e.hire_date || undefined); out.push({ e, st, slip: payroll(Number(e.salary), st, basis, toMinor(bonus || 0), toMinor(other || 0)) }); }
     setRes(out); setMsg(out.length ? '' : 'مفيش موظفين');
@@ -99,7 +99,7 @@ function Payroll({ ctx }: { ctx: Ctx }) {
     ${showPresent && r.st.presentDates.length ? `<hr><div style="font-weight:700">أيام الحضور</div>${r.st.presentDates.map((d: string) => `<div>${d} — ${WEEKDAYS[new Date(d + 'T00:00:00Z').getUTCDay()]}</div>`).join('')}` : ''}</div>`;
   const total = res.reduce((s, r) => s + r.slip.net, 0);
   return (<div className="pos"><h3>الرواتب</h3>{msg && <div className="msg">{msg}</div>}
-    <div className="card"><div className="row"><label>الشهر <input type="month" value={ym} onChange={(e) => setYm(e.target.value)} /></label><select value={empId} onChange={(e) => setEmpId(e.target.value)}><option value="">كل الموظفين</option>{emps.map((e) => <option key={e.id} value={e.id}>{e.name}</option>)}</select></div>
+    <div className="card"><div className="row">{ctx.branches.length>0&&<label>الفرع <select value={branchId} onChange={e=>{setBranchId(e.target.value);setEmpId('');setRes([]);}}>{ctx.branches.map(b=><option key={b.id} value={b.id}>{b.name}</option>)}</select></label>}<label>الشهر <input type="month" value={ym} onChange={(e) => setYm(e.target.value)} /></label><select value={empId} onChange={(e) => setEmpId(e.target.value)}><option value="">كل الموظفين</option>{emps.map((e) => <option key={e.id} value={e.id}>{e.name}</option>)}</select></div>
       <div className="row"><label>أجر اليوم <select value={basis} onChange={(e) => setBasis(e.target.value as SalaryBasis)}><option value="thirty">الراتب ÷ 30</option><option value="scheduled">الراتب ÷ أيام العمل الفعلية</option></select></label></div>
       <div className="row">الإجازة الأسبوعية: {WEEKDAYS.map((n, i) => <label key={i}><input type="checkbox" checked={weekOff.includes(i)} onChange={(e) => setWeekOff(e.target.checked ? [...weekOff, i] : weekOff.filter((x) => x !== i))} />{n}</label>)}</div>
       <input dir="ltr" placeholder="عطلات رسمية: 2026-11-10, 2026-11-11" value={holidays} onChange={(e) => setHolidays(e.target.value)} />
