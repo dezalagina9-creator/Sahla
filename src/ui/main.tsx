@@ -83,6 +83,8 @@ function Setup({ done }: { done: () => void }) {
 function GoogleG() { return (<svg width="20" height="20" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9 3.6l6.7-6.7C35.7 2.4 30.2 0 24 0 14.6 0 6.5 5.4 2.6 13.2l7.8 6.1C12.3 13.6 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M46.1 24.5c0-1.6-.1-3.1-.4-4.5H24v8.5h12.4c-.5 2.9-2.1 5.3-4.5 6.9l7.3 5.7c4.3-4 6.9-9.9 6.9-16.6z"/><path fill="#FBBC05" d="M10.4 28.7c-.5-1.4-.8-2.9-.8-4.7s.3-3.2.8-4.7l-7.8-6.1C1 16.4 0 20.1 0 24s1 7.6 2.6 10.8l7.8-6.1z"/><path fill="#34A853" d="M24 48c6.2 0 11.4-2 15.2-5.5l-7.3-5.7c-2 1.4-4.7 2.2-7.9 2.2-6.3 0-11.7-4.1-13.6-9.8l-7.8 6.1C6.5 42.6 14.6 48 24 48z"/></svg>); }
 function Login({ onCtx, reset, onVisit, onNoInvite, initialMessage = '' }: { onCtx: (c: Ctx) => void; reset: () => void; onNoInvite: () => void; onVisit: () => void; initialMessage?: string }) {
   const t = useT();
+  const lang = useLang();
+  const [languageOpen, setLanguageOpen] = useState(false);
   const [theme, setTheme] = useState<'light' | 'dark'>(() => { try { return localStorage.getItem('sahla-theme') === 'dark' ? 'dark' : 'light'; } catch { return 'light'; } });
   useEffect(() => { document.documentElement.dataset.theme = theme; document.documentElement.style.colorScheme = theme; try { localStorage.setItem('sahla-theme', theme); } catch { /* storage may be disabled */ } }, [theme]);
   const [email, setEmail] = useState(cachedEmail()); const [pw, setPw] = useState(''); const [msg, setMsg] = useState(initialMessage); const [busy, setBusy] = useState(false);
@@ -96,7 +98,13 @@ function Login({ onCtx, reset, onVisit, onNoInvite, initialMessage = '' }: { onC
     <div className="login-actions">
       <button type="button" className="visit-button" onClick={onVisit}><GI k="eye" size={16} /> {t('زائر')}</button>
       <button type="button" className="theme-toggle login-theme" onClick={() => setTheme(v => v === 'light' ? 'dark' : 'light')} aria-label={theme === 'light' ? 'تفعيل الوضع الليلي' : 'تفعيل وضع النهار'}><span aria-hidden="true">{theme === 'light' ? '☾' : '☀'}</span><small>{theme === 'light' ? 'ليلي' : 'نهاري'}</small></button>
-      <LangBtn />
+      <div className="lang-wrap">
+        <button type="button" className="lang-trigger" aria-expanded={languageOpen} aria-label="اختيار اللغة" onClick={() => setLanguageOpen(v => !v)}><GI k="globe" size={16} /><span>{lang === 'ar' ? 'العربية' : 'English'}</span></button>
+        {languageOpen && <div className="lang-menu" role="menu">
+          <button type="button" role="menuitem" className={lang === 'ar' ? 'selected' : ''} onClick={() => { setLang('ar'); setLanguageOpen(false); }}>العربية {lang === 'ar' ? '✓' : ''}</button>
+          <button type="button" role="menuitem" className={lang === 'en' ? 'selected' : ''} onClick={() => { setLang('en'); setLanguageOpen(false); }}>English {lang === 'en' ? '✓' : ''}</button>
+        </div>}
+      </div>
     </div>
     <img className="login-screen-logo" src="./sahla-logo.svg" alt="شعار سهلة" />
     <form className="box" onSubmit={(e) => { e.preventDefault(); goPw(); }}>
