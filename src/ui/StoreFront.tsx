@@ -54,7 +54,7 @@ export default function StoreFront({ d, cfg, prods, svcs, more, busy, onMore, on
   const selectedBranch = branches.find((b) => b.id === selectedBranchId) || null;
   const branchName=selectedBranch?.store_name||d.name; const branchDescription=selectedBranch?.description??d.description; const branchLogo=selectedBranch?.logo_url??d.logo_url; const branchCover=selectedBranch?.cover_url??d.cover_url; const branchPhone=selectedBranch?.phone??d.phone; const branchWhatsapp=selectedBranch?.whatsapp??d.whatsapp; const branchAddress=selectedBranch?.address??d.address; const branchLat=selectedBranch?.lat??d.lat; const branchLng=selectedBranch?.lng??d.lng; const branchHours=selectedBranch?.hours??d.hours; const tpl = TEMPLATES.find((t) => t.key === cfg.template)!; const wa = digits(branchWhatsapp) || digits(branchPhone); const tel = digits(branchPhone) || digits(branchWhatsapp);
   // Public branch prices and stock must never fall back to the tenant-wide catalog while branches load.
-  const branchCatalogPending = !preview && (!branchesReady || branchesError || (!!selectedBranchId && branchCatalogId !== selectedBranchId));
+  const branchCatalogPending = !preview && (!branchesReady || branchesError || !selectedBranchId || branchCatalogId !== selectedBranchId);
   const needsBranchChoice = !preview && branchesReady && branches.length > 1 && !selectedBranchId;
   const activeProds = branchCatalogPending || needsBranchChoice ? [] : branchCatalogId === selectedBranchId && branchCatalog ? branchCatalog : prods;
   const branchLocked = !!initialBranchId;
