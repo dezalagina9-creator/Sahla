@@ -417,3 +417,43 @@ td{border-bottom:1px solid #e5ebf4}
 }
 @media(min-width:761px){.pos>.card{padding:18px}.pos .cards{grid-template-columns:repeat(auto-fill,minmax(175px,1fr))}}
 @media print{.pos{width:100%;max-width:none;padding:0}.pos>.card,.pos .tile{box-shadow:none}}
+
+/* Super admin directory */
+.admin-panel{max-width:1240px;gap:14px}
+.admin-heading{align-items:flex-start;padding:8px 4px}
+.admin-heading p{font-size:13px;margin-top:3px}
+.admin-tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.admin-tabs button{display:flex;align-items:center;justify-content:center;gap:10px;padding:14px;border-radius:12px;font-weight:800}
+.admin-tabs button span{display:inline-grid;place-items:center;min-width:25px;height:25px;padding:0 7px;border-radius:99px;background:rgba(16,24,39,.08);font-size:12px}
+.admin-tabs button.on span{background:rgba(255,255,255,.2)}
+.admin-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.admin-stat{background:linear-gradient(145deg,#fff,#f5f8ff);border:1px solid var(--line);border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:4px}
+.admin-stat small{font-size:12px;color:var(--ink2)}
+.admin-stat b{font-size:25px;line-height:1.2}
+.admin-directory{max-width:none;margin:0}
+.admin-section-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.admin-section-head small{display:block;margin-top:3px;color:var(--ink2)}
+.admin-search{width:100%;min-height:46px;border-radius:10px}
+.admin-account-grid{grid-template-columns:repeat(auto-fill,minmax(min(100%,310px),1fr));gap:12px}
+.admin-account-card{min-width:0;border:1px solid var(--line);border-radius:14px;padding:14px;background:#fff;display:flex;flex-direction:column;gap:12px;box-shadow:0 3px 12px rgba(16,24,39,.035)}
+.admin-account-card.selected{border-color:var(--petrol);box-shadow:0 0 0 2px rgba(36,88,223,.13)}
+.admin-card-top{display:flex;align-items:center;gap:10px;min-width:0}
+.admin-avatar,.admin-avatar-img{width:44px;height:44px;flex:0 0 44px;border-radius:13px;display:grid;place-items:center;background:#eaf0ff;color:var(--petrol);font-size:20px;font-weight:800;object-fit:cover}
+.admin-card-title{display:flex;flex:1;min-width:0;flex-direction:column;gap:1px}
+.admin-card-title b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.admin-card-title small{color:var(--ink2);font-size:12px}
+.admin-email{padding:9px 10px;background:var(--soft);border:1px solid var(--line);border-radius:8px;overflow-wrap:anywhere;font-size:13px;text-align:left;min-height:38px}
+.admin-meta-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.admin-meta-grid>div{display:flex;flex-direction:column;gap:2px;min-width:0;padding:8px;background:#f8faff;border-radius:9px}
+.admin-meta-grid small{font-size:11px;color:var(--ink2)}
+.admin-meta-grid b{font-size:13px;overflow-wrap:anywhere}
+.admin-card-bottom{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-top:auto}
+.admin-card-bottom button{white-space:nowrap}
+.admin-empty{text-align:center;padding:28px 12px;color:var(--ink2);background:var(--soft);border:1px dashed var(--line);border-radius:12px}
+.admin-form-grid,.admin-detail-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.admin-form-grid label,.admin-detail-grid label{display:flex;flex-direction:column;gap:5px;font-size:13px;color:var(--ink2)}
+.admin-form-grid input,.admin-form-grid select,.admin-detail-grid input,.admin-detail-grid select{width:100%}
+.admin-detail{max-width:none}
+.admin-activity-tags{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+.visitor-card{border-top:3px solid #8ca6df}
+@media(max-width:640px){.admin-stats{grid-template-columns:1fr 1fr}.admin-stat:last-child{grid-column:1/-1}.admin-form-grid,.admin-detail-grid{grid-template-columns:1fr}.admin-heading{align-items:stretch}.admin-heading button{align-self:flex-start}.admin-card-bottom{align-items:stretch}.admin-card-bottom button{width:100%}.admin-tabs button{font-size:13px;padding:11px 7px}}
