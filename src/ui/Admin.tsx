@@ -24,12 +24,12 @@ function Billing() {
     <div className="row"><label>سعر الفرع في الشهر (بالجنيه) <input type="number" min="0" style={{ width: 110 }} value={price} onChange={(e) => setPrice(e.target.value)} /></label><button className="pay" onClick={save}>حفظ</button></div>
     <h4>طلبات التحويل</h4>{reqs.map((r) => <div key={r.id} className="row"><b>{names[r.tenant_id] || '—'}</b><span>{r.months} شهر</span><span>{fmt(r.amount)}</span><span dir="ltr">{r.reference}</span><span className={'chip ' + (r.status === 'pending' ? 'new' : r.status === 'approved' ? 'ready' : 'cancelled')}>{r.status === 'pending' ? 'ينتظر' : r.status === 'approved' ? 'اتفعّل' : 'مرفوض'}</span>{r.status === 'pending' && <><button className="pay" onClick={() => decide(r.id, true)}>تفعيل</button><button className="danger" onClick={() => decide(r.id, false)}>رفض</button></>}</div>)}{!reqs.length && <small>مفيش طلبات.</small>}</div>);
 }
-export default function Admin() {
+export default function Admin({ initialSection = 'owners' }: { initialSection?: 'owners' | 'visitors' }) {
   const [ts, setTs] = useState<T[]>([]); const [profiles, setProfiles] = useState<P[]>([]); const [branchSummary, setBranchSummary] = useState<Record<string, { total: number; active: number }>>({}); const [brandProfiles, setBrandProfiles] = useState<Record<string, any>>({}); const [sel, setSel] = useState<T | null>(null); const [msg, setMsg] = useState('');
   const [branches, setBranches] = useState<any[]>([]);
   const [n, setN] = useState(''); const [code, setCode] = useState(''); const [bn, setBn] = useState('');
   const [oe, setOe] = useState(''); const [ob, setOb] = useState('1'); const [os, setOs] = useState('trial');
-  const [section, setSection] = useState<'owners' | 'visitors'>('owners'); const [search, setSearch] = useState('');
+  const section = initialSection; const [search, setSearch] = useState('');
   const [visitors, setVisitors] = useState<Visitor[]>([]); const [visitorBusy, setVisitorBusy] = useState(false); const [visitorError, setVisitorError] = useState('');
   const loadT = async () => {
     const [tr, pr, br, pp] = await Promise.all([
@@ -91,12 +91,8 @@ export default function Admin() {
   const ownerCount = ts.length; const activeCount = ts.filter(t => t.is_active && t.sub_status !== 'expired').length;
   const visitorCount = visitors.length;
   return (<div className="pos admin-panel">
-    <header className="admin-heading"><div><h3>إدارة حسابات Sahla</h3><p>لوحة المطوّر — متابعة أصحاب الأنشطة والزوار</p></div><button onClick={() => { loadT(); if (section === 'visitors') loadVisitors(); }}>تحديث البيانات</button></header>
+    <header className="admin-heading"><div><h3>{section === 'visitors' ? 'إدارة الزوار والعملاء' : 'إدارة المستخدمين وأصحاب الأنشطة'}</h3><p>{section === 'visitors' ? 'ملفات العملاء وسجلات تعاملاتهم عبر أنشطة Sahla.' : 'حسابات أصحاب الأنشطة والاشتراكات وفرق العمل.'}</p></div><button onClick={() => { loadT(); if (section === 'visitors') loadVisitors(); }}>تحديث البيانات</button></header>
     {msg && <div className="msg" onClick={() => setMsg('')}>{msg}</div>}
-    <div className="admin-tabs">
-      <button className={section === 'owners' ? 'on' : ''} onClick={() => { setSection('owners'); setSearch(''); }}>أصحاب الأنشطة والمشتركين <span>{ownerCount}</span></button>
-      <button className={section === 'visitors' ? 'on' : ''} onClick={() => { setSection('visitors'); setSearch(''); }}>الزوار <span>{visitorCount || '—'}</span></button>
-    </div>
     {section === 'owners' && <>
       {!sel && <>
       <div className="admin-stats">
