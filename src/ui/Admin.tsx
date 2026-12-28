@@ -101,7 +101,7 @@ export default function Admin() {
         <div className="grid admin-account-grid">{filteredOwners.map((t: T) => {
           const p = ownerProfile(t); const email = ownerEmail(t); const team = profiles.filter(x => x.tenant_id === t.id); const activeTeam = team.filter(x => x.is_active).length;
           const bs = TYPES.find(x => x[0] === t.business_type)?.[1] || t.business_type || 'لم يحدد';
-          return <article className={'admin-account-card' + (sel?.id === t.id ? ' selected' : '')} key={t.id}>
+          return <article className="admin-account-card" key={t.id}>
             <div className="admin-card-top">{brandProfiles[t.id]?.logo_url ? <img className="admin-avatar-img" src={brandProfiles[t.id].logo_url} alt="" /> : <div className="admin-avatar">{(t.name || '؟').trim().slice(0, 1)}</div>}<div className="admin-card-title"><b>{t.name}</b><small dir="ltr">{t.code || 'بدون كود'}</small></div><span className={'chip ' + (t.is_active ? 'ready' : 'cancelled')}>{t.is_active ? 'نشط' : 'موقوف'}</span></div>
             <div className="admin-email" dir="ltr">{email || 'لم يسجل صاحب الحساب بعد'}</div><div className="admin-card-owner">{p?.full_name || 'اسم صاحب الحساب غير مسجل بعد'}{brandProfiles[t.id]?.category ? ' · ' + brandProfiles[t.id].category : ''}</div>
             <div className="admin-meta-grid"><div><small>نوع النشاط</small><b>{bs}</b></div><div><small>الاشتراك</small><b>{subLabel(t)}</b></div><div><small>الفروع</small><b>{branchSummary[t.id]?.active || 0} نشط / {branchSummary[t.id]?.total || 0} إجمالي</b><small>{t.planned_branches || 1} ضمن الاشتراك</small></div><div><small>فريق العمل</small><b>{activeTeam} نشط / {team.length}</b></div></div>
