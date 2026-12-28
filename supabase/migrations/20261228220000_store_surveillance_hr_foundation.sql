@@ -71,8 +71,12 @@ begin
    select 1 from public.surveillance_cameras c where c.id=(to_jsonb(new)->>'camera_id')::uuid and c.tenant_id=new.tenant_id and c.branch_id=new.branch_id
  ) then raise exception 'Camera does not belong to this tenant and branch' using errcode='23514'; end if;
  if tg_table_name='hr_financial_items' and tg_op='INSERT' then new.created_by:=auth.uid(); end if;
- if tg_table_name='hr_leave_requests' and tg_op='UPDATE' and old.status is distinct from new.status and new.status in ('approved','rejected') then new.decided_by:=auth.uid(); new.decided_at:=now(); end if;
- if tg_table_name='surveillance_events' and tg_op='UPDATE' and old.status is distinct from new.status then new.reviewed_by:=auth.uid(); new.reviewed_at:=now(); end if;
+ if tg_table_name='hr_leave_requests' and tg_op='UPDATE' then
+   if old.status is distinct from new.status and new.status in ('approved','rejected') then new.decided_by:=auth.uid(); new.decided_at:=now(); end if;
+ end if;
+ if tg_table_name='surveillance_events' and tg_op='UPDATE' then
+   if old.status is distinct from new.status then new.reviewed_by:=auth.uid(); new.reviewed_at:=now(); end if;
+ end if;
  return new;
 end $$;
 drop trigger if exists sahla_validate_branch_record on public.store_composers;
