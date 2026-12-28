@@ -4,11 +4,11 @@ import { createRoot } from 'react-dom/client';
 import { parseGuestCode, subBanner, allowedScreens, screensForBusiness, MODULES } from '../core';
 import { loadCfg, saveCfg, clearCfg, resetClient, db, isBaked } from './cloud';
 import { googleSignIn, appleSignIn, listenNativeAuth } from './oauth'; import { signIn, signOut, offlineLogin, hasOfflinePassword, cachedEmail, loadContext, refreshSub, type Ctx } from './session';
-import Pos from './Pos'; import Reports from './Reports'; import Products from './Products'; import Invoices from './Invoices'; import Stocktake from './Stocktake'; import BarcodePrint from './BarcodePrint'; import Hr from './Hr'; import Parties from './Parties'; import Hardware from './Hardware'; import AppShell from './AppShell';
-import Devices, { DeviceAlerts } from './Devices';
-import StockView from './StockView'; import Warehouses from './Warehouses'; import Dashboard from './Dashboard'; import Purchasing from './Purchasing'; import LowStockAlert from './LowStockAlert';
+import AppShell from './AppShell';
+
+
 import { Mark, AnimatedLogo } from './Logo'; import Splash from './Splash'; import { GI } from './icons'; import Account from './Account'; import Activity from './Activity'; import OwnerSettings from './OwnerSettings'; import Projects from './Projects';
-import Forgot from './Forgot'; import Debts from './Debts'; import Accounting from './Accounting'; import PaymentSettings from './PaymentSettings'; import Discover from './Discover'; import PublicProfile from './PublicProfile'; import Services from './Services'; import StoreOrders from './StoreOrders';
+import Discover from './Discover';
 import { useT, useLang, setLang, startAutoTranslate } from './i18n';
 import { useAdmsBridge } from './bridge';
 import './style.css';
@@ -16,6 +16,33 @@ const Admin = lazy(() => import('./Admin'));
 const PlatformDashboard = lazy(() => import('./PlatformDashboard'));
 const StoreDesigner = lazy(() => import('./StoreDesigner'));
 const Restaurant = lazy(() => import('./Restaurant'));
+const Pos = lazy(() => import('./Pos'));
+const Reports = lazy(() => import('./Reports'));
+const Products = lazy(() => import('./Products'));
+const Invoices = lazy(() => import('./Invoices'));
+const Stocktake = lazy(() => import('./Stocktake'));
+const BarcodePrint = lazy(() => import('./BarcodePrint'));
+const Hr = lazy(() => import('./Hr'));
+const Parties = lazy(() => import('./Parties'));
+const Hardware = lazy(() => import('./Hardware'));
+const Devices = lazy(() => import('./Devices'));
+const DeviceAlerts = lazy(() => import('./Devices').then((m) => ({ default: m.DeviceAlerts })));
+const StockView = lazy(() => import('./StockView'));
+const Warehouses = lazy(() => import('./Warehouses'));
+const Dashboard = lazy(() => import('./Dashboard'));
+const Purchasing = lazy(() => import('./Purchasing'));
+const LowStockAlert = lazy(() => import('./LowStockAlert'));
+const Account = lazy(() => import('./Account'));
+const Activity = lazy(() => import('./Activity'));
+const OwnerSettings = lazy(() => import('./OwnerSettings'));
+const Projects = lazy(() => import('./Projects'));
+const Forgot = lazy(() => import('./Forgot'));
+const Debts = lazy(() => import('./Debts'));
+const Accounting = lazy(() => import('./Accounting'));
+const PaymentSettings = lazy(() => import('./PaymentSettings'));
+const PublicProfile = lazy(() => import('./PublicProfile'));
+const Services = lazy(() => import('./Services'));
+const StoreOrders = lazy(() => import('./StoreOrders'));
 const CustomerApp = lazy(() => import('../order/main').then((m) => ({ default: m.CustomerApp })));
 import CameraScanner from './CameraScanner';
 interface Guest { code: string; table: string; at: number }
@@ -48,7 +75,7 @@ function Login({ onCtx, reset, onVisit, onNoInvite, initialMessage = '' }: { onC
   const fail = (e: any) => { if (e?.message === 'NO_INVITE') return onNoInvite(); const m = String(e?.message || e); setMsg(/provider is not enabled|Unsupported provider/i.test(m) ? t('الدخول بالطريقة دي لسه مش مفعّل. استخدم جوجل.') : t(m)); };
   const goGoogle = async (apple = false) => { setMsg(''); setBusy(true); try { await (apple ? appleSignIn() : googleSignIn()); const { data } = await db().auth.getSession(); if (data.session?.user.email) onCtx(await loadContext(data.session.user.email)); } catch (e: any) { fail(e); } finally { setBusy(false); } };
   const goPw = async () => { setMsg(''); setBusy(true); try { onCtx(off ? await offlineLogin(email.trim(), pw) : await signIn(email.trim(), pw)); } catch (e: any) { fail(e); } finally { setBusy(false); } };
-  if (forgot) return <Forgot onBack={() => setForgot(false)} onCtx={onCtx} />;
+  if (forgot) return <Suspense fallback={<div className="card">جاري تحميل استعادة كلمة السر…</div>}><Forgot onBack={() => setForgot(false)} onCtx={onCtx} /></Suspense>;
   return (<div className="login"><form className="box" onSubmit={(e) => { e.preventDefault(); goPw(); }}>
     <button type="button" className="visit-pill" onClick={onVisit}><GI k="eye" size={15} /> {t('زائر')}</button>
     <div className="brand"><img className="brand-logo" src="./sahla-logo.svg" alt="سهلة Sahla — كاشير ومتجر" /></div>
@@ -102,10 +129,14 @@ function App() {
   if (!ctx) return <Login onVisit={() => { pushBack(() => setVisit(false)); setVisit(true); }} onNoInvite={() => setNoInv(true)} onCtx={setCtx} initialMessage={authIssue} reset={() => { clearCfg(); resetClient(); setCfg(false); }} />;
   return (<div className="app">
     {ctx.sub?.clock && <div className="msg" style={{ margin: 8 }}>{t('ساعة الجهاز اتغيّرت لورا. اظبط التاريخ والوقت وادخل أونلاين مرة عشان التطبيق يكمّل.')}</div>}{ctx.sub && !blocked && role !== 'super_admin' && (() => { const b = subBanner(ctx.sub!.state, ctx.sub!.days_left); return b === 'none' ? null : <div className="msg" style={{ margin: 8, cursor: 'pointer' }} onClick={() => setTab('account')}>{b === 'trial' ? `تجربة مجانية: باقي ${ctx.sub!.days_left} يوم` : b === 'trial_warn' ? `التجربة قربت تخلص (باقي ${ctx.sub!.days_left} يوم). دوس هنا للاشتراك.` : `الاشتراك هيخلص بعد ${ctx.sub!.days_left} يوم. دوس هنا للتجديد.`}</div>; })()}
-    {!blocked && !ctx.offline && allowed.includes('pur_orders') && <LowStockAlert tid={ctx.profile.tenant_id!} onOpen={() => setTab('pur_orders')} />}
+    {!blocked && !ctx.offline && allowed.includes('pur_orders') && <Suspense fallback={null}><LowStockAlert tid={ctx.profile.tenant_id!} onOpen={() => setTab('pur_orders')} /></Suspense>}
+    <Suspense fallback={<div className="card" role="status">جاري تحميل الشاشة…</div>}>
+      <>
     {tab === 'account' && <Account ctx={ctx} onRefresh={async () => setCtx(await loadContext(ctx.email))} onDeleted={() => { setCtx(null); setTab(''); }} />}{tab === 'ct_projects' && <Projects ctx={ctx} />}
     {tab === 'pos' && <Pos ctx={ctx} />}{tab === 'invoices' && <Invoices ctx={ctx} />}{tab === 'rep_sales' && <Reports ctx={ctx} allowed={allowed} />}{tab === 'products' && <Products ctx={ctx} />}{tab === 'parties' && <Parties ctx={ctx} />}{tab === 'owner_settings' && <OwnerSettings ctx={ctx} />}{tab === 'pay_settings' && <PaymentSettings ctx={ctx} />}{tab === 'debts' && <Debts ctx={ctx} />}{tab.startsWith('acc_') && <Accounting ctx={ctx} screen={tab as any} allowed={allowed} />}{tab === 'public_profile' && <PublicProfile ctx={ctx} />}{tab === 'store_designer' && <Suspense fallback={<div className="card">{t('جاري التحميل…')}</div>}><StoreDesigner ctx={ctx} /></Suspense>}{tab.startsWith('svc_') && <Services ctx={ctx} screen={tab as any} />}{tab === 'stock' && <StockView ctx={ctx} />}{tab === 'stocktake' && <Stocktake ctx={ctx} />}{tab === 'dashboard' && <Dashboard ctx={ctx} />}{tab === 'devices' && <Devices ctx={ctx} />}{!blocked && !ctx.offline && ctx.profile.tenant_id && <DeviceAlerts tid={ctx.profile.tenant_id} />}{tab === 'warehouses' && <Warehouses ctx={ctx} />}{tab === 'pur_orders' && <Purchasing ctx={ctx} />}{tab === 'barcode_print' && <BarcodePrint ctx={ctx} />}{tab.startsWith('hr_') && <Hr ctx={ctx} screen={tab as any} />}{tab === 'hardware' && <Hardware />}{tab === 'admin_dashboard' && <Suspense fallback={<div className="card">{t('جاري التحميل…')}</div>}><PlatformDashboard /></Suspense>}{tab === 'admin_owners' && <Suspense fallback={<div className="card">{t('جاري التحميل…')}</div>}><Admin key={tab} initialSection="owners" /></Suspense>}{tab === 'admin_visitors' && <Suspense fallback={<div className="card">{t('جاري التحميل…')}</div>}><Admin key={tab} initialSection="visitors" /></Suspense>}
-    {tab.startsWith('rs_') && <Suspense fallback={<div className="card">{t('جاري التحميل…')}</div>}><Restaurant ctx={ctx} screen={tab as any} /></Suspense>}{(tab === 'store_orders' || tab === 'store_driver') && <StoreOrders ctx={ctx} screen={tab} />}{!tabs.length && <div className="card">{t('دورك مفيش له شاشات.')}</div>}<AppShell name={ctx.profile.full_name || ''} sub={ctx.email} tabs={allTabs} tab={tab} setTab={setTab} extra={<><button type="button" onClick={() => { pushBack(() => setWork(true)); setWork(false); }}>{t('الدليل')}</button><LangBtn /><LogoutBtn onOut={async () => { await signOut(); setCtx(null); setWork(false); }} /></>} /></div>);
+    {tab.startsWith('rs_') && <Suspense fallback={<div className="card">{t('جاري التحميل…')}</div>}><Restaurant ctx={ctx} screen={tab as any} /></Suspense>}{(tab === 'store_orders' || tab === 'store_driver') && <StoreOrders ctx={ctx} screen={tab} />}{!tabs.length && <div className="card">{t('دورك مفيش له شاشات.')}</div>}      </>
+    </Suspense>
+    <AppShell name={ctx.profile.full_name || ''} sub={ctx.email} tabs={allTabs} tab={tab} setTab={setTab} extra={<><button type="button" onClick={() => { pushBack(() => setWork(true)); setWork(false); }}>{t('الدليل')}</button><LangBtn /><LogoutBtn onOut={async () => { await signOut(); setCtx(null); setWork(false); }} /></>} /></div>);
 }
 startAutoTranslate();
 createRoot(document.getElementById('root')!).render(<StrictMode><App /></StrictMode>);
