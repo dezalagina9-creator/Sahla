@@ -21,9 +21,9 @@ const P: Record<string, string> = {
 };
 export const Ico = ({ k, size = 22 }: { k: string; size?: number }) => (<svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={P[k] || P.store} /></svg>);
 const MOD_ICON: Record<string, string> = { sales: 'cart', inventory: 'box', purchasing: 'store', reports: 'chart', hr: 'users', restaurant: 'fork', contracting: 'building', finance: 'coin', accounting: 'chart', services: 'calendar', settings: 'gear' };
-const SCREEN_ICON: Record<string, string> = { pos: 'cart', dashboard: 'dash', rep_sales: 'chart', stock: 'box', account: 'user', public_profile: 'globe', store_designer: 'store', owner_settings: 'gear', debts: 'coin', acc_accounts: 'building', acc_journals: 'coin', acc_expenses: 'wallet', acc_transfers: 'arrow-left-right', acc_trial_balance: 'chart', acc_profit_loss: 'chart', acc_balance_sheet: 'building' };
+const SCREEN_ICON: Record<string, string> = { admin_dashboard: 'dash', admin_owners: 'users', admin_visitors: 'user', pos: 'cart', dashboard: 'dash', rep_sales: 'chart', stock: 'box', account: 'user', public_profile: 'globe', store_designer: 'store', owner_settings: 'gear', debts: 'coin', acc_accounts: 'building', acc_journals: 'coin', acc_expenses: 'wallet', acc_transfers: 'arrow-left-right', acc_trial_balance: 'chart', acc_profit_loss: 'chart', acc_balance_sheet: 'building' };
 const icoFor = (screen: string, mod?: string) => SCREEN_ICON[screen] || MOD_ICON[mod || ''] || 'store';
-const SLOTS: { right: string[][]; left: string[][] } = { right: [['pos', 'rs_orders', 'svc_bookings', 'ct_projects'], ['stock', 'products', 'invoices', 'rs_menu', 'svc_services']], left: [['dashboard', 'rep_sales', 'debts'], []] };
+const SLOTS: { right: string[][]; left: string[][] } = { right: [['admin_dashboard', 'pos', 'rs_orders', 'svc_bookings', 'ct_projects'], ['admin_owners', 'stock', 'products', 'invoices', 'rs_menu', 'svc_services']], left: [['admin_visitors', 'dashboard', 'rep_sales', 'debts'], []] };
 
 interface Props { name: string; sub?: string; tabs: [string, string][]; tab: string; setTab: (k: string) => void; extra: ReactNode }
 /** الهيكل الجديد: شريط سفلي (المستخدم في النص زي الآيفون) + قائمة جانبية مرتبة بالمديولات */
@@ -37,7 +37,7 @@ export default function AppShell({ name, sub, tabs, tab, setTab, extra }: Props)
   const slot = (c: string[]) => { const k = pick(c.filter((x) => !used.has(x))); if (k) used.add(k); return k; };
   const r1 = slot(SLOTS.right[0]), r2 = slot(SLOTS.right[1]), l1 = slot(SLOTS.left[0]);
   const bar = [r1, r2].filter(Boolean) as string[]; const barL = [l1].filter(Boolean) as string[];
-  const groups = [...MODULES.map((m) => ({ key: m.key, name: m.name, items: m.screens.filter((s) => keys.includes(s.key)).map((s) => s.key) })).filter((g) => g.items.length), ...(keys.includes('account') ? [{ key: 'me', name: 'حسابي', items: ['account'] }] : [])];
+  const platformItems = keys.filter((k) => k.startsWith('admin_'));\n  const groups = [...MODULES.map((m) => ({ key: m.key, name: m.name, items: m.screens.filter((s) => keys.includes(s.key)).map((s) => s.key) })).filter((g) => g.items.length), ...(platformItems.length ? [{ key: 'platform', name: 'إدارة المنصة', items: platformItems }] : []), ...(keys.includes('account') ? [{ key: 'me', name: 'حسابي', items: ['account'] }] : [])];
   const known = new Set(groups.flatMap((g) => g.items)); const rest = keys.filter((k) => !known.has(k)); if (rest.length) groups.push({ key: 'settings', name: 'أخرى', items: rest });
   const item = (k: string) => (<button key={k} type="button" className={'nav-i' + (tab === k ? ' on' : '')} onClick={() => setTab(k)} aria-label={title(k)}><Ico k={icoFor(k, groups.find((g) => g.items.includes(k))?.key)} /><span>{title(k)}</span></button>);
   return (<>
