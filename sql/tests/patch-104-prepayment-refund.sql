@@ -6,8 +6,10 @@ declare
   tid uuid:=gen_random_uuid(); bid uuid; cust uuid; order_sale uuid; order_refund uuid;
   invoice_id uuid:=gen_random_uuid(); refund_id uuid:=gen_random_uuid();
   pre_journal uuid; invoice_journal uuid; refund_journal uuid; result jsonb;
-  bank_id uuid; advance_id uuid; d bigint; c bigint;
+  bank_id uuid; advance_id uuid; d bigint; c bigint; test_user uuid;
 begin
+  select id into test_user from auth.users order by created_at limit 1;
+  if test_user is null then raise exception 'TEST FAILED: requires one existing auth user for created_by foreign key'; end if;
   insert into public.tenants(id,name,business_type) values(tid,'TEST ONLY - prepayment','retail');
   insert into public.branches(tenant_id,name) values(tid,'TEST ONLY') returning id into bid;
   insert into public.store_customers(tenant_id,phone,name,pin_hash)
@@ -44,7 +46,7 @@ begin
     returning id into order_refund;
   update public.store_orders set payment_status='paid' where id=order_refund;
   insert into public.store_pre_delivery_refunds(tenant_id,order_id,payment_method,payment_reference,refund_reference,refund_amount,created_by)
-    values(tid,order_refund,'manual_transfer','TEST-TRANSFER-REF','TEST-REFUND-REF',750,gen_random_uuid())
+    values(tid,order_refund,'manual_transfer','TEST-TRANSFER-REF','TEST-REFUND-REF',750,test_user)
     returning id into refund_id;
   update public.store_orders set status='cancelled',payment_status='refunded',refunded_amount=750 where id=order_refund;
   result:=public.finance_post_store_prepayment_refund_internal(order_refund,refund_id);
