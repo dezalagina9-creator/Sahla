@@ -44,7 +44,7 @@ export default function AppShell({ name, sub, tabs, tab, setTab, extra }: Props)
   return (<>
     <nav className="bnav" aria-label={t('التنقل')}>
       {bar.map(item)}
-      <button type="button" className={'nav-c' + (tab === 'account' ? ' on' : '')} onClick={() => setTab('account')} aria-label={t('حسابي')}><span className="av">{(name || '؟').trim().slice(0, 1).toUpperCase()}</span><span>{t('أنا')}</span></button>
+      {keys.includes('account') && <button type="button" className={'nav-c' + (tab === 'account' ? ' on' : '')} onClick={() => setTab('account')} aria-label={t('حسابي')}><span className="av">{(name || '؟').trim().slice(0, 1).toUpperCase()}</span><span>{t('أنا')}</span></button>}
       {barL.map(item)}
       <button type="button" className={'nav-i' + (open ? ' on' : '')} onClick={() => setOpen(true)} aria-label={t('القائمة')}><Ico k="menu" /><span>{t('القائمة')}</span></button>
     </nav>
