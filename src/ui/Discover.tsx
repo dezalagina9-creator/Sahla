@@ -95,9 +95,42 @@ function List({ cat, acts, q0, title, tone, pos, locMsg, locate, radius, setRadi
   </Shell>);
 }
 function Detail({ id, onBack, onOrder, pos, initialBranchId }: { id: string; onBack: () => void; onOrder: (code: string) => void; pos: { lat: number; lng: number } | null; initialBranchId?: string }) {
-  const [p, setP] = useState<Prof | null | undefined>(undefined); const [prods, setProds] = useState<SProd[]>([]); const [svcs, setSvcs] = useState<SSvc[]>([]); const [more, setMore] = useState(false); const [busy, setBusy] = useState(false);
-  const loadP = async (off: number) => { setBusy(true); const { data } = await db().rpc('pub_catalog', { p_id: id, p_limit: 30, p_offset: off }); setBusy(false); const d = (data as SProd[]) || []; setProds((x) => (off ? [...x, ...d] : d)); setMore(d.length === 30); };
-  useEffect(() => { db().rpc('pub_profile', { p_id: id }).then(({ data }) => { setP((data as Prof) || null); if ((data as Prof)?.show_catalog) loadP(0); }); db().rpc('pub_services', { p_id: id }).then(({ data }) => setSvcs((data as SSvc[]) || [])); }, [id]);
+  const [p, setP] = useState<Prof | null | undefined>(undefined); const [prods, setProds] = useState<SProd[]>([]); const [svcs, setSvcs] = useState<SSvc[]>([]); const [more, setMore] = useState(false); const [busy, setBusy] = useState(false); const [detailError, setDetailError] = useState('');
+  const loadP = async (off: number) => {
+    setBusy(true);
+    const { data, error } = await db().rpc('pub_catalog', { p_id: id, p_limit: 30, p_offset: off });
+    setBusy(false);
+    if (error) { setDetailError('تعذر تحميل منتجات النشاط. حاول تحديث الصفحة.'); return; }
+    const d = (data as SProd[]) || [];
+    setProds((x) => (off ? [...x, ...d] : d)); setMore(d.length === 30);
+  };
+  useEffect(() => {
+    let active = true;
+    setP(undefined); setProds([]); setSvcs([]); setDetailError(''); setBusy(true);
+    // These public RPCs are independent. Fetch profile, products and services together
+    // so the storefront does not wait for the profile round-trip before requesting its catalog.
+    Promise.all([
+      db().rpc('pub_profile', { p_id: id }),
+      db().rpc('pub_catalog', { p_id: id, p_limit: 30, p_offset: 0 }),
+      db().rpc('pub_services', { p_id: id }),
+    ]).then(([profileResult, catalogResult, servicesResult]) => {
+      if (!active) return;
+      if (profileResult.error || !profileResult.data) {
+        setP(null);
+        setDetailError('النشاط غير متاح حالياً أو تعذر تحميل بياناته.');
+        return;
+      }
+      const profile = profileResult.data as Prof;
+      setP(profile);
+      setSvcs((servicesResult.data as SSvc[]) || []);
+      const catalog = profile.show_catalog && !catalogResult.error ? (catalogResult.data as SProd[]) || [] : [];
+      setProds(catalog); setMore(catalog.length === 30);
+      if (profile.show_catalog && catalogResult.error) setDetailError('تعذر تحميل منتجات النشاط. حاول تحديث الصفحة.');
+    }).catch(() => {
+      if (active) { setP(null); setDetailError('تعذر الاتصال ببيانات النشاط. تحقق من الإنترنت وحاول مرة أخرى.'); }
+    }).finally(() => { if (active) setBusy(false); });
+    return () => { active = false; };
+  }, [id]);
   if (p === undefined) {
     const card = PUB_CARD_CACHE.get(id);
     return <Shell title={card?.name || 'جاري فتح المتجر…'} onBack={onBack}>
@@ -111,5 +144,5 @@ function Detail({ id, onBack, onOrder, pos, initialBranchId }: { id: string; onB
   }
   if (!p) return <Shell title="مش متاح" onBack={onBack}><div className="msg">النشاط ده مش متاح دلوقتي.</div></Shell>;
   const cfg = normalizeStore(p.store, p.activities || []);
-  return (<Shell title={p.name} onBack={onBack}><StoreFront d={{ ...p, id: p.id, description: p.description, show_catalog: p.show_catalog, activities: p.activities || [] }} cfg={cfg} prods={prods} svcs={svcs} more={more} busy={busy} onMore={() => loadP(prods.length)} onOrder={onOrder} pos={pos} initialBranchId={initialBranchId} /></Shell>);
+  return (<Shell title={p.name} onBack={onBack}>{detailError && <div className="msg">{detailError}</div>}<StoreFront d={{ ...p, id: p.id, description: p.description, show_catalog: p.show_catalog, activities: p.activities || [] }} cfg={cfg} prods={prods} svcs={svcs} more={more} busy={busy} onMore={() => loadP(prods.length)} onOrder={onOrder} pos={pos} initialBranchId={initialBranchId} /></Shell>);
 }
