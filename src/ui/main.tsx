@@ -44,12 +44,12 @@ const PublicProfile = lazy(() => import('./PublicProfile'));
 const Services = lazy(() => import('./Services'));
 const StoreOrders = lazy(() => import('./StoreOrders'));
 const CustomerApp = lazy(() => import('../order/main').then((m) => ({ default: m.CustomerApp })));
-import CameraScanner from './CameraScanner';
+const CameraScanner = lazy(() => import('./CameraScanner'));
 interface Guest { code: string; table: string; at: number }
 function GuestEntry({ onGuest, onBack }: { onGuest: (g: Guest) => void; onBack: () => void }) {
   const [txt, setTxt] = useState(''); const [msg, setMsg] = useState(''); const [cam, setCam] = useState(true);
   const go = (c: string) => { const g = parseGuestCode(c); if (!g) return setMsg('ده مش كود طاولة صالح. امسح الـ QR المطبوع على طاولتك.'); onGuest({ ...g, at: Date.now() }); };
-  return (<div className="login"><div className="box"><h3>دخول كزائر</h3><p>امسح QR الموجود على طاولتك. الجلسة بتنتهي بعد 30 دقيقة.</p>{cam ? <CameraScanner onCode={go} onClose={() => setCam(false)} /> : <button onClick={() => setCam(true)}>افتح الكاميرا</button>}<input dir="ltr" placeholder="أو اكتب كود الطاولة" value={txt} onChange={(e) => setTxt(e.target.value)} /><button className="pay" disabled={!txt} onClick={() => go(txt)}>دخول</button>{msg && <div className="msg">{msg}</div>}<button onClick={onBack}>رجوع</button></div></div>);
+  return (<div className="login"><div className="box"><h3>دخول كزائر</h3><p>امسح QR الموجود على طاولتك. الجلسة بتنتهي بعد 30 دقيقة.</p>{cam ? <Suspense fallback={<div className="msg">جاري فتح الكاميرا…</div>}><CameraScanner onCode={go} onClose={() => setCam(false)} /></Suspense> : <button onClick={() => setCam(true)}>افتح الكاميرا</button>}<input dir="ltr" placeholder="أو اكتب كود الطاولة" value={txt} onChange={(e) => setTxt(e.target.value)} /><button className="pay" disabled={!txt} onClick={() => go(txt)}>دخول</button>{msg && <div className="msg">{msg}</div>}<button onClick={onBack}>رجوع</button></div></div>);
 }
 
 const LangBtn = ({ cls = 'lang' }: { cls?: string }) => { const l = useLang(); return <button className={cls} onClick={() => setLang(l === 'ar' ? 'en' : 'ar')}>{l === 'ar' ? 'English' : 'عربي'}</button>; };
