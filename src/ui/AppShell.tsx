@@ -38,8 +38,8 @@ export default function AppShell({ name, sub, tabs, tab, setTab, extra }: Props)
   const r1 = slot(SLOTS.right[0]), r2 = slot(SLOTS.right[1]), l1 = slot(SLOTS.left[0]);
   const bar = [r1, r2].filter(Boolean) as string[]; const barL = [l1].filter(Boolean) as string[];
   const platformItems = keys.filter((k) => k.startsWith('admin_'));
-  const groups = [...MODULES.map((m) => ({ key: m.key, name: m.name, items: m.screens.filter((s) => s.key !== 'products' && keys.includes(s.key)).map((s) => s.key) })).filter((g) => g.items.length), ...(platformItems.length ? [{ key: 'platform', name: 'إدارة المنصة', items: platformItems }] : []), ...(keys.includes('account') ? [{ key: 'me', name: 'حسابي', items: ['account'] }] : [])];
-  const known = new Set([...groups.flatMap((g) => g.items), ...(keys.includes('products') ? ['products'] : [])]); const rest = keys.filter((k) => !known.has(k)); if (rest.length) groups.push({ key: 'settings', name: 'أخرى', items: rest });
+  const groups = [...MODULES.map((m) => ({ key: m.key, name: m.name, items: m.screens.filter((s) => (s.key !== 'products' || !keys.includes('warehouses')) && keys.includes(s.key)).map((s) => s.key) })).filter((g) => g.items.length), ...(platformItems.length ? [{ key: 'platform', name: 'إدارة المنصة', items: platformItems }] : []), ...(keys.includes('account') ? [{ key: 'me', name: 'حسابي', items: ['account'] }] : [])];
+  const known = new Set([...groups.flatMap((g) => g.items), ...(keys.includes('products') && keys.includes('warehouses') ? ['products'] : [])]); const rest = keys.filter((k) => !known.has(k)); if (rest.length) groups.push({ key: 'settings', name: 'أخرى', items: rest });
   const item = (k: string) => (<button key={k} type="button" className={'nav-i' + (tab === k ? ' on' : '')} onClick={() => setTab(k)} aria-label={title(k)}><Ico k={icoFor(k, groups.find((g) => g.items.includes(k))?.key)} /><span>{title(k)}</span></button>);
   return (<>
     <nav className="bnav" aria-label={t('التنقل')}>
