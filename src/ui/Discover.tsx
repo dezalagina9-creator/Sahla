@@ -19,8 +19,8 @@ const NAV: { cat: string | null; sel: Sel | null; pick: string | null } = { cat:
 const secOfAct = (k: string): DirSection | undefined => DIR_SECTIONS.find((s) => s.subs.some((b) => b.acts.includes(k)));
 let navDir: 'fwd' | 'back' = 'fwd';
 /** دليل الزوّار: بيشتغل من غير حساب. بطاقات الأقسام ← بطاقات أنواع المحلات ← بطاقات الأنشطة بالأقرب ← صفحة المتجر. */
-export default function Discover({ onBack, onOrder, top, notice }: { onBack?: () => void; onOrder: (code: string) => void; top?: ReactNode; notice?: ReactNode }) {
-  const l = useLang(); const [cat, setCatS] = useState<string | null>(NAV.cat); const [sel, setSelS] = useState<Sel | null>(NAV.sel); const [pick, setPickS] = useState<string | null>(NAV.pick);
+export default function Discover({ onBack, onOrder, top, notice, initialStoreId }: { onBack?: () => void; onOrder: (code: string) => void; top?: ReactNode; notice?: ReactNode; initialStoreId?: string }) {
+  const l = useLang(); const [cat, setCatS] = useState<string | null>(NAV.cat); const [sel, setSelS] = useState<Sel | null>(NAV.sel); const [pick, setPickS] = useState<string | null>(initialStoreId || NAV.pick);
   const setCat = (v: string | null) => { NAV.cat = v; setCatS(v); }; const setSel = (v: Sel | null) => { NAV.sel = v; setSelS(v); }; const setPick = (v: string | null) => { NAV.pick = v; setPickS(v); };
   const [pos, setPos] = useState<{ lat: number; lng: number } | null>(null); const [locMsg, setLocMsg] = useState(''); const [radius, setRadiusS] = useState<number | null>(getRadius()); const [q, setQ] = useState('');
   const setRadius = (r: number | null) => { setRadiusS(r); saveRadius(r); };
