@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { db } from './cloud'; import Team from './Team';
 import MapView from './MapView'; import { ORDER_URL } from './urls';
 import { fmt, CODE_RE, WEEKDAYS, ACTIVITY_GROUPS, ACTIVITIES } from '../core';
-type T = { sub_status?: string; trial_ends_at?: string | null; subscription_until?: string | null; activities?: string[]; planned_branches?: number; owner_email?: string | null; id: string; name: string; code: string | null; business_type: string; has_branches: boolean; is_active: boolean; settings: any; engines?: string[]; modules?: string[] | null; created_at?: string };
+type T = { sub_status?: string; trial_ends_at?: string | null; subscription_until?: string | null; activities?: string[]; planned_branches?: number; monthly_fee_override?: number | null; owner_email?: string | null; id: string; name: string; code: string | null; business_type: string; has_branches: boolean; is_active: boolean; settings: any; engines?: string[]; modules?: string[] | null; created_at?: string };
 type P = { user_id: string; tenant_id: string | null; full_name: string | null; role: string; is_active: boolean; email?: string | null; created_at?: string };
 type Visitor = { id: string; kind: 'store' | 'restaurant' | 'service'; name: string; email: string | null; phone: string; provider?: string | null; avatar_url?: string | null; tenant_id: string; tenant_name: string; business_type: string; created_at: string; order_count: number; total_spent: number; last_order_at: string | null };
 const TYPES: [string, string][] = [['contracting', 'مقاولات / معمار'], ['retail', 'محلات / تجزئة'], ['supermarket', 'سوبر ماركت'], ['pharmacy', 'صيدلية'], ['mall', 'مول'], ['manufacturing', 'مصنع صغير'], ['restaurant', 'مطعم / كافيه'], ['other', 'أخرى']];
@@ -15,19 +15,47 @@ const belongsToActivityGroup = (tenant: T, groupKey: string): boolean => {
   return OWNER_GROUP_FALLBACK[tenant.business_type] === groupKey;
 };
 function Billing() {
-  const [bank, setBank] = useState(''); const [wa, setWa] = useState(''); const [price, setPrice] = useState('0'); const [reqs, setReqs] = useState<any[]>([]); const [names, setNames] = useState<Record<string, string>>({}); const [msg, setMsg] = useState('');
+  type Tier = { min_branches: string; discount_percent: string; valid_from: string; valid_until: string };
+  const [bank, setBank] = useState(''); const [wa, setWa] = useState(''); const [price, setPrice] = useState('0');
+  const [tiers,setTiers]=useState<Tier[]>([]);
+  const [reqs, setReqs] = useState<any[]>([]); const [names, setNames] = useState<Record<string, string>>({}); const [msg, setMsg] = useState('');
   const load = async () => {
-    const { data: ps } = await db().from('platform_settings').select('*'); setBank(ps?.find((x: any) => x.key === 'bank_info')?.value || ''); setWa(ps?.find((x: any) => x.key === 'whatsapp')?.value || ''); setPrice(String(Number(ps?.find((x: any) => x.key === 'price_per_branch')?.value || 0) / 100));
+    const { data: ps } = await db().from('platform_settings').select('*');
+    setBank(ps?.find((x: any) => x.key === 'bank_info')?.value || '');
+    setWa(ps?.find((x: any) => x.key === 'whatsapp')?.value || '');
+    setPrice(String(Number(ps?.find((x: any) => x.key === 'price_per_branch')?.value || 0) / 100));
+    try { const raw=ps?.find((x:any)=>x.key==='branch_discount_tiers')?.value||'[]'; const parsed=JSON.parse(raw); setTiers(Array.isArray(parsed)?parsed.map((x:any)=>({min_branches:String(x.min_branches??''),discount_percent:String(x.discount_percent??''),valid_from:x.valid_from||'',valid_until:x.valid_until||''})):[]); } catch { setTiers([]); setMsg('إعداد خصومات الفروع غير صالح؛ راجعه قبل الحفظ.'); }
     const { data: r } = await db().from('payment_requests').select('*').order('created_at', { ascending: false }).limit(50); setReqs(r || []);
     const { data: t } = await db().from('tenants').select('id,name'); setNames(Object.fromEntries((t || []).map((x: any) => [x.id, x.name])));
   };
   useEffect(() => { load(); }, []);
-  const save = async () => { await db().from('platform_settings').upsert({ key: 'whatsapp', value: wa.replace(/\D/g, '') }); const a = await db().from('platform_settings').upsert({ key: 'bank_info', value: bank }); const b = await db().from('platform_settings').upsert({ key: 'price_per_branch', value: String(Math.round(Number(price || 0) * 100)) }); setMsg(a.error?.message || b.error?.message || 'اتحفظ'); };
+  const save = async () => {
+    const normalized=tiers.map(x=>({min_branches:Number(x.min_branches),discount_percent:Number(x.discount_percent),valid_from:x.valid_from||null,valid_until:x.valid_until||null}));
+    if(normalized.some(x=>!Number.isInteger(x.min_branches)||x.min_branches<1||x.min_branches>100||!Number.isFinite(x.discount_percent)||x.discount_percent<0||x.discount_percent>90||(x.valid_from&&x.valid_until&&x.valid_from>x.valid_until))||new Set(normalized.map(x=>x.min_branches)).size!==normalized.length) return setMsg('راجع شرائح الخصم: عدد الفروع من 1 إلى 100، والخصم من 0 إلى 90%، والحد الأدنى لكل شريحة يكون فريداً.');
+    const results=await Promise.all([
+      db().from('platform_settings').upsert({key:'whatsapp',value:wa.replace(/\D/g,'')}),
+      db().from('platform_settings').upsert({key:'bank_info',value:bank}),
+      db().from('platform_settings').upsert({key:'price_per_branch',value:String(Math.round(Number(price||0)*100))}),
+      db().from('platform_settings').upsert({key:'branch_discount_tiers',value:JSON.stringify(normalized)})
+    ]);
+    const error=results.find(x=>x.error)?.error; setMsg(error?.message||'تم حفظ السعر العام وشرائح الخصم.');
+  };
+  const addTier=()=>setTiers(v=>[...v,{min_branches:'5',discount_percent:'5',valid_from:'',valid_until:''}]);
+  const editTier=(i:number,patch:Partial<Tier>)=>setTiers(v=>v.map((x,n)=>n===i?{...x,...patch}:x));
   const decide = async (id: string, ok: boolean) => { const { error } = await db().rpc('nv_decide_payment', { p_req: id, p_ok: ok }); setMsg(error ? error.message : ok ? 'اتفعّل الاشتراك' : 'اترفض'); load(); };
   return (<div className="card"><h4>الاشتراكات والدفع</h4>{msg && <div className="msg" onClick={() => setMsg('')}>{msg}</div>}
     <textarea rows={3} placeholder="بيانات الحساب البنكي اللي بتظهر للعملاء (اسم البنك، رقم الحساب/الآيبان، اسم المستفيد)" value={bank} onChange={(e) => setBank(e.target.value)} style={{ padding: 10, borderRadius: 8, border: '1px solid var(--line)', font: 'inherit' }} />
     <input dir="ltr" placeholder="رقم واتساب الدعم بالصيغة الدولية (مثال: 201012345678)" value={wa} onChange={(e) => setWa(e.target.value)} />
-    <div className="row"><label>سعر الفرع في الشهر (بالجنيه) <input type="number" min="0" style={{ width: 110 }} value={price} onChange={(e) => setPrice(e.target.value)} /></label><button className="pay" onClick={save}>حفظ</button></div>
+    <div className="row"><label>سعر الفرع الأساسي في الشهر (بالجنيه) <input type="number" min="0" step="0.01" style={{ width: 120 }} value={price} onChange={(e) => setPrice(e.target.value)} /></label><button className="pay" onClick={save}>حفظ</button></div>
+    <h4>خصومات عدد الفروع</h4><small>تُطبّق أعلى شريحة مستوفاة على الفروع التي تستخدم السعر الأساسي فقط. السعر المخصص للشركة أو للفرع يتغلب على السعر العام، وأسعار الفروع المخصصة لا تدخل في الخصم.</small>
+    {tiers.map((x,i)=><div className="row" key={i} style={{flexWrap:'wrap',margin:'8px 0'}}>
+      <label>من عدد فروع <input type="number" min="1" max="100" value={x.min_branches} onChange={e=>editTier(i,{min_branches:e.target.value})} style={{width:90}} /></label>
+      <label>الخصم % <input type="number" min="0" max="90" step="0.1" value={x.discount_percent} onChange={e=>editTier(i,{discount_percent:e.target.value})} style={{width:90}} /></label>
+      <label>يبدأ <input type="date" value={x.valid_from} onChange={e=>editTier(i,{valid_from:e.target.value})} /></label>
+      <label>ينتهي <input type="date" value={x.valid_until} onChange={e=>editTier(i,{valid_until:e.target.value})} /></label>
+      <button type="button" className="danger" onClick={()=>setTiers(v=>v.filter((_,n)=>n!==i))}>حذف الشريحة</button>
+    </div>)}
+    <button type="button" onClick={addTier}>إضافة شريحة خصم</button>
     <h4>طلبات التحويل</h4>{reqs.map((r) => <div key={r.id} className="row"><b>{names[r.tenant_id] || '—'}</b><span>{r.months} شهر</span><span>{fmt(r.amount)}</span><span dir="ltr">{r.reference}</span><span className={'chip ' + (r.status === 'pending' ? 'new' : r.status === 'approved' ? 'ready' : 'cancelled')}>{r.status === 'pending' ? 'ينتظر' : r.status === 'approved' ? 'اتفعّل' : 'مرفوض'}</span>{r.status === 'pending' && <><button className="pay" onClick={() => decide(r.id, true)}>تفعيل</button><button className="danger" onClick={() => decide(r.id, false)}>رفض</button></>}</div>)}{!reqs.length && <small>مفيش طلبات.</small>}</div>);
 }
 export default function Admin({ initialSection = 'owners' }: { initialSection?: 'owners' | 'visitors' }) {
@@ -78,7 +106,7 @@ export default function Admin({ initialSection = 'owners' }: { initialSection?: 
     const { data, error } = await db().rpc('nv_admin_add_owner', { p_email: oe.trim(), p_name: n.trim(), p_code: c, p_branches: Number(ob) || 1, p_status: os, p_engines: [] }); if (error) return err(error.message.includes('code_taken') ? new Error('الكود مستخدم لشركة تانية') : error);
     setN(''); setCode(''); setOe(''); setMsg('اتضاف الحساب الرئيسي. أول ما صاحبه يدخل بجوجل بالإيميل ده هيختار نوع النشاط.'); await loadT(); const { data: t } = await db().from('tenants').select('*').eq('id', data).single(); if (t) loadSel(t);
   };
-  const upd = async (patch: Partial<T>) => { if (!sel) return; if (patch.planned_branches != null && (!Number.isInteger(patch.planned_branches) || patch.planned_branches < 1 || patch.planned_branches > 100)) return setMsg('عدد الفروع لازم يكون من 1 إلى 100.'); const { error } = await db().from('tenants').update(patch).eq('id', sel.id); if (error) return err(error); const t = { ...sel, ...patch } as T; await loadT(); loadSel(t); };
+  const upd = async (patch: Partial<T>) => { if (!sel) return; if (patch.planned_branches != null && (!Number.isInteger(patch.planned_branches) || patch.planned_branches < 1 || patch.planned_branches > 100)) return setMsg('عدد الفروع لازم يكون من 1 إلى 100.'); if (patch.monthly_fee_override != null && (!Number.isInteger(patch.monthly_fee_override) || patch.monthly_fee_override < 0)) return setMsg('سعر الشركة لازم يكون قيمة صحيحة غير سالبة.'); const { error } = await db().from('tenants').update(patch).eq('id', sel.id); if (error) return err(error); const t = { ...sel, ...patch } as T; await loadT(); loadSel(t); };
   const addBranch = async () => { if (!sel || !bn.trim()) return; if (branches.filter(b => b.is_active).length >= Math.max(1, sel.planned_branches || 1)) return setMsg('وصلت الشركة للحد الأقصى لعدد الفروع في الاشتراك.'); const added = await addBranchTo(sel.id, bn.trim()); if (!added) return; setBn(''); await loadT(); const { data: t } = await db().from('tenants').select('*').eq('id', sel.id).single(); if (t) loadSel(t); };
   const saveBranchFee = async (branch: any, value: string) => { if (!sel) return; const raw = value.trim(); const monthly_fee = raw === '' ? null : Math.round(Number(raw) * 100); if (monthly_fee !== null && (!Number.isFinite(monthly_fee) || monthly_fee < 0)) return setMsg('اكتب قيمة اشتراك صحيحة أو اتركها فارغة للسعر العام.'); const { error } = await db().from('branches').update({ monthly_fee }).eq('tenant_id', sel.id).eq('id', branch.id); if (error) return err(error); setBranches(current => current.map(b => b.id === branch.id ? { ...b, monthly_fee } : b)); setMsg('اتحفظ سعر الفرع. القيمة الفارغة تستخدم السعر العام.'); };
   const setEngines = async (list: string[]) => { if (!sel) return; const { error } = await db().rpc('nv_set_engines', { p_tenant: sel.id, p_engines: list }); if (error) return err(error); const t = { ...sel, engines: list } as T; await loadT(); loadSel(t); };
@@ -144,11 +172,12 @@ export default function Admin({ initialSection = 'owners' }: { initialSection?: 
           <label>البريد الإلكتروني للحساب الرئيسي<input dir="ltr" value={ownerEmail(sel) || '—'} readOnly /></label>
           <label>كود النشاط<input dir="ltr" value={sel.code || ''} onChange={e => setSel({ ...sel, code: e.target.value })} /></label>
           <label>عدد الفروع في الاشتراك<input type="number" min="1" max="100" value={sel.planned_branches || 1} onChange={e => setSel({ ...sel, planned_branches: Number(e.target.value) })} /></label>
+          <label>السعر الشهري المخصص للشركة لكل فرع (بالجنيه)<input type="number" min="0" step="0.01" value={sel.monthly_fee_override==null?'':String(sel.monthly_fee_override/100)} placeholder="استخدم السعر العام" onChange={e=>setSel({...sel,monthly_fee_override:e.target.value===''?null:Math.round(Number(e.target.value)*100)})}/><small>اتركه فارغًا ليتبع السعر العام وخصومات عدد الفروع.</small></label>
           <label>حالة الاشتراك<select value={sel.sub_status || 'active'} onChange={e => upd({ sub_status: e.target.value })}><option value="trial">تجربة</option><option value="active">نشط / مدفوع</option><option value="expired">منتهي</option></select></label>
           <label>نهاية التجربة<input type="date" value={(sel.trial_ends_at || '').slice(0, 10)} onChange={e => upd({ trial_ends_at: e.target.value || null })} /></label>
           <label>نهاية الاشتراك<input type="date" value={(sel.subscription_until || '').slice(0, 10)} onChange={e => upd({ subscription_until: e.target.value || null })} /></label>
         </div>
-        <div className="row"><button className="pay" onClick={() => upd({ name: sel.name.trim(), code: sel.code?.trim().toLowerCase() || null, planned_branches: Math.max(1, Number(sel.planned_branches) || 1) })}>حفظ بيانات النشاط</button><button onClick={() => upd({ has_branches: !sel.has_branches })}>{sel.has_branches ? 'تحويل لفرع واحد' : 'تفعيل الفروع المتعددة'}</button><button className={sel.is_active ? 'danger' : 'pay'} onClick={() => upd({ is_active: !sel.is_active })}>{sel.is_active ? 'إيقاف النشاط' : 'إعادة تفعيل النشاط'}</button></div>
+        <div className="row"><button className="pay" onClick={() => upd({ name: sel.name.trim(), code: sel.code?.trim().toLowerCase() || null, planned_branches: Math.max(1, Number(sel.planned_branches) || 1), monthly_fee_override: sel.monthly_fee_override ?? null })}>حفظ بيانات النشاط</button><button onClick={() => upd({ has_branches: !sel.has_branches })}>{sel.has_branches ? 'تحويل لفرع واحد' : 'تفعيل الفروع المتعددة'}</button><button className={sel.is_active ? 'danger' : 'pay'} onClick={() => upd({ is_active: !sel.is_active })}>{sel.is_active ? 'إيقاف النشاط' : 'إعادة تفعيل النشاط'}</button></div>
         <div className="row">نوع النشاط: <b>{TYPES.find(x => x[0] === sel.business_type)?.[1] || sel.business_type}</b>{brandProfiles[sel.id]?.listed && <span className="chip ready">ظاهر في دليل الأنشطة</span>}{!(sel.activities || []).length && <span className="chip new">لم يحدد نشاطه بعد</span>}</div>
         <div className="admin-activity-tags"><b>الأنشطة المحددة:</b>{(sel.activities || []).length ? sel.activities!.map(a => <span className="chip" key={a}>{a}</span>) : <span>لا توجد أنشطة محددة</span>}</div>
         <div className="admin-activity-tags"><b>الوحدات المفعلة:</b>{(sel.modules || sel.engines || []).length ? (sel.modules || sel.engines || []).map(a => <span className="chip" key={a}>{a}</span>) : <span>لم يتم تفعيل وحدات بعد</span>}</div>
