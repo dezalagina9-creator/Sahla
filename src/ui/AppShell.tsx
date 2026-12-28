@@ -23,7 +23,7 @@ export const Ico = ({ k, size = 22 }: { k: string; size?: number }) => (<svg wid
 const MOD_ICON: Record<string, string> = { sales: 'cart', inventory: 'box', purchasing: 'store', reports: 'chart', hr: 'users', restaurant: 'fork', contracting: 'building', finance: 'coin', accounting: 'chart', services: 'calendar', settings: 'gear' };
 const SCREEN_ICON: Record<string, string> = { admin_dashboard: 'dash', admin_owners: 'users', admin_visitors: 'user', pos: 'cart', dashboard: 'dash', rep_sales: 'chart', stock: 'box', account: 'user', public_profile: 'globe', store_designer: 'store', owner_settings: 'gear', debts: 'coin', acc_accounts: 'building', acc_journals: 'coin', acc_expenses: 'wallet', acc_transfers: 'arrow-left-right', acc_trial_balance: 'chart', acc_profit_loss: 'chart', acc_balance_sheet: 'building' };
 const icoFor = (screen: string, mod?: string) => SCREEN_ICON[screen] || MOD_ICON[mod || ''] || 'store';
-const SLOTS: { right: string[][]; left: string[][] } = { right: [['admin_dashboard', 'pos', 'rs_orders', 'svc_bookings', 'ct_projects'], ['admin_owners', 'stock', 'products', 'invoices', 'rs_menu', 'svc_services']], left: [['admin_visitors', 'dashboard', 'rep_sales', 'debts'], []] };
+const SLOTS: { right: string[][]; left: string[][] } = { right: [['admin_dashboard', 'pos', 'rs_orders', 'svc_bookings', 'ct_projects'], ['admin_owners', 'stock', 'invoices', 'rs_menu', 'svc_services']], left: [['admin_visitors', 'dashboard', 'rep_sales', 'debts'], []] };
 
 interface Props { name: string; sub?: string; tabs: [string, string][]; tab: string; setTab: (k: string) => void; extra: ReactNode }
 /** الهيكل الجديد: شريط سفلي (المستخدم في النص زي الآيفون) + قائمة جانبية مرتبة بالمديولات */
