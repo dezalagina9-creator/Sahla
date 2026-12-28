@@ -13,7 +13,7 @@ const json = (body: unknown, status = 200) => new Response(JSON.stringify(body),
 async function readAll(client: any, table: string, columns: string) {
   const rows: any[] = [];
   for (let offset = 0; offset < 50000; offset += 1000) {
-    const { data, error } = await client.from(table).select(columns).range(offset, offset + 999);
+    const { data, error } = await client.from(table).select(columns).order('created_at', { ascending: false }).range(offset, offset + 999);
     if (error) throw error;
     rows.push(...(data || []));
     if (!data || data.length < 1000) break;
