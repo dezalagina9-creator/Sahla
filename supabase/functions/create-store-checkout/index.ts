@@ -35,6 +35,8 @@ Deno.serve(async (req) => {
     if (kind === 'store_order' && (o.payment_status !== 'unpaid' || o.status === 'delivered')) return json({ error: 'order_not_payable' }, 409);
     if (kind === 'store_order' && o.payment_method && o.payment_method !== 'cod') return json({ error: 'checkout_already_started' }, 409);
     const { data: s } = await sb.from('store_payment_settings').select('*').eq('tenant_id', o.tenant_id).maybeSingle();
+    // متجر الزائر لا يقبل دفعاً مباشراً للتاجر؛ يلزم موفر ضمان وتسوية فعلي حتى لا تُحوّل الأموال قبل تأكيد العميل.
+    if (kind === 'store_order') return json({ error: 'escrow_adapter_not_configured' }, 503);
     if (!s || !s.is_prepaid_enabled || !(s.active_gateway === gateway || s.active_gateway === 'both')) return json({ error: 'gateway_not_enabled' }, 400);
     // الدفع المباشر لحساب التاجر مدعوم؛ وضع الضمان لا يُفعّل قبل اعتماد موفر تسوية حقيقي.
     if (s.escrow_enabled) return json({ error: 'escrow_adapter_not_configured' }, 503);
