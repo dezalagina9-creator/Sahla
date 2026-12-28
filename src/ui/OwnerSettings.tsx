@@ -6,17 +6,25 @@ import Team from './Team';
 import ModulePicker from './ModulePicker';
 import { OPTIONAL_MODULES } from '../core';
 import { useT } from './i18n';
-type Sec = 'prices' | 'salaries' | 'discounts' | 'team' | 'branches' | 'modules';
+type Sec = 'prices' | 'salaries' | 'discounts' | 'team' | 'branches' | 'branch_split' | 'modules';
 const num = (v: string) => { const n = Number(String(v).replace(/[٠-٩]/g, (d) => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d))).replace('٫', '.')); return Number.isFinite(n) ? n : NaN; };
 /** صفحة إعدادات النشاط للحساب الرئيسي: نسب الأسعار والرواتب، تخفيضات المنيو، الموظفين والصلاحيات، توزيع الموظفين على الفروع */
 export default function OwnerSettings({ ctx }: { ctx: Ctx }) {
   const tt = useT();
   const rest = ctx.businessType === 'restaurant'; const multi = ctx.branches.length > 1;
   const [sec, setSec] = useState<Sec>('prices'); const [msg, setMsg] = useState('');
-  const tabs: [Sec, string][] = [['prices', 'الأسعار'], ['salaries', 'الرواتب'], ...(rest ? [['discounts', 'التخفيضات'] as [Sec, string]] : []), ['modules', 'المديولات'], ['team', 'الموظفين والصلاحيات'], ...(multi ? [['branches', 'توزيع الموظفين على الفروع'] as [Sec, string]] : [])];
+  const tabs: [Sec, string][] = [['prices', 'الأسعار'], ['salaries', 'الرواتب'], ...(rest ? [['discounts', 'التخفيضات'] as [Sec, string]] : []), ['modules', 'المديولات'], ['team', 'الموظفين والصلاحيات'], ['branches','الفروع والمخازن'], ...(multi ? [['branch_split', 'توزيع الموظفين على الفروع'] as [Sec, string]] : [])];
   return (<div className="pos"><h3>إعدادات النشاط</h3><div className="row">{tabs.map(([k, n]) => <button key={k} className={sec === k ? 'on' : ''} onClick={() => { setSec(k); setMsg(''); }}>{tt(n)}</button>)}</div>{msg && <div className="msg" onClick={() => setMsg('')}>{msg}</div>}
     {sec === 'modules' && <ModulesCard ctx={ctx} say={setMsg} />}{sec === 'prices' && <Prices ctx={ctx} rest={rest} say={setMsg} />}{sec === 'salaries' && <Salaries ctx={ctx} say={setMsg} />}{sec === 'discounts' && <Discounts ctx={ctx} say={setMsg} />}
-    {sec === 'team' && <Team tenantId={ctx.profile.tenant_id!} biz={ctx.businessType} engines={ctx.engines} hasBranches={multi} branches={ctx.branches} isSuper={false} />}{sec === 'branches' && <BranchSplit ctx={ctx} say={setMsg} />}</div>);
+    {sec === 'team' && <Team tenantId={ctx.profile.tenant_id!} biz={ctx.businessType} engines={ctx.engines} hasBranches={multi} branches={ctx.branches} isSuper={false} />}{sec === 'branches' && <BranchManager ctx={ctx} say={setMsg} />}{sec === 'branch_split' && <BranchSplit ctx={ctx} say={setMsg} />}</div>);
+}
+function BranchManager({ctx,say}:{ctx:Ctx;say:(m:string)=>void}){
+  const [rows,setRows]=useState<any[]>([]);const [warehouses,setWarehouses]=useState<any[]>([]);const [name,setName]=useState('');const [busy,setBusy]=useState(false);
+  const limit=Math.max(1,Number(ctx.sub?.planned_branches||1));
+  const load=async()=>{const [b,w]=await Promise.all([db().from('branches').select('id,name,code,is_active,created_at').eq('tenant_id',ctx.profile.tenant_id).order('name'),db().from('warehouses').select('id,name,branch_id,kind').eq('tenant_id',ctx.profile.tenant_id).eq('kind','branch')]);setRows(b.data||[]);setWarehouses(w.data||[]);};
+  useEffect(()=>{void load();},[ctx.profile.tenant_id]);
+  const add=async()=>{if(name.trim().length<2){say('اكتب اسم الفرع (حرفين على الأقل).');return;}setBusy(true);const {data,error}=await db().rpc('nv_create_branch',{p_name:name.trim()});setBusy(false);if(error){say(error.message.includes('branch_limit_reached')?'عدد الفروع الحالي وصل إلى الحد المسموح في اشتراكك. حدّث عدد الفروع من الاشتراك أولاً.':error.message.includes('branch_name_exists')?'اسم الفرع مستخدم بالفعل.':error.message);return;}say('تم إنشاء الفرع ومخزنه ومتجره المستقل.');setName('');await load();window.location.reload();};
+  return <div className="card"><h4>إدارة الفروع والمخازن والمتاجر</h4><p>كل فرع جديد ينشأ معه مخزن فرعي مستقل ومتجر مستقل تلقائياً. المنتجات الأساسية مشتركة، بينما أرصدة المخزون وأسعار وتوافر الأصناف والطلبات والفواتير مرتبطة بالفرع.</p><div className="row"><b>الفروع النشطة: {rows.filter(x=>x.is_active).length} / {limit} حسب الاشتراك</b></div><div className="row"><input placeholder="اسم الفرع الجديد" value={name} onChange={e=>setName(e.target.value)} /><button type="button" className="pay" disabled={busy||rows.filter(x=>x.is_active).length>=limit} onClick={add}>{busy?'جاري الإنشاء…':'إضافة فرع + مخزن + متجر'}</button></div><table><thead><tr><th>الفرع</th><th>الكود</th><th>مخازن الفرع</th><th>الحالة</th></tr></thead><tbody>{rows.map(b=><tr key={b.id}><td>{b.name}</td><td dir="ltr">{b.code||'—'}</td><td>{warehouses.filter(w=>w.branch_id===b.id).map(w=>w.name).join('، ')||'لا يوجد مخزن'}</td><td>{b.is_active?'نشط':'موقوف'}</td></tr>)}</tbody></table><small>لا يتم حذف الفروع التي لها حركات أو فواتير؛ يمكن إيقاف الفرع مع الاحتفاظ بالسجل التاريخي.</small></div>;
 }
 function Picker<T extends { id: string; name: string }>({ rows, sel, setSel, extra }: { rows: T[]; sel: Set<string>; setSel: (s: Set<string>) => void; extra?: (r: T) => string }) {
   const [q, setQ] = useState(''); const f = useMemo(() => rows.filter((r) => !q || r.name.toLowerCase().includes(q.toLowerCase())).slice(0, 100), [rows, q]);
