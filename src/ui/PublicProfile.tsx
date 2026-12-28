@@ -12,13 +12,14 @@ export default function PublicProfile({ ctx }: { ctx: Ctx }) {
   if (!p) return <div className="card">جاري التحميل…</div>;
   const set = (k: keyof P, v: any) => setP({ ...p, [k]: v });
   const locate = async () => { setMsg('جاري تحديد موقعك…'); try { const x = await getPosition(); setP((q) => (q ? { ...q, lat: x.lat, lng: x.lng, location_confirmed: false } : q)); setMsg(`تم تحديد الموقع (دقة حوالي ${Math.round(x.acc)} متر). راجع الدبوس على الخريطة وأكّده.`); } catch (e) { setMsg(geoError(e)); } };
+  const directUrl = `${location.origin}${location.pathname}?store=${encodeURIComponent(tid)}`;
   const url = (v: string) => !v || /^https:\/\//i.test(v);
   const save = async () => {
     setMsg(''); if (!url(p.logo_url) || !url(p.cover_url)) return setMsg('روابط الصور لازم تبدأ بـ https://');
     if (p.listed && !p.location_confirmed) return setMsg('أكّد موقع النشاط الأول (زرار «تأكيد الموقع») عشان يظهر للزوّار اللي في محيطك.');
     setBusy(true); const { error } = await db().from('public_profiles').upsert({ tenant_id: tid, ...p, subcategory: p.subcategory || null, updated_at: new Date().toISOString() }); setBusy(false); setMsg(error ? error.message : 'اتحفظ');
   };
-  return (<div className="card"><h3>ملف النشاط العام</h3><p>ده اللي الزوّار بيشوفوه في الدليل. مفيش فيه أي حسابات أو بيانات داخلية.</p>
+  return (<div className="card"><h3>ملف النشاط العام</h3><p>ده اللي الزوّار بيشوفوه في الدليل. مفيش فيه أي حسابات أو بيانات داخلية.</p>{p.listed && p.show_catalog && <div className="msg"><b>رابط المتجر المباشر</b><p>الرابط ده يفتح صفحة متجرك مباشرة من غير المرور بواجهة الدليل.</p><a href={directUrl} target="_blank" rel="noreferrer">فتح المتجر مباشرة</a><div className="row"><input readOnly dir="ltr" value={directUrl} /><button type="button" onClick={() => navigator.clipboard?.writeText(directUrl).then(() => setMsg('تم نسخ رابط المتجر.'), () => setMsg('انسخ الرابط يدوياً.'))}>نسخ الرابط</button></div></div>}
     <label><input type="checkbox" checked={p.listed} onChange={(e) => set('listed', e.target.checked)} /> اظهر نشاطي في الدليل العام</label>
     <label>التصنيف<select value={p.category} onChange={(e) => set('category', e.target.value)}>{PUB_CATEGORIES.map((c) => <option key={c.key} value={c.key}>{c.ar}</option>)}</select></label>
     {p.category === 'shop' && <label>نوع المحل<select value={p.subcategory} onChange={(e) => set('subcategory', e.target.value)}><option value="">—</option>{SHOP_SUBS.map((g) => <option key={g.key} value={g.key}>{g.ar}</option>)}</select></label>}
