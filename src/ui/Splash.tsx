@@ -7,7 +7,12 @@ export default function Splash({ onDone, ms = 2200 }: { onDone: () => void; ms?:
     return () => window.clearTimeout(id);
   }, [onDone, ms]);
   return <div className="sp sahla-splash" role="img" aria-label="سهلة Sahla — Cashier & E-Commerce" onClick={onDone}>
-    <img className="sahla-splash-logo" src="./sahla-logo.svg" alt="سهلة sahla — كاشير ومتجر" />
+    <div className="sahla-splash-art" aria-hidden="true">
+      <img className="sahla-splash-logo" src="./sahla-logo.svg" alt="" />
+      <img className="sahla-handoff sahla-handoff-left" src="./sahla-logo.svg" alt="" />
+      <img className="sahla-handoff sahla-handoff-right" src="./sahla-logo.svg" alt="" />
+      <span className="sahla-handshake-pulse" />
+    </div>
     <div className="sp-skip">المس للمتابعة</div>
   </div>;
 }
