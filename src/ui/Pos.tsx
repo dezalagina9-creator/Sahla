@@ -10,7 +10,7 @@ import type { Ctx } from './session';
 
 const METHODS: [Method, string][] = [['cash', 'نقدي'], ['card', 'كارت'], ['wallet', 'محفظة'], ['credit', 'آجل']];
 export default function Pos({ ctx }: { ctx: Ctx }) {
-  const branchId = ctx.profile.branch_ids?.[0] || ctx.branches[0]?.id || '';
+  const [branchId,setBranchId]=useState(ctx.profile.branch_ids?.[0]||ctx.branches[0]?.id||''); const [warehouseId,setWarehouseId]=useState(ctx.warehouseId||'');
   const [products, setProducts] = useState<Product[]>([]); const [cart, setCart] = useState<Cart>({ lines: [] });
   const [code, setCode] = useState(''); const [msg, setMsg] = useState(''); const [pending, setPending] = useState(0);
   const [pays, setPays] = useState<Payment[]>([]); const [method, setMethod] = useState<Method>('cash'); const [amt, setAmt] = useState('');
@@ -27,7 +27,8 @@ export default function Pos({ ctx }: { ctx: Ctx }) {
     const l = [...custs, { id: c.id, name: c.name, phone: c.phone, limit: 0, balance: 0 }]; await saveLocalCustomers(l); setCusts(l); setCustId(c.id); setNewC(null); setCustQ(''); setPending(await pendingCount());
   };
 
-  const reload = async () => { setProducts(await localProducts()); setPending(await pendingCount()); setShiftState(await getShift()); };
+  const reload = async () => { setProducts(await localProducts()); setPending(await pendingCount()); const sh=await getShift();setShiftState(sh);if(sh?.branchId)setBranchId(sh.branchId); };
+  useEffect(()=>{if(!branchId){setWarehouseId('');return;}db().from('warehouses').select('id').eq('tenant_id',ctx.profile.tenant_id).eq('branch_id',branchId).eq('kind','branch').order('name').limit(1).then(({data})=>setWarehouseId(data?.[0]?.id||''));},[branchId,ctx.profile.tenant_id]);
   useEffect(() => { reload(); localCustomers().then(setCusts); if (navigator.onLine) refreshCustomers().then(() => localCustomers().then(setCusts)).catch(() => {}); if (navigator.onLine) refreshProducts().then(reload).catch(() => setMsg('تعذّر تحديث المنتجات، شغّال بآخر نسخة محفوظة')); }, []);
   const byCode = useMemo(() => { const m = new Map<string, Product>(); products.forEach((p) => p.barcodes.forEach((b) => m.set(b, p))); return m; }, [products]);
   const priced = useMemo(() => applyPromos(cart, []), [cart]);
@@ -42,6 +43,7 @@ export default function Pos({ ctx }: { ctx: Ctx }) {
   useWedge(onScan, !!shift && !closing);
   const openShift = async () => {
     if (!branchId) { setMsg('مفيش فرع متربط بحسابك'); return; }
+    if (!warehouseId) { setMsg('الفرع ده مفيهوش مخزن فرعي نشط. أنشئ المخزن قبل فتح الوردية.'); return; }
     const id = crypto.randomUUID(); const seq = (await all<any>('kv')).filter((x) => String(x.k).startsWith('seq:')).length + 1;
     const o = toMinor(opening || 0); await setShift({ id, seq, opening: o, branchId });
     await addOutbox({ id: 'so-' + id, table: 'shift_open', op: 'upsert', createdAt: Date.now(), payload: { id, tenant_id: ctx.profile.tenant_id, branch_id: branchId, cashier_id: ctx.profile.user_id, device_id: await deviceId(), opening_cash: o } });
@@ -50,11 +52,11 @@ export default function Pos({ ctx }: { ctx: Ctx }) {
   const addPay = () => { const a = toMinor(amt || 0); if (a <= 0) return; if (method === 'credit' && !cust) { setMsg('اختار العميل الأول للبيع الآجل'); return; } setPays([...pays, method === 'credit' ? { method, amount: a, ref: custId } : { method, amount: a }]); setAmt(''); };
   const complete = async () => {
     try {
-      if (!ctx.warehouseId) throw new Error('مفيش مخزن متربط بالفرع');
+      if (!warehouseId || !branchId || shift?.branchId!==branchId) throw new Error('الوردية أو المخزن لا يطابق الفرع المختار. اقفل الوردية وافتح واحدة للفرع الصحيح.');
       const all2 = withCustomer([...pays, ...pend()], custId);
       const cc = checkCredit(all2, cust ? { id: cust.id, balance: cust.balance, limit: cust.limit } : null, { isReturn, canOverride }); if (!cc.ok) throw new Error(cc.error);
       const id = crypto.randomUUID(); const seq = await nextSeq(shift!.id);
-      const sale = buildSale(priced, all2, { id, branchId, warehouseId: ctx.warehouseId, shiftId: shift!.id, device: await deviceId(), shiftSeq: shift!.seq, seq, uuid: () => crypto.randomUUID(), costs: Object.fromEntries(products.filter((p) => p.cost != null).map((p) => [p.id, p.cost!])) }, 0, { isReturn });
+      const sale = buildSale(priced, all2, { id, branchId, warehouseId, shiftId: shift!.id, device: await deviceId(), shiftSeq: shift!.seq, seq, uuid: () => crypto.randomUUID(), costs: Object.fromEntries(products.filter((p) => p.cost != null).map((p) => [p.id, p.cost!])) }, 0, { isReturn });
       await addOutbox({ id: 'sale-' + id, table: 'sale', op: 'insert', createdAt: Date.now(), payload: sale });
       await put('kv', { k: 'inv:' + id, v: { total: sale.total, payments: all2, change: sale.change_given, isReturn, shift: shift!.id } });
       const hw = loadHw(); const rc: ReceiptData = { store: hw.storeName, branch: ctx.branches.find((b) => b.id === branchId)?.name || '', invoiceNo: sale.invoice_no, at: new Date().toLocaleString('ar-EG'), cashier: ctx.profile.full_name || '', lines: priced.lines, totals: t, payments: all2, change: sale.change_given, isReturn, footer: hw.footer, currency: ctx.currency };
@@ -73,9 +75,9 @@ export default function Pos({ ctx }: { ctx: Ctx }) {
     await setShift(null); setClosing(false); setCounted(''); setMsg(`اتقفلت الوردية. المبيعات ${fmt(rep.sales)} — المتوقع ${fmt(rep.expectedCash)} — الفرق ${fmt(rep.variance || 0)} (${rep.status === 'balanced' ? 'مظبوط' : rep.status === 'short' ? 'عجز' : 'زيادة'})`); await reload(); if (navigator.onLine) doSync();
   };
 
-  if (!shift) return (<div className="card"><h3>فتح وردية</h3><p>العهدة الافتتاحية في الدرج:</p><input inputMode="decimal" value={opening} onChange={(e) => setOpening(e.target.value)} placeholder="0" /><button className="pay" onClick={openShift}>فتح الوردية</button>{msg && <div className="msg">{msg}</div>}</div>);
+  if (!shift) return (<div className="card"><h3>فتح وردية</h3>{ctx.branches.length>1?<label>فرع نقطة البيع<select value={branchId} onChange={e=>setBranchId(e.target.value)}>{ctx.branches.map(b=><option key={b.id} value={b.id}>{b.name}</option>)}</select></label>:<p>الفرع: {ctx.branches.find(b=>b.id===branchId)?.name||'غير محدد'}</p>}<small>{warehouseId?'المخزن المرتبط بالوردية جاهز.':'لا يوجد مخزن فرعي لهذا الفرع.'}</small><p>العهدة الافتتاحية في الدرج:</p><input inputMode="decimal" value={opening} onChange={(e) => setOpening(e.target.value)} placeholder="0" /><button className="pay" disabled={!warehouseId} onClick={openShift}>فتح الوردية</button>{msg && <div className="msg">{msg}</div>}</div>);
   return (<div className="pos">
-    <div className="bar"><span>معلّق للمزامنة: {pending}</span><span>{ctx.offline || !navigator.onLine ? '⚫ أوفلاين' : '🟢 أونلاين'}</span><button onClick={doSync}>مزامنة</button><button onClick={() => setCam(!cam)}>كاميرا</button><button onClick={() => setClosing(true)}>قفل الوردية</button></div>
+    <div className="bar"><span>الفرع: {ctx.branches.find(b=>b.id===shift.branchId)?.name||'—'}</span><span>معلّق للمزامنة: {pending}</span><span>{ctx.offline || !navigator.onLine ? '⚫ أوفلاين' : '🟢 أونلاين'}</span><button onClick={doSync}>مزامنة</button><button onClick={() => setCam(!cam)}>كاميرا</button><button onClick={() => setClosing(true)}>قفل الوردية</button></div>
     {cam && <CameraScanner onCode={onScan} onClose={() => setCam(false)} />}
     {closing && <div className="card"><h3>قفل الوردية</h3><p>عدّ النقدي اللي في الدرج:</p><input inputMode="decimal" value={counted} onChange={(e) => setCounted(e.target.value)} /><button className="pay" onClick={closeShift}>تأكيد القفل</button><button onClick={() => setClosing(false)}>رجوع</button></div>}
     <input ref={inp} autoFocus className="scan" placeholder="امسح الباركود أو اكتبه واضغط Enter" value={code} onChange={(e) => setCode(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') { onScan(code); setCode(''); } }} />
