@@ -67,8 +67,8 @@ function LogoutBtn({ onOut, cls }: { onOut: () => void; cls?: string }) {
 }
 function App() {
   const t = useT(); useLang();
-  const [cfg, setCfg] = useState(!!loadCfg()); const [ctx, setCtx] = useState<Ctx | null>(null); const [tab, setTab] = useState(''); const [boot, setBoot] = useState(true); const [splash, setSplash] = useState(() => { try { return sessionStorage.getItem('nv_splash') !== '1'; } catch { return true; } }); const [guest, setGuest] = useState<Guest | null>(null); const [gScan, setGScan] = useState(false); const [noInv, setNoInv] = useState(false); const [view, setView] = useState<'login' | 'delivery'>('login'); const [dcode, setDcode] = useState<string | null>(null); const [visit, setVisit] = useState(false); const [work, setWork] = useState(false);
-  const openOrder = (c: string) => { pushBack(() => setDcode(null)); setDcode(c); };
+  const [cfg, setCfg] = useState(!!loadCfg()); const [ctx, setCtx] = useState<Ctx | null>(null); const [tab, setTab] = useState(''); const [boot, setBoot] = useState(true); const [splash, setSplash] = useState(() => { const q = new URLSearchParams(location.search); if (q.has('store') || q.has('order')) return false; try { return sessionStorage.getItem('nv_splash') !== '1'; } catch { return true; } }); const [guest, setGuest] = useState<Guest | null>(null); const [gScan, setGScan] = useState(false); const [noInv, setNoInv] = useState(false); const [view, setView] = useState<'login' | 'delivery'>('login'); const [dcode, setDcode] = useState<string | null>(() => new URLSearchParams(location.search).get('order')); const [visit, setVisit] = useState(false); const [work, setWork] = useState(false);
+  const openOrder = (c: string) => { pushBack(() => { setDcode(null); const u = new URL(location.href); u.searchParams.delete('order'); history.replaceState(null, '', u.toString()); }); const u = new URL(location.href); u.searchParams.set('order', c); history.replaceState(null, '', u.toString()); setDcode(c); };
   useEffect(() => { (async () => { try { if (cfg && navigator.onLine) { const { data } = await db().auth.getSession(); if (data.session?.user.email) setCtx(await loadContext(data.session.user.email)); } } catch (e: any) { if (e?.message === 'NO_INVITE') setNoInv(true); } setBoot(false); })(); }, [cfg]);
   useEffect(() => listenNativeAuth(async () => { const { data } = await db().auth.getSession(); if (data.session?.user.email) setCtx(await loadContext(data.session.user.email)); }), []);
   useEffect(() => { if (!ctx) setWork(false); }, [ctx]);
@@ -82,10 +82,12 @@ function App() {
   useEffect(() => { if (ctx && !allTabs.find((x) => x[0] === tab)) setTab(allTabs[0]?.[0] || ''); }, [ctx]);
   if (splash) return <Splash onDone={() => { try { sessionStorage.setItem('nv_splash', '1'); } catch { /* بدون تخزين */ } setSplash(false); }} />;
   if (boot) return <div className="splash plain"><Mark size={96} /></div>;
+  const directStoreId = new URLSearchParams(location.search).get('store');
+  if (directStoreId && cfg && !dcode) return <Discover initialStoreId={directStoreId} onBack={() => { const u = new URL(location.href); u.searchParams.delete('store'); history.replaceState(null, '', u.toString()); }} onOrder={openOrder} />;
   if (visit && !dcode && !ctx) return <Discover onBack={() => setVisit(false)} onOrder={openOrder} />;
   if (noInv && !dcode) return <Discover onOrder={openOrder} notice={<NoInvite />} top={<><LangBtn cls="" /><LogoutBtn onOut={async () => { await signOut(); setNoInv(false); }} /></>} />;
   if (!cfg) return <Setup done={() => setCfg(true)} />; if (boot) return <div className="card">{t('جاري التحميل…')}</div>;
-  if (dcode) return <Suspense fallback={<div className="card">{t('جاري التحميل…')}</div>}><CustomerApp code={dcode} table={null} onExit={() => goBack(() => setDcode(null))} /></Suspense>;
+  if (dcode) return <Suspense fallback={<div className="card">{t('جاري التحميل…')}</div>}><CustomerApp code={dcode} table={null} onExit={() => goBack(() => { setDcode(null); const u = new URL(location.href); u.searchParams.delete('order'); u.searchParams.delete('payment_return'); history.replaceState(null, '', u.toString()); })} /></Suspense>;
   if (!ctx && view === 'delivery') return <DeliveryEntry onPick={setDcode} onBack={() => setView('login')} />;
   if (ctx && !work && !ctx.offline && ctx.profile.role !== 'super_admin' && !ctx.needsActivity) return <Discover onOrder={openOrder} top={<><button type="button" className="pay" onClick={() => { pushBack(() => setWork(false)); setWork(true); }}>{t('شغلي')}</button><LangBtn cls="" /><LogoutBtn onOut={async () => { await signOut(); clearBack(); setCtx(null); }} /></>} />;
   if (ctx && ctx.needsActivity && !ctx.offline) return <Activity name={ctx.profile.full_name || ''} onDone={async () => setCtx(await loadContext(ctx.email))} onOut={async () => { await signOut(); clearBack(); setCtx(null); }} />;
