@@ -12,7 +12,7 @@ export default function Account({ ctx, onDeleted, onRefresh }: { ctx: Ctx; onDel
   useEffect(() => { db().rpc('nv_contact').then(({ data }) => setWa(((data as any)?.whatsapp || '').replace(/\D/g, '')), () => {}); }, []);
   const waLink = (text: string) => `https://wa.me/${wa}?text=${encodeURIComponent(text)}`;
   const savePw = async () => { setPmsg(''); try { await setMyPassword(ctx.email, pw); setPw(''); setPmsg('اتحفظت كلمة السر. تقدر تدخل بيها بالإيميل، وبدون إنترنت كمان.'); } catch (e: any) { setPmsg(e.message); } };
-  const isOwner = ctx.profile.role === 'cfo'; const price = sub ? subscriptionAmount(sub.price_per_branch, sub.planned_branches, months) : 0; const b = sub ? subBanner(sub.state, sub.days_left) : 'none';
+  const isOwner = ctx.profile.role === 'cfo'; const price = sub ? subscriptionAmount(sub.monthly_total ?? sub.price_per_branch * sub.planned_branches, 1, months) : 0; const b = sub ? subBanner(sub.state, sub.days_left) : 'none';
   const send = async () => { setMsg(''); const { error } = await db().rpc('nv_request_payment', { p_months: months, p_reference: ref, p_note: note || null }); if (error) return setMsg(error.message === 'reference_required' ? 'اكتب رقم عملية التحويل' : error.message); setRef(''); setNote(''); setMsg('اتبعت طلبك. هيتفعّل الاشتراك بعد مراجعة التحويل.'); onRefresh(); };
   const del = async () => { const { error } = await db().rpc('nv_delete_account'); if (error) return setMsg(error.message === 'forbidden' ? 'حساب مدير المنصة مينفعش يتحذف من هنا' : error.message); await db().auth.signOut(); onDeleted(); };
   return (<div className="pos">
@@ -27,7 +27,7 @@ export default function Account({ ctx, onDeleted, onRefresh }: { ctx: Ctx; onDel
       {sub.last_request && <div className="row"><span className={'chip ' + (sub.last_request.status === 'pending' ? 'new' : sub.last_request.status === 'approved' ? 'ready' : 'cancelled')}>آخر طلب: {sub.last_request.status === 'pending' ? 'قيد المراجعة' : sub.last_request.status === 'approved' ? 'اتفعّل' : 'مرفوض'}</span><small dir="ltr">{sub.last_request.reference}</small></div>}
       {isOwner ? <>
         <h3>الدفع بالتحويل البنكي</h3><p style={{ whiteSpace: 'pre-wrap' }}>{sub.bank_info || '—'}</p>
-        <div className="row"><label>المدة <select value={months} onChange={(e) => setMonths(Number(e.target.value))}>{[1, 3, 6, 12].map((m) => <option key={m} value={m}>{m} شهر</option>)}</select></label><b>المبلغ: {fmt(price, ctx.currency)}</b><small>({sub.planned_branches} فرع × {months} شهر)</small></div>
+        <div className="row"><label>المدة <select value={months} onChange={(e) => setMonths(Number(e.target.value))}>{[1, 3, 6, 12].map((m) => <option key={m} value={m}>{m} شهر</option>)}</select></label><b>المبلغ: {fmt(price, ctx.currency)}</b><small>(إجمالي رسوم {sub.planned_branches} فرع حسب سعر كل فرع × {months} شهر)</small></div>
         <input dir="ltr" placeholder="رقم عملية التحويل / المرجع" value={ref} onChange={(e) => setRef(e.target.value)} /><input placeholder="ملاحظة (اختياري)" value={note} onChange={(e) => setNote(e.target.value)} />
         <button className="pay" disabled={!ref.trim()} onClick={send}>أرسلت التحويل</button>
         {wa && <div className="row"><a className="pay" style={{ textDecoration: 'none', padding: '10px 14px' }} href={waLink(`عايز أدفع اشتراك ${ctx.tenantCode || ''} (${months} شهر)`)} target="_blank" rel="noreferrer">ادفع / تواصل معانا على واتساب</a></div>}</> : <p>الاشتراك بيديره صاحب العمل.</p>}</div>}
