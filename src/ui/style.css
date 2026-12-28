@@ -272,6 +272,7 @@ body.has-nav{padding-bottom:calc(76px + env(safe-area-inset-bottom,0px))}
 .sf-quick-frame{margin-top:12px;padding:16px;border:1px solid var(--line);border-radius:18px;background:#fff;display:grid;gap:12px}
 .sf-quick-frame>i{height:12px;border-radius:10px;background:linear-gradient(90deg,#edf2f8,#f8fafc,#edf2f8);max-width:100%}
 .sf-quick-frame>i:nth-child(2){max-width:72%}.sf-quick-frame>i:nth-child(3){max-width:48%}
+.sf-map-loading{height:180px;border-radius:14px;background:var(--soft);display:grid;place-items:center;color:var(--ink2);font-size:13px}
 @media(max-width:560px){.sf-content-frame{margin:8px;padding:8px}.sf-hero{min-height:205px;padding:18px 14px}.sf-quick-hero{min-height:190px}}
 
 .sf-order-print{display:none}
