@@ -254,6 +254,7 @@ body.has-nav{padding-bottom:calc(76px + env(safe-area-inset-bottom,0px))}
 /* Public storefront: banner first, then a clean framed catalog */
 .sf{border-radius:22px;background:#eef3f8;box-shadow:0 12px 34px rgba(16,24,39,.08)}
 .sf-hero{position:relative;isolation:isolate;min-height:clamp(190px,34vw,290px);padding:22px 18px;overflow:hidden;background:linear-gradient(135deg,#163c70,#2458df 55%,#2b8b85)}
+.sf-market .sf-hero,.sf-pharma .sf-hero{min-height:clamp(190px,34vw,290px);background:linear-gradient(135deg,#163c70,#2458df 55%,#2b8b85)}
 .sf-hero-media,.sf-hero-shade{position:absolute;inset:0;z-index:-1}
 .sf-hero-media img{width:100%;height:100%;display:block;object-fit:cover;object-position:center;filter:saturate(1.05)}
 .sf-hero-shade{background:linear-gradient(180deg,rgba(5,15,30,.08) 10%,rgba(5,15,30,.76) 100%)}
