@@ -39,7 +39,9 @@ export default function Invoices({ctx}:{ctx:Ctx}) {
   };
 
   const reload = async () => {
-    const local=(await all<any>('kv')).filter((x)=>String(x.k).startsWith('rcpt:')).map((x)=>x.v as InvoiceRow).reverse();
+    const [kvRows,outboxRows]=await Promise.all([all<any>('kv'),all<any>('outbox')]);
+    const legacyOwned=new Set(outboxRows.filter((x:any)=>x.table==='sale'&&x.payload?.tenant_id===ctx.profile.tenant_id).map((x:any)=>String(x.id).replace(/^sale-/,'')));
+    const local=kvRows.filter((x:any)=>String(x.k).startsWith('rcpt:')&&(x.v?.tenantId===ctx.profile.tenant_id||(!x.v?.tenantId&&legacyOwned.has(String(x.k).slice(5))))).map((x:any)=>x.v as InvoiceRow).reverse();
     const remote=await db().from('invoices').select('id,invoice_no,branch_id,subtotal,discount,tax,total,change_given,is_return,created_at').eq('tenant_id',ctx.profile.tenant_id).order('created_at',{ascending:false}).limit(500);
     if(remote.error) setMsg('تعذر تحميل سجل الفواتير من الخادم: '+remote.error.message);
     const localNos=new Set(local.map(x=>x.invoiceNo));
