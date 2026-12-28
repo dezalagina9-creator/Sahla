@@ -6,6 +6,7 @@ export const MODULES: ModuleDef[] = [
   { key: 'sales', name: 'المبيعات', screens: [{ key: 'pos', name: 'الكاشير' }, { key: 'invoices', name: 'فواتير الوردية' }] },
   { key: 'inventory', name: 'المخازن', screens: [{ key: 'stock', name: 'أرصدة المخزون' }, { key: 'warehouses', name: 'المخازن ومواقعها' }, { key: 'stocktake', name: 'الجرد والهالك' }, { key: 'barcode_print', name: 'طباعة الباركود' }, { key: 'products', name: 'الأصناف' }, { key: 'parties', name: 'العملاء والموردين' }] },
   { key: 'purchasing', name: 'المشتريات', screens: [{ key: 'pur_orders', name: 'المشتريات والنواقص' }] },
+  { key: 'manufacturing', name: 'التصنيع', screens: [{ key: 'manufacturing_bom', name: 'قوائم المواد (BOM)' }, { key: 'manufacturing', name: 'أوامر الإنتاج' }] },
   { key: 'reports', name: 'التقارير', screens: [{ key: 'dashboard', name: 'لوحة المؤشرات' }, { key: 'rep_sales', name: 'تقرير المبيعات' }, { key: 'rep_returns', name: 'تقرير المرتجعات' }, { key: 'rep_damage', name: 'تقرير الهالك' }, { key: 'rep_stock', name: 'تقرير المخزون' }, { key: 'rep_shifts', name: 'تقرير الورديات' }] },
   { key: 'hr', name: 'الموظفين والحضور', screens: [{ key: 'hr_employees', name: 'الموظفين' }, { key: 'hr_devices', name: 'أجهزة البصمة' }, { key: 'hr_attendance', name: 'سجل الحضور والانصراف' }, { key: 'hr_payroll', name: 'الرواتب' }, { key: 'hr_benefits', name: 'السلف والمكافآت والخصومات' }, { key: 'hr_leaves', name: 'الإجازات' }] },
   { key: 'store', name: 'المتجر والطلبات', screens: [{ key: 'store_orders', name: 'طلبات المتجر' }, { key: 'store_driver', name: 'توصيل المتجر' }, { key: 'store_builder', name: 'محرك المتاجر التفاعلية' }] },
@@ -35,6 +36,8 @@ export const hasScreen = (role: Role, screens: string[] | null | undefined, s: s
 /** شاشات المطعم تظهر بس لو نوع الشركة مطعم */
 export const RESTAURANT_SCREENS: string[] = ['rs_orders', 'rs_menu', 'rs_tables', 'rs_delivery', 'rs_driver', 'pay_settings'];
 export const CONTRACTING_SCREENS: string[] = ['ct_projects'];
+export const MANUFACTURING_SCREENS: string[] = ['manufacturing', 'manufacturing_bom'];
+export const MANUFACTURING_BIZ: string[] = ['small_factory', 'factory', 'manufacturing'];
 /** شاشات الحجوزات تظهر للمستشفيات/العيادات والسياحة والخدمات */
 export const SERVICE_SCREENS: string[] = ['svc_bookings', 'svc_clients', 'svc_services'];
 export const SERVICE_BIZ: string[] = ['health', 'tourism', 'service'];
@@ -45,6 +48,7 @@ export const OPTIONAL_MODULES: OptModule[] = [
   { key: 'store', ar: 'المتجر والطلبات', en: 'Store & orders', descAr: 'متجر عام، سلة، طلبات، توصيل، QR وتأكيد استلام', descEn: 'Public storefront, cart, orders, delivery, QR and receipt confirmation' },
   { key: 'inventory', ar: 'المخازن والجرد', en: 'Warehouses & stocktake', descAr: 'أرصدة المخازن، أرفف وخانات، جرد بالباركود، هالك وإعدام', descEn: 'Stock levels, shelves, barcode stocktake, damage & write-off' },
   { key: 'purchasing', ar: 'المشتريات والنواقص', en: 'Purchasing & shortages', descAr: 'أوامر شراء، موردين، وتنبيه يومي بالنواقص', descEn: 'Purchase orders, suppliers and a daily low-stock alert' },
+  { key: 'manufacturing', ar: 'التصنيع', en: 'Manufacturing', descAr: 'قوائم المواد، أوامر الإنتاج، صرف الخامات، تكلفة المنتج التام', descEn: 'Bills of materials, production orders, material issue and finished-goods costing' },
   { key: 'finance', ar: 'الديون (الآجل)', en: 'Debts (credit)', descAr: 'الفلوس اللي بره عند العملاء والديون اللي علينا للموردين', descEn: 'Customer receivables and supplier payables' },
   { key: 'accounting', ar: 'المحاسبة العامة', en: 'General accounting', descAr: 'شجرة حسابات، قيود مزدوجة، ميزان مراجعة، قائمة دخل وميزانية', descEn: 'Chart of accounts, double-entry journals, trial balance, income statement and balance sheet' },
   { key: 'reports', ar: 'التقارير', en: 'Reports', descAr: 'مبيعات ومرتجعات ومخزون وورديات', descEn: 'Sales, returns, stock and shifts' },
@@ -59,5 +63,6 @@ export const screensForBusiness = (list: string[], businessType: string | null |
   if (RESTAURANT_SCREENS.includes(x)) return businessType === 'restaurant' && (!engines || engines.includes('restaurant'));
   if (SERVICE_SCREENS.includes(x)) return SERVICE_BIZ.includes(businessType || '');
   if (CONTRACTING_SCREENS.includes(x)) return businessType === 'contracting' && (!engines || engines.includes('contracting'));
+  if (MANUFACTURING_SCREENS.includes(x)) return MANUFACTURING_BIZ.includes(businessType || '') && (!engines || engines.includes('manufacturing'));
   return true;
 });

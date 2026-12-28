@@ -3,6 +3,7 @@ import * as C from '../.build/core.mjs';
 const P = (o) => ({ id: 'p1', sku: 's', name: 'لبن', price: 1000, taxRate: 14, unit: 'قطعة', barcodes: [], active: true, ...o });
 
 test('money: split لا يضيع قرش', () => { const r = C.split(1000, 3); assert.equal(r.reduce((a, b) => a + b), 1000); assert.deepEqual(r, [334, 333, 333]); });
+test('manufacturing screens require factory business, enabled engine and module', () => { assert.deepEqual(C.screensForBusiness(['manufacturing','manufacturing_bom'], 'small_factory', ['manufacturing'], null), ['manufacturing','manufacturing_bom']); assert.deepEqual(C.screensForBusiness(['manufacturing','manufacturing_bom'], 'retail', ['manufacturing'], null), []); assert.deepEqual(C.screensForBusiness(['manufacturing','manufacturing_bom'], 'small_factory', [], null), []); assert.deepEqual(C.screensForBusiness(['manufacturing','manufacturing_bom'], 'small_factory', ['manufacturing'], ['inventory']), []); });
 test('barcode: EAN13 معروف صحيح', () => { assert.equal(C.isValid('4006381333931'), true); assert.equal(C.isValid('4006381333932'), false); });
 test('barcode: EAN8 و UPC-A', () => { assert.equal(C.isValid('96385074'), true); assert.equal(C.isValid('036000291452'), true); assert.equal(C.isValid('036000291453'), false); });
 test('barcode: كود داخلي صالح', () => { const c = C.makeInternalEan13(7, 123); assert.equal(c.length, 13); assert.equal(C.isValid(c), true); assert.equal(c[0], '2'); });
