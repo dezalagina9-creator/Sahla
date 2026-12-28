@@ -22,13 +22,16 @@ begin
    raise exception 'Branch does not belong to tenant' using errcode='23514';
  end if;
  if tg_table_name in ('hr_financial_items','hr_leave_requests') and not exists(
-   select 1 from public.employees e where e.id=new.employee_id and e.tenant_id=new.tenant_id and e.branch_id=new.branch_id
+   select 1 from public.employees e where e.id=(to_jsonb(new)->>'employee_id')::uuid and e.tenant_id=new.tenant_id and e.branch_id=new.branch_id
  ) then raise exception 'Employee does not belong to this tenant and branch' using errcode='23514'; end if;
  if tg_table_name='store_composer_parts' and not exists(
-   select 1 from public.store_composers c where c.id=new.composer_id and c.tenant_id=new.tenant_id and c.branch_id=new.branch_id
+   select 1 from public.store_composers c where c.id=(to_jsonb(new)->>'composer_id')::uuid and c.tenant_id=new.tenant_id and c.branch_id=new.branch_id
  ) then raise exception 'Composer does not belong to this tenant and branch' using errcode='23514'; end if;
+ if tg_table_name='store_composer_parts' and not exists(
+   select 1 from public.products p join public.store_branch_products sbp on sbp.product_id=p.id and sbp.tenant_id=p.tenant_id and sbp.branch_id=new.branch_id and sbp.is_available=true where p.id=(to_jsonb(new)->>'product_id')::uuid and p.tenant_id=new.tenant_id and p.is_active=true
+ ) then raise exception 'Product is not enabled for this branch store' using errcode='23514'; end if;
  if tg_table_name='surveillance_events' and not exists(
-   select 1 from public.surveillance_cameras c where c.id=new.camera_id and c.tenant_id=new.tenant_id and c.branch_id=new.branch_id
+   select 1 from public.surveillance_cameras c where c.id=(to_jsonb(new)->>'camera_id')::uuid and c.tenant_id=new.tenant_id and c.branch_id=new.branch_id
  ) then raise exception 'Camera does not belong to this tenant and branch' using errcode='23514'; end if;
  return new;
 end $$;
