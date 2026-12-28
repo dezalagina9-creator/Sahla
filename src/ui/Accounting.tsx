@@ -27,7 +27,8 @@ export default function Accounting({ ctx, screen, allowed }: { ctx: Ctx; screen:
   const [journals, setJournals] = useState<any[]>([]);
   const [balances, setBalances] = useState<Balance[]>([]);
   const [expenses, setExpenses] = useState<any[]>([]);
-  const [transfers, setTransfers] = useState<any[]>([]);\n  const [dailyCosts,setDailyCosts]=useState<any[]>([]);
+  const [transfers, setTransfers] = useState<any[]>([]);
+  const [dailyCosts,setDailyCosts]=useState<any[]>([]);
   const [transferDate, setTransferDate] = useState(today());
   const [fromAccountId, setFromAccountId] = useState('');
   const [toAccountId, setToAccountId] = useState('');
@@ -60,7 +61,8 @@ export default function Accounting({ ctx, screen, allowed }: { ctx: Ctx; screen:
     const expenseQuery = db().from('finance_expenses').select('id,expense_no,expense_date,description,amount,expense_account_id,payment_account_id,branch_id,receipt_url,journal_id').gte('expense_date', from || '1900-01-01').lte('expense_date', to || today()).order('expense_date', { ascending: false }).limit(100);
     const transferQuery = db().from('finance_cash_transfers').select('id,transfer_no,transfer_date,from_account_id,to_account_id,amount,description,branch_id,journal_id').gte('transfer_date', from || '1900-01-01').lte('transfer_date', to || today()).order('transfer_date', { ascending: false }).limit(100);
     if (branch) { journalQuery.eq('branch_id', branch); expenseQuery.eq('branch_id', branch); transferQuery.eq('branch_id', branch); }
-    const dailyQuery = section === 'acc_profit_loss' ? db().rpc('finance_daily_cost_report',{p_from:from||null,p_to:to||today(),p_branch_id:branch||null}) : Promise.resolve({data:[],error:null});\n    const [a, j, b, e, tr, dr] = await Promise.all([
+    const dailyQuery = section === 'acc_profit_loss' ? db().rpc('finance_daily_cost_report',{p_from:from||null,p_to:to||today(),p_branch_id:branch||null}) : Promise.resolve({data:[],error:null});
+    const [a, j, b, e, tr, dr] = await Promise.all([
       db().from('finance_accounts').select('id,parent_id,code,name,name_en,account_type,normal_balance,is_group,is_active,allow_manual_entry').order('code'),
       journalQuery,
       db().rpc('finance_trial_balance', { p_from: section === 'acc_profit_loss' ? (from || null) : null, p_to: to || today(), p_branch_id: branch || null }),
@@ -72,12 +74,14 @@ export default function Accounting({ ctx, screen, allowed }: { ctx: Ctx; screen:
     if (j.error) return setMsg(j.error.message);
     if (b.error) return setMsg(b.error.message);
     if (e.error) return setMsg(e.error.message);
-    if (tr.error) return setMsg(tr.error.message);\n    if (dr.error) return setMsg(dr.error.message);
+    if (tr.error) return setMsg(tr.error.message);
+    if (dr.error) return setMsg(dr.error.message);
     setAccounts((a.data || []) as Account[]);
     setJournals((j.data || []) as any[]);
     setBalances((b.data || []) as Balance[]);
     setExpenses((e.data || []) as any[]);
-    setTransfers((tr.data || []) as any[]);\n    setDailyCosts((dr.data || []) as any[]);
+    setTransfers((tr.data || []) as any[]);
+    setDailyCosts((dr.data || []) as any[]);
   };
   useEffect(() => { void load(); }, [section, from, to, branch]);
 
