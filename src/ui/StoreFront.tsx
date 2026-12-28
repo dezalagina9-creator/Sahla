@@ -58,6 +58,7 @@ export default function StoreFront({ d, cfg, prods, svcs, more, busy, onMore, on
   const [returnQtys, setReturnQtys] = useState<Record<string, number>>({});
   const [paymentMethods, setPaymentMethods] = useState<any>(null);
   const [branchTransferAccount,setBranchTransferAccount]=useState<any>(null);
+  const [storeComposers,setStoreComposers]=useState<any[]>([]); const [activeComposerId,setActiveComposerId]=useState(''); const [compositionQty,setCompositionQty]=useState<Record<string,number>>({});
   const [payBusy, setPayBusy] = useState(false);
   const [transferMethod, setTransferMethod] = useState<'instapay'|'wallet'>('instapay');
   const [transferReference, setTransferReference] = useState('');
@@ -101,6 +102,7 @@ export default function StoreFront({ d, cfg, prods, svcs, more, busy, onMore, on
   useEffect(() => { if(selectedBranch){setCart({});setFulfillment(selectedBranch.delivery_enabled?'delivery':'pickup');setDeliveryAddress('');setOrderMsg('');} },[selectedBranchId]);
   useEffect(() => { if (!d.id) { setPaymentMethods(null); return; } let active=true; db().rpc('get_store_public_payment_methods',{p_store_id:d.id}).then(({data,error})=>{if(active)setPaymentMethods(error?null:data);}); return ()=>{active=false;}; },[d.id]);
   useEffect(()=>{setBranchTransferAccount(null);if(!d.id||!transferBranchId||preview)return;let live=true;db().rpc('get_store_branch_transfer_account',{p_tenant_id:d.id,p_branch_id:transferBranchId}).then(({data,error})=>{if(live)setBranchTransferAccount(error?null:data);});return()=>{live=false}},[d.id,transferBranchId,preview]);
+  useEffect(()=>{setStoreComposers([]);setActiveComposerId('');setCompositionQty({});if(!d.id||!selectedBranchId||preview)return;let live=true;db().rpc('store_public_composers',{p_tenant_id:d.id,p_branch_id:selectedBranchId}).then(({data,error})=>{if(!live)return;const list=error?[]:(data||[]) as any[];setStoreComposers(list);setActiveComposerId(list[0]?.id||'');});return()=>{live=false}},[d.id,selectedBranchId,preview]);
   useEffect(() => { if(branchTransferAccount?.instapay_address) setTransferMethod('instapay'); else if(branchTransferAccount?.mobile_wallet_number) setTransferMethod('wallet'); else if(paymentMethods && !paymentMethods.instapay_address && paymentMethods.mobile_wallet_number) setTransferMethod('wallet'); else if(paymentMethods?.instapay_address) setTransferMethod('instapay'); },[paymentMethods,branchTransferAccount]);
   useEffect(() => { if (!orderTrack) { setOrderInfo(null); return; } let on = true; const load = async () => { const { data, error } = await db().rpc('store_track_order', { p_track: orderTrack }); if (!on) return; if (!error && data) setOrderInfo(data); }; load(); const i = setInterval(load,5000); return () => { on=false; clearInterval(i); }; }, [orderTrack]);
   useEffect(() => { if (!scannedAt) return; const i=setInterval(()=>setNow(Date.now()),200); return ()=>clearInterval(i); },[scannedAt]);
@@ -117,6 +119,21 @@ export default function StoreFront({ d, cfg, prods, svcs, more, busy, onMore, on
   const cartLines = activeProds.filter(p => (cart[p.id]||0)>0);
   const cartCount = cartLines.reduce((n,p)=>n+(cart[p.id]||0),0);
   const cartTotal = cartLines.reduce((n,p)=>n+p.price*(cart[p.id]||0),0);
+  const activePublicComposer=storeComposers.find(x=>x.id===activeComposerId)||null;
+  const composerParts=(activePublicComposer?.parts||[]) as any[];
+  const composerGroups=[...new Set(composerParts.map(p=>p.group_key||'مكونات'))];
+  const compositionLines=composerParts.filter(p=>(compositionQty[p.id]||0)>0);
+  const compositionTotal=compositionLines.reduce((sum,p)=>sum+Number(p.unit_price||0)*(compositionQty[p.id]||0),0);
+  const addCompositionToCart=()=>{
+    if(!compositionLines.length){setOrderMsg('اختار مكونات التكوين أولاً.');return;}
+    for(const part of compositionLines){
+      const product=activeProds.find(p=>p.id===part.product_id);
+      const qty=compositionQty[part.id]||0;
+      if(!product||product.is_available===false||product.available_qty===undefined||qty+(cart[part.product_id]||0)>product.available_qty){setOrderMsg('الكمية المتاحة تغيرت في هذا الفرع. راجع المكونات قبل الإضافة.');return;}
+    }
+    setCart(prev=>{const next={...prev};for(const part of compositionLines)next[part.product_id]=(next[part.product_id]||0)+(compositionQty[part.id]||0);return next;});
+    setOrderMsg('تمت إضافة مكونات التكوين إلى سلة هذا الفرع.');
+  };
   const startCustomerOAuth=async(provider:'google'|'apple')=>{setOauthBusy(true);setOrderMsg('');try{sessionStorage.setItem('sahla-pending-checkout-'+d.id,JSON.stringify({cart,branch:selectedBranchId,fulfillment,address:deliveryAddress,payment:checkoutPayment,customerName,customerPhone}));const {error}=await db().auth.signInWithOAuth({provider,options:{redirectTo:location.href,queryParams:provider==='google'?{prompt:'select_account'}:undefined}});if(error)throw error;}catch(error:any){setOauthBusy(false);setOrderMsg(error?.message||'تعذر بدء تسجيل الدخول. حاول مرة أخرى.');}};
   const signInStorePassword=async()=>{const login=customerLogin.trim();if(!login||!customerPassword)return setOrderMsg('اكتب اسم المستخدم أو البريد الإلكتروني وكلمة المرور.');setOauthBusy(true);setOrderMsg('');try{if(login.includes('@')){const {error}=await db().auth.signInWithPassword({email:login.toLowerCase(),password:customerPassword});if(error)throw error;}else{const {data,error}=await db().functions.invoke('login-username',{body:{username:login.toLowerCase(),password:customerPassword}});if(error||!data?.access_token||!data?.refresh_token)throw error||new Error('بيانات الدخول غير صحيحة');const {error:sessionError}=await db().auth.setSession({access_token:data.access_token,refresh_token:data.refresh_token});if(sessionError)throw sessionError;}const {data}=await db().auth.getSession();const user=data.session?.user;if(!user)throw new Error('تعذر إنشاء جلسة الدخول');setOauthUser(user);const nm=user.user_metadata?.full_name||user.user_metadata?.name||user.email?.split('@')[0];if(nm)setCustomerName((old)=>old||String(nm).slice(0,80));setCustomerPassword('');setOrderMsg('تم تسجيل الدخول. أكمل تأكيد طلبك.');}catch(error:any){setOrderMsg(error?.message||'تعذر تسجيل الدخول. راجع البيانات وحاول مرة أخرى.');}finally{setOauthBusy(false)}};
   const printStoreInvoice=()=>{document.body.classList.add('print-sf-order');const done=()=>document.body.classList.remove('print-sf-order');window.addEventListener('afterprint',done,{once:true});window.print();};
@@ -176,6 +193,29 @@ export default function StoreFront({ d, cfg, prods, svcs, more, busy, onMore, on
       case 'products': return d.show_catalog ? (<section key={s} className="sf-sec"><h4>{SECTION_LABEL.products}</h4>
         {!preview && branchesError ? <small>تعذر تحميل بيانات الفروع والمنتجات. حدّث الصفحة وحاول مرة أخرى.</small> : !preview && !branchesReady ? <small>جاري تحميل الفروع…</small> : needsBranchChoice ? <small>اختار الفرع الأول لعرض المنتجات والأسعار المتاحة فيه.</small> : branchCatalogPending ? <small>جاري تحميل منتجات الفرع…</small> : <>
           <input className="sf-search" placeholder={cfg.template === 'pharma' ? 'ابحث عن دواء أو منتج' : 'ابحث بالاسم'} value={q} onChange={(e) => setQ(e.target.value)} />
+          {!preview && storeComposers.length>0 && <div className="card" style={{margin:'12px 0',padding:14,borderRadius:18}}>
+            <h4 style={{marginTop:0}}>كوّن طلبك بنفسك</h4>
+            <p>اختار المكونات وشاهد شكل التكوين وسعره قبل إضافته لسلة الفرع المختار.</p>
+            {storeComposers.length>1 && <select aria-label="اختيار شكل التكوين" value={activeComposerId} onChange={e=>{setActiveComposerId(e.target.value);setCompositionQty({});}}>{storeComposers.map(x=><option key={x.id} value={x.id}>{x.name}</option>)}</select>}
+            {activePublicComposer && <>
+              <div style={{display:'grid',gridTemplateColumns:'minmax(130px,0.8fr) minmax(180px,1.2fr)',gap:12,alignItems:'center',margin:'12px 0'}}>
+                <div style={{minHeight:190,display:'flex',alignItems:'center',justifyContent:'center',flexWrap:'wrap',gap:7,padding:12,background:'#f7f2eb',border:'1px solid #e8dccb',borderRadius:18}}>
+                  <div style={{width:'100%',minHeight:150,display:'flex',alignItems:'center',justifyContent:'center',flexWrap:'wrap',gap:7,padding:10,background:'#fff',border:'10px solid #c59a66',borderRadius:activePublicComposer.activity_type==='flowers'?'48% 48% 16% 16%':activePublicComposer.activity_type==='restaurant'?'50%':'20px'}}>
+                    {compositionLines.length?compositionLines.flatMap(p=>Array.from({length:Math.min(8,compositionQty[p.id]||0)},(_,i)=><div key={p.id+'-'+i} style={{width:42,height:42,borderRadius:'50%',overflow:'hidden',border:'2px solid #fff',boxShadow:'0 1px 5px #0002',background:'#eee',display:'grid',placeItems:'center'}}>{safeImg(p.image_url)?<img src={safeImg(p.image_url)} alt="" style={{width:'100%',height:'100%',objectFit:'cover'}}/>:p.display_name.slice(0,1)}</div>)):<small>اختار المكونات لعرضها هنا</small>}
+                  </div>
+                </div>
+                <div><b>{activePublicComposer.name}</b><p style={{margin:'6px 0',fontSize:13}}>كل مكوّن وسعره وتوفره محسوب من مخزون الفرع المختار فقط.</p>{compositionLines.map(p=><div key={p.id} style={{display:'flex',justifyContent:'space-between',gap:8,fontSize:13}}><span>{p.display_name} × {compositionQty[p.id]}</span><b>{fmt(Number(p.unit_price||0)*compositionQty[p.id])}</b></div>)}<b style={{display:'block',marginTop:8}}>إجمالي التكوين: {fmt(compositionTotal)}</b></div>
+              </div>
+              {composerGroups.map(group=><div key={group} style={{marginTop:10}}><b>{group}</b><div style={{display:'grid',gridTemplateColumns:'repeat(auto-fill,minmax(135px,1fr))',gap:8,marginTop:8}}>
+                {composerParts.filter(p=>(p.group_key||'مكونات')===group).map(p=><div key={p.id} style={{border:'1px solid var(--line,#ddd)',borderRadius:12,padding:8}}>
+                  <div style={{display:'flex',alignItems:'center',gap:7}}>{safeImg(p.image_url)?<img src={safeImg(p.image_url)} alt="" style={{width:42,height:42,objectFit:'cover',borderRadius:'50%'}}/>:<span className="sf-logo">{String(p.display_name||'؟').slice(0,1)}</span>}<span style={{fontSize:13,flex:1}}>{p.display_name}</span></div>
+                  <small>{fmt(Number(p.unit_price||0))} · المتاح {p.available_qty}</small>
+                  <div className="row" style={{justifyContent:'space-between',alignItems:'center'}}><button type="button" disabled={!(compositionQty[p.id]||0)} onClick={()=>setCompositionQty(v=>({...v,[p.id]:Math.max(0,(v[p.id]||0)-1)}))}>−</button><b>{compositionQty[p.id]||0}</b><button type="button" disabled={(compositionQty[p.id]||0)>=p.max_quantity} onClick={()=>setCompositionQty(v=>({...v,[p.id]:Math.min(p.max_quantity,(v[p.id]||0)+1)}))}>+</button></div>
+                </div>)}
+              </div></div>)}
+              <button type="button" className="sf-cta" style={{marginTop:12,width:'100%'}} disabled={!compositionLines.length} onClick={addCompositionToCart}>أضف التكوين للسلة · {fmt(compositionTotal)}</button>
+            </>}
+          </div>}
           {cats.length > 1 && <div className="sf-cats"><button type="button" className={!cat ? 'on' : ''} onClick={() => setCat('')}>الكل</button>{cats.map((c) => <button key={c} type="button" className={cat === c ? 'on' : ''} onClick={() => setCat(c)}>{c}</button>)}</div>}
           {cfg.layout === 'showroom' ? <Showroom list={shown} wa={wa} name={branchName} preview={!!preview} /> : <div className="sf-grid">{shown.map(Prod)}</div>}
           {!shown.length && <small>{busy ? 'جاري التحميل…' : 'مفيش منتجات معروضة لسه.'}</small>}
