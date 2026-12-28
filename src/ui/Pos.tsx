@@ -61,7 +61,7 @@ export default function Pos({ ctx }: { ctx: Ctx }) {
       await addOutbox({ id: 'sale-' + id, table: 'sale', op: 'insert', createdAt: Date.now(), payload: sale });
       await put('kv', { k: 'inv:' + id, v: { total: sale.total, payments: all2, change: sale.change_given, isReturn, shift: shift!.id } });
       const hw = loadHw(); const rc: ReceiptData = { store: hw.storeName, branch: ctx.branches.find((b) => b.id === branchId)?.name || '', invoiceNo: sale.invoice_no, at: new Date().toLocaleString('ar-EG'), cashier: ctx.profile.full_name || '', lines: priced.lines, totals: t, payments: all2, change: sale.change_given, isReturn, footer: hw.footer, currency: ctx.currency };
-      await put('kv', { k: 'rcpt:' + id, v: { ...rc, shift: shift!.id } });
+      await put('kv', { k: 'rcpt:' + id, v: { ...rc, shift: shift!.id, tenantId: ctx.profile.tenant_id } });
       if (hw.autoPrint) printReceipt(rc).catch((e) => setMsg('تعذّرت الطباعة: ' + e.message));
       const cr = creditOf(all2); if (cr && cust) { const l = custs.map((c) => (c.id === cust.id ? { ...c, balance: c.balance + (isReturn ? -cr : cr) } : c)); await saveLocalCustomers(l); setCusts(l); }
       setMsg(`تمت العملية ${sale.invoice_no}. الباقي ${fmt(sale.change_given)}${cr ? ` — آجل ${fmt(cr)} على ${cust?.name}` : ''}`); setCustId(''); setCustQ(''); setCart({ lines: [] }); setPays([]); setAmt(''); inp.current?.focus(); setPending(await pendingCount());
