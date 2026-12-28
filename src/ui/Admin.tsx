@@ -41,7 +41,7 @@ export default function Admin() {
   };
   const loadVisitors = async () => {
     setVisitorBusy(true); setVisitorError('');
-    const { data, error } = await db().functions.invoke('admin-users', { body: { action: 'list_visitors' } });
+    const { data, error } = await db().functions.invoke('admin-directory', { body: { action: 'list_visitors' } });
     if (error || data?.error) setVisitorError(error?.message || data?.error || 'تعذر تحميل حسابات الزوار');
     else setVisitors((data?.visitors || []) as Visitor[]);
     setVisitorBusy(false);
