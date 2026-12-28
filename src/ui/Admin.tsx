@@ -70,11 +70,11 @@ export default function Admin() {
   const resetActivity = async () => { if (!sel) return; const { error } = await db().rpc('nv_admin_reset_activity', { p_tenant: sel.id, p_activities: [rb], p_biz: rb }); setRc(false); if (error) return err(error); setMsg('اتغيّر النشاط واتمسحت البيانات القديمة'); await loadT(); const { data: t } = await db().from('tenants').select('*').eq('id', sel.id).single(); if (t) loadSel(t); };
   const ownerProfile = (t: T) => profiles.find(p => p.tenant_id === t.id && p.role === 'cfo');
   const ownerEmail = (t: T) => ownerProfile(t)?.email || t.owner_email || '';
-  const filteredOwners = useMemo(() => {
+  const filteredOwners = useMemo<T[]>(() => {
     const q = search.trim().toLowerCase(); if (!q) return ts;
     return ts.filter(t => [t.name, t.code, t.owner_email, ownerEmail(t), t.business_type].some(v => String(v || '').toLowerCase().includes(q)));
   }, [ts, profiles, search]);
-  const filteredVisitors = useMemo(() => {
+  const filteredVisitors = useMemo<Visitor[]>(() => {
     const q = search.trim().toLowerCase(); if (!q) return visitors;
     return visitors.filter(v => [v.name, v.email, v.phone, v.tenant_name].some(x => String(x || '').toLowerCase().includes(q)));
   }, [visitors, search]);
