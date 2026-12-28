@@ -45,7 +45,7 @@ begin
  select coalesce(max((tier->>'discount_percent')::numeric),0)
  into discount_percent
  from jsonb_array_elements(tiers) as x(tier)
- where coalesce((tier->>'min_branches')::integer,0)<=greatest(1,t.planned_branches)
+ where coalesce((tier->>'min_branches')::integer,0)<=greatest(1,coalesce(t.planned_branches,1),(select count(*) from public.branches b where b.tenant_id=t.id and b.is_active))
    and coalesce((tier->>'discount_percent')::numeric,0) between 0 and 90
    and (nullif(tier->>'valid_from','') is null or (tier->>'valid_from')::date<=current_date)
    and (nullif(tier->>'valid_until','') is null or (tier->>'valid_until')::date>=current_date);
@@ -53,7 +53,7 @@ begin
         count(b.id),count(b.id) filter(where b.monthly_fee is not null)
  into override_total,active_count,override_count
  from public.branches b where b.tenant_id=t.id and b.is_active;
- base_slots:=greatest(0,coalesce(t.planned_branches,1)-override_count);
+ base_slots:=greatest(0,greatest(coalesce(t.planned_branches,1),active_count)-override_count);
  monthly_total:=override_total+round(tenant_base_price::numeric*base_slots*(100-discount_percent)/100)::bigint;
  return jsonb_build_object(
   'state',st,'days_left',dl,'trial_ends_at',t.trial_ends_at,'subscription_until',t.subscription_until,
@@ -94,7 +94,7 @@ begin
  select coalesce(max((tier->>'discount_percent')::numeric),0)
  into discount_percent
  from jsonb_array_elements(tiers) as tier
- where coalesce((tier->>'min_branches')::integer,0)<=greatest(1,t.planned_branches)
+ where coalesce((tier->>'min_branches')::integer,0)<=greatest(1,coalesce(t.planned_branches,1),(select count(*) from public.branches b where b.tenant_id=t.id and b.is_active))
    and coalesce((tier->>'discount_percent')::numeric,0) between 0 and 90
    and (nullif(tier->>'valid_from','') is null or (tier->>'valid_from')::date<=current_date)
    and (nullif(tier->>'valid_until','') is null or (tier->>'valid_until')::date>=current_date);
@@ -102,7 +102,7 @@ begin
         count(b.id),count(b.id) filter(where b.monthly_fee is not null)
  into override_total,active_count,override_count
  from public.branches b where b.tenant_id=t.id and b.is_active;
- base_slots:=greatest(0,coalesce(t.planned_branches,1)-override_count);
+ base_slots:=greatest(0,greatest(coalesce(t.planned_branches,1),active_count)-override_count);
  monthly_total:=override_total+round(tenant_base_price::numeric*base_slots*(100-discount_percent)/100)::bigint;
  term_months:=greatest(1,least(24,p_months));
  insert into public.payment_requests(tenant_id,requested_by,months,amount,reference,note)
