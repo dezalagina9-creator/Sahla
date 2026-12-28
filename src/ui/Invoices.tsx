@@ -39,17 +39,22 @@ export default function Invoices({ctx}:{ctx:Ctx}) {
   };
 
   const reload = async () => {
-    const local=(await all<any>('kv')).filter((x)=>String(x.k).startsWith('rcpt:')).map((x)=>x.v as InvoiceRow);
+    const local=(await all<any>('kv')).filter((x)=>String(x.k).startsWith('rcpt:')).map((x)=>x.v as InvoiceRow).reverse();
     const remote=await db().from('invoices').select('id,invoice_no,branch_id,subtotal,discount,tax,total,change_given,is_return,created_at').eq('tenant_id',ctx.profile.tenant_id).order('created_at',{ascending:false}).limit(500);
     if(remote.error) setMsg('تعذر تحميل سجل الفواتير من الخادم: '+remote.error.message);
     const localNos=new Set(local.map(x=>x.invoiceNo));
-    const remoteRows:InvoiceRow[]=(remote.data||[]).filter((h:any)=>!localNos.has(h.invoice_no)).map((h:any)=>({
-      remoteId:h.id,shift:'',store:'Sahla',branch:'',invoiceNo:h.invoice_no,
+    const remoteHeaders=(remote.data||[]).filter((h:any)=>!localNos.has(h.invoice_no));
+    const branchIds=[...new Set(remoteHeaders.map((h:any)=>h.branch_id).filter(Boolean))];
+    const branchResult=branchIds.length?await db().from('branches').select('id,name').in('id',branchIds):{data:[],error:null};
+    if(branchResult.error) setMsg('تعذر تحميل أسماء الفروع: '+branchResult.error.message);
+    const branchNames=new Map(((branchResult.data||[]) as any[]).map(b=>[b.id,b.name]));
+    const remoteRows:InvoiceRow[]=remoteHeaders.map((h:any)=>({
+      remoteId:h.id,shift:'',store:'Sahla',branch:branchNames.get(h.branch_id)||'',invoiceNo:h.invoice_no,
       at:new Date(h.created_at).toLocaleString('ar-EG'),cashier:'',
       lines:[],totals:{subtotal:Number(h.subtotal||0),discount:Number(h.discount||0),tax:Number(h.tax||0),total:Number(h.total||0)},
       payments:[],change:Number(h.change_given||0),isReturn:!!h.is_return,footer:'',currency:ctx.currency
     }));
-    setRows([...local,...remoteRows].sort((a,b)=>new Date(b.at).getTime()-new Date(a.at).getTime()));
+    setRows([...local,...remoteRows]);
   };
 
   useEffect(()=>{void reload();},[ctx.profile.tenant_id]);
