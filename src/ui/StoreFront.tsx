@@ -21,7 +21,7 @@ export default function StoreFront({ d, cfg, prods, svcs, more, busy, onMore, on
   const [orderTrack, setOrderTrack] = useState(() => d.id ? lsGet('sahla-store-track-' + d.id) : '');
   const [customerName, setCustomerName] = useState('');
   const [customerPhone, setCustomerPhone] = useState('');
-  const [customerPin, setCustomerPin] = useState('');
+  const [oauthUser,setOauthUser]=useState<any>(null); const [oauthBusy,setOauthBusy]=useState(false);
   const [fulfillment, setFulfillment] = useState<'delivery'|'pickup'>(d.delivers ? 'delivery' : 'pickup');
   const [checkoutPayment, setCheckoutPayment] = useState<'cod'|'kashier'|'paymob'>('cod');
   const [branches, setBranches] = useState<StoreBranch[]>([]);
@@ -75,6 +75,7 @@ export default function StoreFront({ d, cfg, prods, svcs, more, busy, onMore, on
   };
   useEffect(() => { if (preview || !d.id || !selectedBranchId) return; trackEvent('store_view'); Promise.all([db().rpc('pub_store_rating', { p_tenant_id: d.id, p_branch_id: selectedBranchId }), db().rpc('pub_store_reviews', { p_tenant_id: d.id, p_limit: 6, p_branch_id: selectedBranchId })]).then(([rating, reviews]) => { if (rating.data) setRatingSummary(rating.data as any); setPublicReviews((reviews.data || []) as any); }); }, [d.id, preview, selectedBranchId]);
   useEffect(() => { if (!d.id) return; setCustomerToken(lsGet('sahla-store-customer-' + d.id)); setOrderTrack(lsGet('sahla-store-track-' + d.id)); setOrderInfo(null); setCart({}); setFulfillment(d.delivers ? 'delivery' : 'pickup'); setCheckoutPayment('cod'); }, [d.id]);
+  useEffect(()=>{if(!d.id||preview){setOauthUser(null);return;}let live=true;const sync=(user:any)=>{if(!live)return;const provider=String(user?.app_metadata?.provider||'').toLowerCase();setOauthUser(user&&['google','apple'].includes(provider)?user:null);if(user){const nm=user.user_metadata?.full_name||user.user_metadata?.name||user.user_metadata?.preferred_username;if(nm)setCustomerName((old)=>old||String(nm).slice(0,80));}};db().auth.getSession().then(({data})=>sync(data.session?.user||null));const {data:{subscription}}=db().auth.onAuthStateChange((_event,session)=>sync(session?.user||null));return()=>{live=false;subscription.unsubscribe();};},[d.id,preview]);
   useEffect(() => { if (!d.id || preview) return; let active=true; db().rpc('store_public_branches',{p_tenant_id:d.id}).then(({data,error})=>{ if(!active)return; const list=(error?[]:(data||[])) as StoreBranch[]; setBranches(list); const requested=initialBranchId || new URLSearchParams(location.search).get('branch') || ''; const valid=requested && list.some(b=>b.id===requested) ? requested : list.length===1 ? list[0].id : ''; setSelectedBranchId(valid); }); return ()=>{active=false;}; },[d.id,preview,initialBranchId]);
   useEffect(() => { if (!d.id || !selectedBranchId || preview) { setBranchCatalog(null); setBranchCatalogId(''); return; } let active=true; setBranchCatalog(null); setBranchCatalogId(''); db().rpc('store_public_branch_catalog',{p_tenant_id:d.id,p_branch_id:selectedBranchId}).then(({data,error})=>{if(!active)return; if(error){setOrderMsg(error.message);setBranchCatalog([]);}else setBranchCatalog((data||[]) as SProd[]);setBranchCatalogId(selectedBranchId);}); return ()=>{active=false;}; },[d.id,selectedBranchId,preview]);
   useEffect(() => { if(selectedBranch){setCart({});setFulfillment(selectedBranch.delivery_enabled?'delivery':'pickup');setDeliveryAddress('');setOrderMsg('');} },[selectedBranchId]);
@@ -97,7 +98,8 @@ export default function StoreFront({ d, cfg, prods, svcs, more, busy, onMore, on
   const cartTotal = cartLines.reduce((n,p)=>n+p.price*(cart[p.id]||0),0);
   const placeStoreOrder = async () => {
     if (!d.id || !selectedBranchId || !cartLines.length) { setOrderMsg('اختار الفرع الذي تريد الشراء منه أولاً.'); return; }
-    if (!customerPhone.trim() || !/^\\d{4,8}$/.test(customerPin)) { setOrderMsg('اكتب رقم الموبايل ورقم PIN من 4 إلى 8 أرقام.'); return; }
+    if (!oauthUser) { setOrderMsg('سجّل دخولك أولاً باستخدام Google أو Apple لإتمام الشراء.'); return; }
+    if (customerPhone.replace(/\D/g,'').length<8 || customerPhone.replace(/\D/g,'').length>16) { setOrderMsg('اكتب رقم موبايل صحيحاً.'); return; }
     if (fulfillment==='delivery' && (!selectedBranch?.delivery_enabled || deliveryAddress.trim().length<6)) { setOrderMsg('التوصيل غير متاح من الفرع المختار أو العنوان غير مكتمل.'); return; }
     if (fulfillment==='pickup' && !selectedBranch?.pickup_enabled) { setOrderMsg('الاستلام من الفرع المختار غير متاح حالياً.'); return; }
     if (selectedBranch && cartTotal < selectedBranch.minimum_order) { setOrderMsg('الحد الأدنى للطلب من هذا الفرع هو '+fmt(selectedBranch.minimum_order)+'.'); return; }
@@ -105,13 +107,13 @@ export default function StoreFront({ d, cfg, prods, svcs, more, busy, onMore, on
     if (checkoutPayment !== 'cod' && (!paymentMethods?.is_prepaid_enabled || !paymentMethods?.[checkoutPayment])) { setOrderMsg('الدفع بالبطاقة غير مفعّل لهذا النشاط حالياً.'); return; }
     setOrderBusy(true); setOrderMsg('');
     try {
-      const auth = await db().rpc('store_customer_auth',{p_tenant_id:d.id,p_phone:customerPhone,p_pin:customerPin,p_name:customerName||null});
+      const auth = await db().rpc('store_customer_oauth_auth',{p_tenant_id:d.id,p_phone:customerPhone,p_name:customerName||null});
       if (auth.error) throw auth.error;
       const token=(auth.data as any).token as string; setCustomerToken(token); lsSet('sahla-store-customer-'+d.id,token);
       const placed=await db().rpc('store_place_order',{p_tenant_id:d.id,p_customer:token,p_fulfillment:fulfillment,p_address:fulfillment==='delivery'?deliveryAddress:null,p_notes:null,p_items:cartLines.map(p=>({id:p.id,qty:cart[p.id]})),p_branch_id:selectedBranchId});
       if (placed.error) throw placed.error;
       const track=(placed.data as any).track as string;
-      setOrderTrack(track); lsSet('sahla-store-track-'+d.id,track); setCart({}); setCheckout(false); setOrderMsg('تم استلام طلبك. تابع حالة الطلب من نفس الصفحة.'); setCustomerPin(''); setCheckoutPayment('cod');
+      setOrderTrack(track); lsSet('sahla-store-track-'+d.id,track); setCart({}); setCheckout(false); setOrderMsg('تم استلام طلبك. تابع حالة الطلب من نفس الصفحة.'); setCheckoutPayment('cod');
       if (checkoutPayment !== 'cod') {
         const returnUrl = location.origin + location.pathname + location.search;
         const {data,error}=await db().functions.invoke('create-store-checkout',{body:{track,gateway:checkoutPayment,return_url:returnUrl}});
