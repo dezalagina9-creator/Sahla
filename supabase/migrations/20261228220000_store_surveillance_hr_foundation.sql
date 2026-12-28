@@ -37,11 +37,11 @@ with check (tenant_id=cx_my_tenant() and (cx_my_role()='cfo' or cx_is_super() or
 
 -- HR financial and leave records require the payroll/HR screen and branch authorization.
 create policy hr_financial_items_write on public.hr_financial_items for all to authenticated
-using (tenant_id=cx_my_tenant() and (cx_my_role()='cfo' or cx_is_super() or cx_can_branch(branch_id)) and (cx_my_role()='cfo' or cx_is_super() or cx_has_screen('hr_payroll')))
-with check (tenant_id=cx_my_tenant() and (cx_my_role()='cfo' or cx_is_super() or cx_can_branch(branch_id)) and (cx_my_role()='cfo' or cx_is_super() or cx_has_screen('hr_payroll')));
+using (tenant_id=cx_my_tenant() and (cx_my_role()='cfo' or cx_is_super() or cx_can_branch(branch_id)) and (cx_my_role()='cfo' or cx_is_super() or (cx_has_screen('hr_payroll') or cx_has_screen('hr_benefits'))))
+with check (tenant_id=cx_my_tenant() and (cx_my_role()='cfo' or cx_is_super() or cx_can_branch(branch_id)) and (cx_my_role()='cfo' or cx_is_super() or (cx_has_screen('hr_payroll') or cx_has_screen('hr_benefits'))));
 create policy hr_leave_requests_write on public.hr_leave_requests for all to authenticated
-using (tenant_id=cx_my_tenant() and (cx_my_role()='cfo' or cx_is_super() or cx_can_branch(branch_id)) and (cx_my_role()='cfo' or cx_is_super() or cx_has_screen('hr_payroll')))
-with check (tenant_id=cx_my_tenant() and (cx_my_role()='cfo' or cx_is_super() or cx_can_branch(branch_id)) and (cx_my_role()='cfo' or cx_is_super() or cx_has_screen('hr_payroll')));
+using (tenant_id=cx_my_tenant() and (cx_my_role()='cfo' or cx_is_super() or cx_can_branch(branch_id)) and (cx_my_role()='cfo' or cx_is_super() or (cx_has_screen('hr_payroll') or cx_has_screen('hr_leaves'))))
+with check (tenant_id=cx_my_tenant() and (cx_my_role()='cfo' or cx_is_super() or cx_can_branch(branch_id)) and (cx_my_role()='cfo' or cx_is_super() or (cx_has_screen('hr_payroll') or cx_has_screen('hr_leaves'))));
 
 revoke all on public.store_composers,public.store_composer_parts,public.surveillance_cameras,public.surveillance_events,public.hr_financial_items,public.hr_leave_requests from anon,authenticated;
 grant select,insert,update,delete on public.store_composers,public.store_composer_parts,public.surveillance_cameras to authenticated;
