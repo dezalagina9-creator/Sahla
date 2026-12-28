@@ -5,7 +5,7 @@ import MapView from './MapView';
 import CameraScanner from './CameraScanner';
 export interface StoreData { id?: string; name: string; code: string | null; description: string | null; logo_url: string | null; cover_url: string | null; phone: string | null; whatsapp: string | null; address: string | null; lat: number | null; lng: number | null; hours: string | null; delivers: boolean; show_catalog: boolean; category: string; activities?: string[] }
 export interface SProd { id: string; name: string; price: number; category: string | null; unit: string; image_url?: string | null; available_qty?: number; is_available?: boolean }
-interface StoreBranch { id: string; name: string; store_name: string; address: string | null; delivery_enabled: boolean; pickup_enabled: boolean; delivery_fee: number; minimum_order: number }
+interface StoreBranch { id: string; name: string; store_name: string; address: string | null; description?:string|null; logo_url?:string|null; cover_url?:string|null; phone?:string|null; whatsapp?:string|null; lat?:number|null; lng?:number|null; hours?:string|null; delivery_enabled: boolean; pickup_enabled: boolean; delivery_fee: number; minimum_order: number }
 export interface SSvc { id: string; name: string; price: number; duration_min: number }
 const digits = (s: string | null) => (s || '').replace(/\D/g, '');
 const safeImg = (u?: string | null) => (u && /^https:\/\//i.test(u) ? u : '');
@@ -47,7 +47,7 @@ export default function StoreFront({ d, cfg, prods, svcs, more, busy, onMore, on
   const [transferMethod, setTransferMethod] = useState<'instapay'|'wallet'>('instapay');
   const [transferReference, setTransferReference] = useState('');
   const [transferBusy, setTransferBusy] = useState(false);
-  const tpl = TEMPLATES.find((t) => t.key === cfg.template)!; const wa = digits(d.whatsapp) || digits(d.phone); const tel = digits(d.phone) || digits(d.whatsapp);
+  const branchName=selectedBranch?.store_name||d.name; const branchDescription=selectedBranch?.description??d.description; const branchLogo=selectedBranch?.logo_url??d.logo_url; const branchCover=selectedBranch?.cover_url??d.cover_url; const branchPhone=selectedBranch?.phone??d.phone; const branchWhatsapp=selectedBranch?.whatsapp??d.whatsapp; const branchAddress=selectedBranch?.address??d.address; const branchLat=selectedBranch?.lat??d.lat; const branchLng=selectedBranch?.lng??d.lng; const branchHours=selectedBranch?.hours??d.hours; const tpl = TEMPLATES.find((t) => t.key === cfg.template)!; const wa = digits(branchWhatsapp) || digits(branchPhone); const tel = digits(branchPhone) || digits(branchWhatsapp);
   const activeProds = branchCatalogId === selectedBranchId && branchCatalog ? branchCatalog : prods;
   const selectedBranch = branches.find((b) => b.id === selectedBranchId) || null;
   const branchLocked = !!initialBranchId;
@@ -55,7 +55,7 @@ export default function StoreFront({ d, cfg, prods, svcs, more, busy, onMore, on
   const shown = activeProds.filter((p) => (!cat || p.category === cat) && (!q.trim() || p.name.includes(q.trim())));
   useEffect(() => { if (!preview && d.id && selectedBranchId && branchCatalogId===selectedBranchId) shown.forEach((p) => trackEvent('product_view', p.id)); }, [d.id, preview, selectedBranchId, branchCatalogId, shown.map((p) => p.id).join('|')]);
   const msg = (t: string) => `https://wa.me/${wa}?text=${encodeURIComponent(t)}`;
-  const dir = d.lat != null && d.lng != null ? `https://www.google.com/maps/dir/?api=1${pos ? `&origin=${pos.lat},${pos.lng}` : ''}&destination=${d.lat},${d.lng}` : null;
+  const dir = branchLat != null && branchLng != null ? `https://www.google.com/maps/dir/?api=1${pos ? `&origin=${pos.lat},${pos.lng}` : ''}&destination=${branchLat},${branchLng}` : null;
   const quoteItems = prods.filter((p) => pickd[p.id]);
   const form = useMemo(() => bookingForm(d.activities || []), [d.activities]);
   const [resume, setResume] = useState(() => (d.id ? lsGet(bkKey(d.id)) : ''));
@@ -88,7 +88,7 @@ export default function StoreFront({ d, cfg, prods, svcs, more, busy, onMore, on
     if (cfg.cta === 'order' && cfg.template !== 'resto') return <button type="button" className="sf-cta" onClick={() => { trackEvent('checkout_started'); setCheckout(true); }}>{CTA_LABEL.order}</button>;
     if (cfg.cta === 'book') return <button type="button" className="sf-cta" onClick={() => setBook('any')}>{CTA_LABEL.book}</button>;
     if (cfg.cta === 'call' && tel) return <a className="sf-cta" href={`tel:${tel}`}>{CTA_LABEL.call}</a>;
-    if (wa) return <a className="sf-cta" href={msg(cfg.cta === 'quote' ? `السلام عليكم، عايز عرض سعر من ${d.name}` : `السلام عليكم، عايز أستفسر من ${d.name}`)} target="_blank" rel="noreferrer">{cfg.cta === 'quote' ? CTA_LABEL.quote : CTA_LABEL.whatsapp}</a>;
+    if (wa) return <a className="sf-cta" href={msg(cfg.cta === 'quote' ? `السلام عليكم، عايز عرض سعر من ${branchName}` : `السلام عليكم، عايز أستفسر من ${d.name}`)} target="_blank" rel="noreferrer">{cfg.cta === 'quote' ? CTA_LABEL.quote : CTA_LABEL.whatsapp}</a>;
     return null;
   };
   const price = (n: number) => (n > 0 ? fmt(n) : 'حسب المعاينة');
@@ -140,24 +140,24 @@ export default function StoreFront({ d, cfg, prods, svcs, more, busy, onMore, on
     if (!cfg.sections[s]) return null;
     switch (s) {
       case 'offer': return cfg.announcement ? <div key={s} className="sf-offer">{cfg.announcement}</div> : null;
-      case 'about': return d.description ? <section key={s} className="sf-sec"><h4>{SECTION_LABEL.about}</h4><p>{d.description}</p></section> : null;
+      case 'about': return branchDescription ? <section key={s} className="sf-sec"><h4>{SECTION_LABEL.about}</h4><p>{branchDescription}</p></section> : null;
       case 'products': return d.show_catalog ? (<section key={s} className="sf-sec"><h4>{SECTION_LABEL.products}</h4>
         <input className="sf-search" placeholder={cfg.template === 'pharma' ? 'ابحث عن دواء أو منتج' : 'ابحث بالاسم'} value={q} onChange={(e) => setQ(e.target.value)} />
         {cats.length > 1 && <div className="sf-cats"><button type="button" className={!cat ? 'on' : ''} onClick={() => setCat('')}>الكل</button>{cats.map((c) => <button key={c} type="button" className={cat === c ? 'on' : ''} onClick={() => setCat(c)}>{c}</button>)}</div>}
-        {cfg.layout === 'showroom' ? <Showroom list={shown} wa={wa} name={d.name} preview={!!preview} /> : <div className="sf-grid">{shown.map(Prod)}</div>}
+        {cfg.layout === 'showroom' ? <Showroom list={shown} wa={wa} name={branchName} preview={!!preview} /> : <div className="sf-grid">{shown.map(Prod)}</div>}
         {!shown.length && <small>{busy ? 'جاري التحميل…' : 'مفيش منتجات معروضة لسه.'}</small>}
         {more && onMore && !selectedBranchId && <button type="button" disabled={busy} onClick={onMore}>{busy ? '…' : 'عرض المزيد'}</button>}</section>) : null;
       case 'services': return svcs.length || preview ? (<section key={s} className="sf-sec"><h4>{SECTION_LABEL.services}</h4><div className="sf-list">{svcs.map((v) => (<div key={v.id} className="sf-sv"><span className="sf-nm"><b>{v.name}</b>{v.duration_min > 0 && v.duration_min < 1440 && <small>{v.duration_min} دقيقة</small>}</span><span className="sf-pp"><em>{price(v.price)}</em>{!preview && (cfg.cta === 'book' || cfg.template === 'booking') && <button type="button" onClick={() => setBook(v)}>احجز</button>}</span></div>))}{!svcs.length && <small>الخدمات اللي هتضيفها من شاشة الخدمات هتظهر هنا.</small>}</div></section>) : null;
       case 'gallery': return cfg.gallery.length ? <section key={s} className="sf-sec"><h4>{SECTION_LABEL.gallery}</h4><div className="sf-gal">{cfg.gallery.map((u) => <img key={u} src={u} alt="" loading="lazy" />)}</div></section> : null;
-      case 'hours': return d.hours ? <section key={s} className="sf-sec"><h4>{SECTION_LABEL.hours}</h4><p>{d.hours}</p></section> : null;
-      case 'contact': return (d.phone || d.whatsapp) ? <section key={s} className="sf-sec"><h4>{SECTION_LABEL.contact}</h4><div className="row">{tel && <a className="btnlink" href={preview ? undefined : `tel:${tel}`}>اتصال</a>}{wa && <a className="btnlink" href={preview ? undefined : msg(`السلام عليكم من دليل نوديفا: ${d.name}`)} target="_blank" rel="noreferrer">واتساب</a>}</div><small dir="ltr">{d.phone}</small></section> : null;
-      case 'map': return d.lat != null && d.lng != null ? <section key={s} className="sf-sec"><h4>{SECTION_LABEL.map}</h4>{d.address && <p>{d.address}</p>}{!preview && <MapView pins={[{ id: 'x', lat: d.lat, lng: d.lng, label: d.name, color: cfg.accent }]} height={180} />}{dir && !preview && <a className="btnlink" href={dir} target="_blank" rel="noreferrer">الاتجاهات</a>}</section> : null;
+      case 'hours': return branchHours ? <section key={s} className="sf-sec"><h4>{SECTION_LABEL.hours}</h4><p>{branchHours}</p></section> : null;
+      case 'contact': return (branchPhone || branchWhatsapp) ? <section key={s} className="sf-sec"><h4>{SECTION_LABEL.contact}</h4><div className="row">{tel && <a className="btnlink" href={preview ? undefined : `tel:${tel}`}>اتصال</a>}{wa && <a className="btnlink" href={preview ? undefined : msg(`السلام عليكم من دليل نوديفا: ${d.name}`)} target="_blank" rel="noreferrer">واتساب</a>}</div><small dir="ltr">{branchPhone}</small></section> : null;
+      case 'map': return branchLat != null && branchLng != null ? <section key={s} className="sf-sec"><h4>{SECTION_LABEL.map}</h4>{branchAddress && <p>{branchAddress}</p>}{!preview && <MapView pins={[{ id: 'x', lat: branchLat, lng: branchLng, label: branchName, color: cfg.accent }]} height={180} />}{dir && !preview && <a className="btnlink" href={dir} target="_blank" rel="noreferrer">الاتجاهات</a>}</section> : null;
     }
   };
-  const cover = safeImg(d.cover_url); const logo = safeImg(d.logo_url);
+  const cover = safeImg(branchCover); const logo = safeImg(branchLogo);
   return (<div className={`sf sf-${cfg.template}`} style={{ ['--ac' as any]: cfg.accent }}>
     <header className="sf-hero" style={cover ? { backgroundImage: `linear-gradient(180deg,#0000 30%,#000a),url("${cover}")` } : undefined}>
-      <div className="sf-id">{logo ? <img src={logo} alt="" className="sf-logo" /> : <span className="sf-logo lg">{d.name.slice(0, 1)}</span>}<div><h2>{d.name}</h2>{cfg.tagline && <p>{cfg.tagline}</p>}</div></div>
+      <div className="sf-id">{logo ? <img src={logo} alt="" className="sf-logo" /> : <span className="sf-logo lg">{branchName.slice(0, 1)}</span>}<div><h2>{branchName}</h2>{cfg.tagline && <p>{cfg.tagline}</p>}</div></div>
     </header>
     {!preview && branches.length>0 && <div className="card" style={{margin:'12px 0',padding:12}}><b>متجر الفرع</b>{branchLocked && selectedBranch ? <p>{selectedBranch.store_name}{selectedBranch.address ? ' · '+selectedBranch.address : ''}</p> : <select aria-label="اختيار الفرع" value={selectedBranchId} onChange={e=>{setSelectedBranchId(e.target.value);const u=new URL(location.href);if(e.target.value)u.searchParams.set('branch',e.target.value);else u.searchParams.delete('branch');history.replaceState(null,'',u.toString());}}><option value="">اختار الفرع للتسوق منه</option>{branches.map(b=><option key={b.id} value={b.id}>{b.store_name}{b.address?' — '+b.address:''}</option>)}</select>}{selectedBranch && <small>{selectedBranch.delivery_enabled?'التوصيل متاح':'لا يوجد توصيل'} · {selectedBranch.pickup_enabled?'الاستلام متاح':'لا يوجد استلام'} · رسوم التوصيل: {fmt(selectedBranch.delivery_fee)}</small>}</div>}
     {!preview && !branches.length && <div className="msg">لا توجد فروع مفعّلة للمتجر حالياً.</div>}
@@ -200,7 +200,7 @@ function BookSheet({ d, cfg, form, svcs, first, onClose, wa }: { d: StoreData; c
     return (<label key={fl.k}>{fl.label}{fl.req ? ' *' : ''}{fl.type === 'area' ? <textarea maxLength={160} value={v} onChange={on} /> : fl.type === 'select' ? <select value={v} onChange={on}><option value="">—</option>{fl.opts!.map((o) => <option key={o}>{o}</option>)}</select> : <input type={fl.type === 'number' ? 'number' : fl.type === 'date' ? 'date' : 'text'} min={fl.type === 'date' ? (fl.k === 'checkout' ? x.checkin || today() : today()) : fl.type === 'number' ? 1 : undefined} inputMode={fl.type === 'number' ? 'numeric' : undefined} maxLength={fl.type === 'text' ? 120 : undefined} value={v} onChange={on} />}</label>); };
   return (<div className="modal-bg" role="dialog" aria-modal="true"><div className="modal-card" style={{ textAlign: 'start', maxWidth: 420, maxHeight: '92vh', overflowY: 'auto' }}>
     {track ? <BookingDone d={d} track={track} wa={wa} onClose={() => { lsDel(bkKey(d.id)); onClose(); }} /> : <>
-      <b>{form.title} في {d.name}</b>
+      <b>{form.title} في {branchName}</b>
       {svcs.length > 0 && <label>{form.svcLabel}<select value={f.svc} onChange={(e) => setF({ ...f, svc: e.target.value })}>{form.mode !== 'stay' && <option value="">أي خدمة / استفسار</option>}{svcs.map((s) => <option key={s.id} value={s.id}>{s.name}{s.price > 0 ? ` — ${fmt(s.price)}${form.mode === 'stay' ? ' / ليلة' : ''}` : ''}</option>)}</select></label>}
       <input placeholder="اسمك" value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} /><input dir="ltr" inputMode="tel" placeholder="رقم التليفون" value={f.phone} onChange={(e) => setF({ ...f, phone: e.target.value })} />
       {form.mode !== 'stay' && <label>الميعاد المناسب<input type="datetime-local" value={f.at} onChange={(e) => setF({ ...f, at: e.target.value })} /></label>}
@@ -237,7 +237,7 @@ function BookingDone({ d, track, wa, onClose }: { d: StoreData; track: string; w
     {!paid && due > 0 && gw && <button type="button" className="pay" disabled={busy} onClick={() => pay(gw)}>{busy ? '…' : 'ادفع العربون ' + fmt(due) + ' بالفيزا / المحفظة'}</button>}
     {!paid && due > 0 && !gw && <small>الدفع الأونلاين مش متاح عند النشاط دلوقتي. هيتواصل معاك لتأكيد الحجز.</small>}
     {err && <div className="msg">{err}</div>}
-    <small>{st.status === 'requested' ? d.name + ' هيراجع الطلب ويأكده معاك على التليفون. لو الحجز مش هيتأكد، العربون بيرجعلك من النشاط.' : st.status === 'booked' ? 'الحجز اتأكد.' : st.status === 'cancelled' ? 'الحجز اتلغى.' : st.status === 'done' ? 'تم إتمام الحجز.' : ''}</small>
+    <small>{st.status === 'requested' ? branchName + ' هيراجع الطلب ويأكده معاك على التليفون. لو الحجز مش هيتأكد، العربون بيرجعلك من النشاط.' : st.status === 'booked' ? 'الحجز اتأكد.' : st.status === 'cancelled' ? 'الحجز اتلغى.' : st.status === 'done' ? 'تم إتمام الحجز.' : ''}</small>
     {st.status === 'done' && <div className="card"><h4>قيّم تجربتك بعد إتمام الحجز</h4><p>التقييم مرتبط بالحجز ورقم الهاتف المستخدم، ولن يظهر للناس إلا بعد مراجعة النشاط.</p><input dir="ltr" inputMode="tel" placeholder="رقم الهاتف المستخدم في الحجز" value={reviewPhone} onChange={e => setReviewPhone(e.target.value)} /><div className="row">{[1,2,3,4,5].map(n => <button type="button" key={n} className={reviewRating===n?'on':''} onClick={() => setReviewRating(n)}>{n} ★</button>)}</div><textarea placeholder="اكتب رأيك (اختياري)" maxLength={1200} value={reviewBody} onChange={e => setReviewBody(e.target.value)} /><button type="button" className="pay" disabled={reviewBusy || reviewSent} onClick={submitReview}>{reviewBusy?'جاري الإرسال…':reviewSent?'تم إرسال التقييم':'إرسال التقييم'}</button>{reviewMsg&&<div className="msg">{reviewMsg}</div>}</div>}
     <div className="row">{wa && <a className="btnlink" href={'https://wa.me/' + wa + '?text=' + encodeURIComponent('السلام عليكم، بخصوص حجز رقم ' + track.slice(0, 8).toUpperCase())} target="_blank" rel="noreferrer">كلّمهم واتساب</a>}<button type="button" className="pay" onClick={onClose}>تمام</button></div></>);
 }
