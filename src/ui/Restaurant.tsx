@@ -53,7 +53,7 @@ function Orders({ ctx }: { ctx: Ctx }) {
   return (<div className="pos"><div className="row"><button className={f === 'live' ? 'on' : ''} onClick={() => setF('live')}>الجارية ({live.length})</button><button className={f === 'done' ? 'on' : ''} onClick={() => setF('done')}>المنتهية ({done.length})</button></div>
     {(err || msg) && <div className="msg">{err || msg}</div>}
     {f === 'live' ? (live.length ? cols.map((c) => { const l = live.filter((o) => o.status === c); return l.length ? <div key={c}><h3><Chip s={c} /> {l.length}</h3><div className="grid">{l.map((o) => <OrderTile key={o.id} o={o} tables={tables} drivers={drivers} cur={ctx.currency} branches={ctx.branches} act={act} assign={assign} />)}</div></div> : null; }) : <div className="card">مفيش طلبات دلوقتي. الشاشة بتتحدّث لوحدها وهترنّ لما يوصل طلب.</div>)
-      : <div className="grid">{done.map((o) => <OrderTile key={o.id} o={o} tables={tables} drivers={drivers} cur={ctx.currency} act={act} assign={assign} />)}</div>}
+      : <div className="grid">{done.map((o) => <OrderTile key={o.id} o={o} tables={tables} drivers={drivers} cur={ctx.currency} branches={ctx.branches} act={act} assign={assign} />)}</div>}
     <small>{t('الطلبات والمطبخ')}</small></div>);
 }
 function Menu({ ctx }: { ctx: Ctx }) {
