@@ -1,4 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
+import CameraScanner from './CameraScanner';
+import { useWedge } from './useWedge';
 import { db } from './cloud';
 import { useT } from './i18n';
 import { downloadCsv } from './report';
@@ -10,7 +12,7 @@ interface Row { product_id: string; qty: number }
 export default function StockView({ ctx }: { ctx: Ctx }) {
   const t = useT(); const canAct = ['cfo', 'branch_manager', 'storekeeper'].includes(ctx.profile.role as string);
   const [whs, setWhs] = useState<Wh[]>([]); const [wh, setWh] = useState(''); const [prods, setProds] = useState<Record<string, Pr>>({}); const [rows, setRows] = useState<Row[]>([]); const [locs, setLocs] = useState<Record<string, string>>({});
-  const [q, setQ] = useState(''); const [low, setLow] = useState(false); const [err, setErr] = useState(''); const [act, setAct] = useState<{ id: string; kind: 'damage' | 'destroy' } | null>(null); const [aq, setAq] = useState(''); const [ar, setAr] = useState(''); const [busy, setBusy] = useState(false);
+  const [q, setQ] = useState(''); const [low, setLow] = useState(false); const [err, setErr] = useState(''); const [act, setAct] = useState<{ id: string; kind: 'damage' | 'destroy'; barcode?: string } | null>(null); const [aq, setAq] = useState(''); const [ar, setAr] = useState(''); const [busy, setBusy] = useState(false); const [scanCode,setScanCode]=useState(''); const [scanCam,setScanCam]=useState(false);
   const [transfers,setTransfers]=useState<any[]>([]);const [sourceBranch,setSourceBranch]=useState(ctx.branches[0]?.id||'');const [destinationBranch,setDestinationBranch]=useState(ctx.branches[1]?.id||'');const [transferProduct,setTransferProduct]=useState('');const [transferQty,setTransferQty]=useState('1');const [transferLines,setTransferLines]=useState<Array<{product_id:string;qty:number}>>([]);const [transferNote,setTransferNote]=useState('');const [transferBusy,setTransferBusy]=useState(false);
   useEffect(() => { (async () => {
     const w = ((await db().from('warehouses').select('id,name,kind,branch_id').order('name')).data as Wh[]) || []; setWhs(w); const first = w.find((x) => x.id === ctx.warehouseId) || w.find((x) => x.kind !== 'damaged') || w[0]; if (first) setWh(first.id);
@@ -27,17 +29,40 @@ export default function StockView({ ctx }: { ctx: Ctx }) {
   const list = useMemo(() => rows.map((r) => ({ ...r, p: prods[r.product_id] })).filter((r) => r.p && (!q || r.p.name.includes(q) || r.p.sku.includes(q) || (locs[r.product_id] || '').includes(q)) && (!low || (r.p.reorder_level > 0 && r.qty <= r.p.reorder_level))).sort((a, b) => a.p.name.localeCompare(b.p.name, 'ar')), [rows, prods, q, low, locs]);
   const cur = whs.find((w) => w.id === wh);
   const run = async () => {
-    if (!act || !cur) return; const n = Number(aq); if (!(n > 0)) return setErr(t('اكتب كمية صحيحة')); const row = rows.find((r) => r.product_id === act.id); if (!row || n > row.qty) return setErr(t('الكمية أكبر من الرصيد'));
-    const dmg = whs.find((w) => w.kind === 'damaged' && w.branch_id === cur.branch_id); if (act.kind === 'damage' && !dmg) return setErr(t('مفيش مخزن هالك. ضيف مخزن من نوع «هالك» من شاشة المخازن.'));
-    setBusy(true); const base = { tenant_id: ctx.profile.tenant_id, product_id: act.id, kind: act.kind, created_by: ctx.profile.user_id, reason: ar.trim() || (act.kind === 'damage' ? 'نقل لهالك' : 'إعدام') };
-    const mv = [{ ...base, id: crypto.randomUUID(), warehouse_id: wh, qty: -n }, ...(act.kind === 'damage' ? [{ ...base, id: crypto.randomUUID(), warehouse_id: dmg!.id, qty: n }] : [])];
-    const { error } = await db().from('stock_movements').insert(mv); setBusy(false); if (error) return setErr(error.message); setAct(null); setAq(''); setAr(''); load();
+    if (!act || !cur) return;
+    const n = Number(aq); if (!(n > 0)) return setErr(t('اكتب كمية صحيحة'));
+    const row = rows.find((r) => r.product_id === act.id); if (!row || n > row.qty) return setErr(t('الكمية أكبر من الرصيد'));
+    setBusy(true); setErr('');
+    const result = act.kind === 'damage'
+      ? await db().rpc('nv_move_to_damaged',{p_product:act.id,p_source_warehouse:wh,p_qty:n,p_reason:ar.trim()||'نقل إلى مخزن الهالك',p_barcode:act.barcode||null})
+      : await db().rpc('nv_destroy_damaged',{p_product:act.id,p_damaged_warehouse:wh,p_qty:n,p_reason:ar.trim()||'إعدام نهائي للهالك',p_barcode:act.barcode||null});
+    setBusy(false);
+    if (result.error) return setErr(result.error.message.includes('insufficient_stock')||result.error.message.includes('insufficient_damaged_stock')?'الكمية المطلوبة أكبر من الرصيد المتاح.':result.error.message);
+    setAct(null); setAq(''); setAr(''); setScanCode('');
+    setErr(act.kind==='damage'?'تم نقل الكمية فعلياً إلى مخزن الهالك وتسجيل الحركة.':'تم الإعدام النهائي وتسجيل مواصفات الهالك في سجل التخلص.');
+    await load();
   };
+  const scanForDisposal = async (raw:string) => {
+    const code=raw.trim(); if(!code)return;
+    const {data,error}=await db().from('product_barcodes').select('product_id').eq('tenant_id',ctx.profile.tenant_id).eq('barcode',code).maybeSingle();
+    let productId=(data as any)?.product_id as string|undefined;
+    if(error)return setErr(error.message);
+    if(!productId){const hit=Object.values(prods).find(p=>p.sku===code);productId=hit?.id;}
+    const product=productId?prods[productId]:null;
+    if(!product)return setErr('الباركود غير مسجل لصنف في هذا النشاط.');
+    const row=rows.find(r=>r.product_id===productId);
+    if(!row||row.qty<=0)return setErr('الصنف لا يملك رصيداً في المخزن المحدد.');
+    setAct({id:productId,kind:cur?.kind==='damaged'?'destroy':'damage',barcode:code});
+    setAq('1');setAr('');setErr('تم التعرف على '+product.name+' — راجع الكمية والسبب ثم أكد العملية.');
+  };
+  useWedge((code)=>{void scanForDisposal(code);},canAct);
   const csv = () => downloadCsv('stock.csv', [[t('الصنف'), t('الكود'), t('الرصيد'), t('حد الطلب'), t('المكان')], ...list.map((r) => [r.p.name, r.p.sku, r.qty, r.p.reorder_level || '', locs[r.product_id] || ''])]);
   return (<div className="pos"><h3>{t('أرصدة المخزون')}</h3>{err && <div className="msg" onClick={() => setErr('')}>{err}</div>}
-    <div className="row"><select value={wh} onChange={(e) => setWh(e.target.value)}>{whs.map((w) => <option key={w.id} value={w.id}>{w.name}{w.branch_id?' — '+(ctx.branches.find(b=>b.id===w.branch_id)?.name||'فرع'):' — مخزن مركزي'}</option>)}</select><input placeholder={t('بحث بالاسم أو الكود أو المكان')} value={q} onChange={(e) => setQ(e.target.value)} /><label><input type="checkbox" checked={low} onChange={(e) => setLow(e.target.checked)} /> {t('النواقص فقط')}</label><button type="button" onClick={csv}>{t('تصدير Excel')}</button></div>
+    <div className="cards">{whs.map(w=><button key={w.id} type="button" className={wh===w.id?'bigcard on':'bigcard'} onClick={()=>setWh(w.id)}><b>{w.name}</b><small>{w.kind==='damaged'?'مخزن الهالك':w.kind==='main'?'مخزن رئيسي':w.kind==='returns'?'مرتجعات':w.kind==='transit'?'تحت النقل':'مخزن فرع'}</small></button>)}</div>
+    <div className="row"><input placeholder={t('بحث بالاسم أو الكود أو المكان')} value={q} onChange={(e) => setQ(e.target.value)} /><label><input type="checkbox" checked={low} onChange={(e) => setLow(e.target.checked)} /> {t('النواقص فقط')}</label><button type="button" onClick={csv}>{t('تصدير Excel')}</button><button type="button" onClick={()=>window.print()}>طباعة كشف المخزن</button></div>
+    {canAct&&<div className="card"><b>{cur?.kind==='damaged'?'مسح باركود للإعدام النهائي':'مسح باركود لنقل الصنف إلى الهالك'}</b><div className="row"><input dir="ltr" value={scanCode} onChange={e=>setScanCode(e.target.value)} placeholder="امسح الباركود أو اكتبه" onKeyDown={e=>{if(e.key==='Enter'){void scanForDisposal(scanCode);setScanCode('');}}}/><button type="button" onClick={()=>setScanCam(v=>!v)}>{scanCam?'إغلاق الكاميرا':'فتح الكاميرا'}</button></div>{scanCam&&<CameraScanner onCode={scanForDisposal} onClose={()=>setScanCam(false)}/>}</div>}
     <table><thead><tr><th>{t('الصنف')}</th><th>{t('الرصيد')}</th><th>{t('المكان')}</th>{canAct && <th />}</tr></thead><tbody>{list.map((r) => { const short = r.p.reorder_level > 0 && r.qty <= r.p.reorder_level; return (<tr key={r.product_id} style={short ? { background: 'var(--warn)' } : undefined}><td>{r.p.name}<br /><small>{r.p.sku}</small></td><td><b>{r.qty}</b> <small>{r.p.unit}</small>{short && <em className="ok" style={{ color: 'var(--bad)' }}> {t('ناقص')}</em>}</td><td>{locs[r.product_id] || '—'}</td>
-      {canAct && <td>{act?.id === r.product_id ? <span className="row"><input style={{ width: 70 }} inputMode="decimal" placeholder={t('الكمية')} value={aq} onChange={(e) => setAq(e.target.value)} /><input placeholder={t('السبب')} value={ar} onChange={(e) => setAr(e.target.value)} /><button className="pay" disabled={busy} onClick={run}>{act.kind === 'damage' ? t('نقل لهالك') : t('إعدام')}</button><button type="button" onClick={() => setAct(null)}>×</button></span> : <span className="row"><button type="button" disabled={r.qty <= 0} onClick={() => { setAct({ id: r.product_id, kind: 'damage' }); setAq(''); }}>{t('هالك')}</button><button type="button" disabled={r.qty <= 0} onClick={() => { setAct({ id: r.product_id, kind: 'destroy' }); setAq(''); }}>{t('إعدام')}</button></span>}</td>}</tr>); })}</tbody></table>
+      {canAct && <td>{act?.id === r.product_id ? <span className="row"><input style={{ width: 70 }} inputMode="decimal" placeholder={t('الكمية')} value={aq} onChange={(e) => setAq(e.target.value)} /><input placeholder={t('السبب')} value={ar} onChange={(e) => setAr(e.target.value)} /><button className="pay" disabled={busy} onClick={run}>{busy?'جاري التنفيذ…':act.kind === 'damage' ? t('تأكيد النقل للهالك') : t('تأكيد الإعدام النهائي')}</button><button type="button" onClick={() => setAct(null)}>×</button></span> : <span className="row">{cur?.kind==='damaged' ? <button type="button" disabled={r.qty <= 0} onClick={() => { setAct({ id: r.product_id, kind: 'destroy' }); setAq(''); }}>{t('إعدام نهائي')}</button> : <button type="button" disabled={r.qty <= 0} onClick={() => { setAct({ id: r.product_id, kind: 'damage' }); setAq(''); }}>{t('نقل إلى مخزن الهالك')}</button>}</span>}</td>}</tr>); })}</tbody></table>
     {!list.length && <small>{t('مفيش أصناف تطابق البحث.')}</small>}
     {ctx.branches.length>1&&canAct&&<section className="card"><h3>تحويل مخزون بين الفروع</h3><p>الشحن يخصم الكمية من مخازن الفرع المرسل وينقلها إلى مخزن «تحت التحويل». لا تدخل رصيد الفرع المستلم إلا بعد تأكيد الاستلام.</p><div className="row"><label>من فرع<select value={sourceBranch} onChange={e=>setSourceBranch(e.target.value)}>{ctx.branches.map(b=><option key={b.id} value={b.id}>{b.name}</option>)}</select></label><label>إلى فرع<select value={destinationBranch} onChange={e=>setDestinationBranch(e.target.value)}>{ctx.branches.filter(b=>b.id!==sourceBranch).map(b=><option key={b.id} value={b.id}>{b.name}</option>)}</select></label></div><div className="row"><select value={transferProduct} onChange={e=>setTransferProduct(e.target.value)}><option value="">اختار الصنف</option>{Object.values(prods).map(p=><option key={p.id} value={p.id}>{p.name} · {p.sku}</option>)}</select><input style={{width:100}} inputMode="decimal" value={transferQty} onChange={e=>setTransferQty(e.target.value)} placeholder="الكمية"/><button type="button" onClick={addTransferLine}>إضافة للصنف</button></div>{transferLines.map(x=><div className="row" key={x.product_id}><span>{prods[x.product_id]?.name||x.product_id} × {x.qty}</span><button type="button" onClick={()=>setTransferLines(v=>v.filter(y=>y.product_id!==x.product_id))}>حذف</button></div>)}<input placeholder="ملاحظات التحويل (اختياري)" value={transferNote} onChange={e=>setTransferNote(e.target.value)}/><button className="pay" type="button" disabled={transferBusy||!transferLines.length||sourceBranch===destinationBranch} onClick={createTransfer}>{transferBusy?'جاري التنفيذ…':'شحن التحويل'}</button><h4>سجل التحويلات</h4>{transfers.length?transfers.map(x=><div className="tile" key={x.id}><div className="row"><b>تحويل #{x.transfer_no}</b><span className="chip">{x.status==='received'?'تم الاستلام':x.status==='in_transit'?'في الطريق':'ملغي'}</span></div><div>{x.source_branch} ← {x.destination_branch}</div><ul>{(x.items||[]).map((i:any)=> <li key={i.product_id}>{i.product_name} × {i.qty} {i.unit}</li>)}</ul>{x.notes&&<small>{x.notes}</small>}{x.status==='in_transit'&&(ctx.profile.role==='cfo'||ctx.branches.some(b=>b.id===x.destination_branch_id))&&<button type="button" className="pay" disabled={transferBusy} onClick={()=>receiveTransfer(x.id)}>تأكيد استلام الفرع</button>}</div>):<small>لا توجد تحويلات بين الفروع حتى الآن.</small>}</section>}
     </div>);
