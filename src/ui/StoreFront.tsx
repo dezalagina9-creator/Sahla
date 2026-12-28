@@ -126,12 +126,13 @@ export default function StoreFront({ d, cfg, prods, svcs, more, busy, onMore, on
   const compositionTotal=compositionLines.reduce((sum,p)=>sum+Number(p.unit_price||0)*(compositionQty[p.id]||0),0);
   const addCompositionToCart=()=>{
     if(!compositionLines.length){setOrderMsg('اختار مكونات التكوين أولاً.');return;}
-    for(const part of compositionLines){
-      const product=activeProds.find(p=>p.id===part.product_id);
-      const qty=compositionQty[part.id]||0;
-      if(!product||product.is_available===false||product.available_qty===undefined||qty+(cart[part.product_id]||0)>product.available_qty){setOrderMsg('الكمية المتاحة تغيرت في هذا الفرع. راجع المكونات قبل الإضافة.');return;}
+    const additions:Record<string,number>={};
+    for(const part of compositionLines)additions[part.product_id]=(additions[part.product_id]||0)+(compositionQty[part.id]||0);
+    for(const [productId,qty] of Object.entries(additions)){
+      const product=activeProds.find(p=>p.id===productId);
+      if(!product||product.is_available===false||product.available_qty===undefined||qty+(cart[productId]||0)>Math.min(99,product.available_qty)){setOrderMsg('الكمية المتاحة تغيرت في هذا الفرع أو تجاوزت حد الطلب. راجع المكونات قبل الإضافة.');return;}
     }
-    setCart(prev=>{const next={...prev};for(const part of compositionLines)next[part.product_id]=(next[part.product_id]||0)+(compositionQty[part.id]||0);return next;});
+    setCart(prev=>{const next={...prev};for(const [productId,qty] of Object.entries(additions))next[productId]=(next[productId]||0)+qty;return next;});
     setOrderMsg('تمت إضافة مكونات التكوين إلى سلة هذا الفرع.');
   };
   const startCustomerOAuth=async(provider:'google'|'apple')=>{setOauthBusy(true);setOrderMsg('');try{sessionStorage.setItem('sahla-pending-checkout-'+d.id,JSON.stringify({cart,branch:selectedBranchId,fulfillment,address:deliveryAddress,payment:checkoutPayment,customerName,customerPhone}));const {error}=await db().auth.signInWithOAuth({provider,options:{redirectTo:location.href,queryParams:provider==='google'?{prompt:'select_account'}:undefined}});if(error)throw error;}catch(error:any){setOauthBusy(false);setOrderMsg(error?.message||'تعذر بدء تسجيل الدخول. حاول مرة أخرى.');}};
