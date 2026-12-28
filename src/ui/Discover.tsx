@@ -1,9 +1,10 @@
 import { getPosition, geoError } from './geo';
-import { useEffect, useState, type ReactNode } from 'react';
+import { lazy, Suspense, useEffect, useState, type ReactNode } from 'react';
 import { DIR_SECTIONS, searchActivities, fmtKm, normalizeStore, type PubCategory, type DirSection } from '../core';
 import { GI } from './icons';
 import { pushBack, hasBack as navHas, goBack } from './nav';
-import StoreFront, { type SProd, type SSvc } from './StoreFront';
+import type { SProd, SSvc } from './StoreFront';
+const StoreFront = lazy(() => import('./StoreFront'));
 import { db } from './cloud';
 import { useLang } from './i18n';
 interface Item { id: string; name: string; code: string | null; category: PubCategory; subcategory: string | null; logo_url: string | null; cover_url?: string | null; gallery_urls?: string[]; recommendation_score?: number; business_type?: string; address: string | null; phone: string | null; whatsapp: string | null; delivers: boolean; hours: string | null; distance_km: number | null; rating_average?: number; rating_count?: number; visits_30d?: number; orders_30d?: number; sold_units_30d?: number; rank_score?: number }
@@ -144,5 +145,9 @@ function Detail({ id, onBack, onOrder, pos, initialBranchId }: { id: string; onB
   }
   if (!p) return <Shell title="مش متاح" onBack={onBack}><div className="msg">النشاط ده مش متاح دلوقتي.</div></Shell>;
   const cfg = normalizeStore(p.store, p.activities || []);
-  return (<Shell title={p.name} onBack={onBack}>{detailError && <div className="msg">{detailError}</div>}<StoreFront d={{ ...p, id: p.id, description: p.description, show_catalog: p.show_catalog, activities: p.activities || [] }} cfg={cfg} prods={prods} svcs={svcs} more={more} busy={busy} onMore={() => loadP(prods.length)} onOrder={onOrder} pos={pos} initialBranchId={initialBranchId} /></Shell>);
+  return (<Shell title={p.name} onBack={onBack}>{detailError && <div className="msg">{detailError}</div>}
+    <Suspense fallback={<div className="sf-quick-hero">{p.cover_url && <img src={p.cover_url} alt="" fetchPriority="high" loading="eager" decoding="async" />}<div className="sf-quick-shade" /><div className="sf-quick-brand">{p.logo_url && <img src={p.logo_url} alt="" />}<b>{p.name}</b></div></div>}>
+      <StoreFront d={{ ...p, id: p.id, description: p.description, show_catalog: p.show_catalog, activities: p.activities || [] }} cfg={cfg} prods={prods} svcs={svcs} more={more} busy={busy} onMore={() => loadP(prods.length)} onOrder={onOrder} pos={pos} initialBranchId={initialBranchId} />
+    </Suspense>
+  </Shell>);
 }
