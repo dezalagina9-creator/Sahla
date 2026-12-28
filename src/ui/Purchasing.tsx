@@ -17,16 +17,17 @@ export default function Purchasing({ ctx }: { ctx: Ctx }) {
   const [pos, setPos] = useState<Po[]>([]); const [lines, setLines] = useState<Line[]>([]); const [supplier, setSupplier] = useState(''); const [wh, setWh] = useState(ctx.warehouseId || '');
   const [pay, setPay] = useState<'cash' | 'bank' | 'credit'>('cash'); const [msg, setMsg] = useState(''); const [busy, setBusy] = useState(false); const [q, setQ] = useState(''); const [found, setFound] = useState<any[]>([]);
   const [costs, setCosts] = useState<Record<string, number>>({});
+  const [requestKey, setRequestKey] = useState(() => crypto.randomUUID());
 
   const load = async () => {
-    const [l, s, w, p, pr] = await Promise.all([db().rpc('nv_low_stock',{p_branch_id:stockBranchId||null}), db().from('suppliers').select('id,name').order('name').limit(500), db().from('warehouses').select('id,name,kind,branch_id').order('name'),
-      db().from('purchase_orders').select('id,status,pay_kind,total,created_at,supplier_id,warehouse_id').order('created_at', { ascending: false }).limit(100), db().from('products').select('id,cost').limit(2000)]);
+    const [l, s, w, p, pr] = await Promise.all([db().rpc('nv_low_stock',{p_branch_id:stockBranchId||null}), db().from('suppliers').select('id,name').eq('tenant_id',tid).order('name').limit(500), db().from('warehouses').select('id,name,kind,branch_id').eq('tenant_id',tid).order('name'),
+      db().from('purchase_orders').select('id,status,pay_kind,total,created_at,supplier_id,warehouse_id').eq('tenant_id',tid).order('created_at', { ascending: false }).limit(100), db().from('products').select('id,cost').eq('tenant_id',tid).limit(2000)]);
     const all=(w.data||[]) as {id:string;name:string;kind:string;branch_id:string|null}[];setAllWhs(all);const wl=all.filter(x=>x.kind==='branch'&&x.branch_id===stockBranchId);setWhs(wl);if(!wl.some(x=>x.id===wh))setWh(wl[0]?.id||'');
     setLow((l.data as Low[]) || []); setSup(s.data || []);setPos(((p.data as Po[])||[]).filter(po=>all.find(x=>x.id===po.warehouse_id)?.branch_id===stockBranchId));
     setCosts(Object.fromEntries((pr.data || []).map((r: any) => [r.id, Number(r.cost) || 0])));
   };
   useEffect(() => { load(); }, [stockBranchId]);
-  useEffect(() => { if (q.trim().length < 2) { setFound([]); return; } const id = setTimeout(async () => { const { data } = await db().from('products').select('id,name,cost,unit').ilike('name', `%${q.trim().replace(/[%_]/g, '')}%`).limit(8); setFound(data || []); }, 250); return () => clearTimeout(id); }, [q]);
+  useEffect(() => { if (q.trim().length < 2) { setFound([]); return; } const id = setTimeout(async () => { const { data } = await db().from('products').select('id,name,cost,unit').eq('tenant_id',tid).ilike('name', `%${q.trim().replace(/[%_]/g, '')}%`).limit(8); setFound(data || []); }, 250); return () => clearTimeout(id); }, [q]);
 
   const add = (id: string, name: string, qty: number, cost: number) => setLines((ls) => ls.some((x) => x.product_id === id) ? ls : [...ls, { product_id: id, name, qty: String(qty), cost: cost ? (cost / 100).toFixed(2) : '' }]);
   const addAllLow = () => low.forEach((r) => add(r.product_id, r.name, Math.max(1, Math.ceil(r.reorder_level * 2 - r.qty)), costs[r.product_id] || 0));
@@ -34,18 +35,28 @@ export default function Purchasing({ ctx }: { ctx: Ctx }) {
 
   const save = async (receive: boolean) => {
     if (!lines.length || !wh || !whs.some(w=>w.id===wh&&w.branch_id===stockBranchId)) return setMsg(t('اختار مخزن الفرع الصحيح وأضف أصنافاً'));
-    if (lines.some((l) => !(Number(l.qty) > 0))) return setMsg(t('الكمية لازم تكون أكبر من صفر'));
+    if (lines.some((l) => !(Number(l.qty) > 0) || !Number.isFinite(Number(l.qty)) || Number(l.qty)>1000000000)) return setMsg(t('راجع الكميات: لازم تكون أرقامًا أكبر من صفر'));
+    if (lines.some((l) => !Number.isFinite(Number(l.cost)) || Number(l.cost)<0)) return setMsg(t('راجع تكلفة الشراء لكل صنف'));
     if (pay === 'credit' && !supplier) return setMsg(t('الشراء الآجل لازم يتحدد له مورد'));
-    setBusy(true); const id = crypto.randomUUID();
-    const { error } = await db().from('purchase_orders').insert({ id, tenant_id: tid, supplier_id: supplier || null, warehouse_id: wh, pay_kind: pay, total: Math.round(total) });
-    if (error) { setBusy(false); return setMsg(error.message); }
-    const { error: e2 } = await db().from('purchase_lines').insert(lines.map((l) => ({ tenant_id: tid, po_id: id, product_id: l.product_id, qty: Number(l.qty), unit_cost: toMinor(l.cost || 0) })));
-    if (e2) { setBusy(false); return setMsg(e2.message); }
-    if (receive) { const { error: e3 } = await db().rpc('nv_receive_po', { p_po: id }); if (e3) { setBusy(false); return setMsg(e3.message); } }
-    setBusy(false); setLines([]); setMsg(receive ? t('تم الاستلام وزاد رصيد المخزن.') : t('اتحفظ أمر الشراء.')); load();
+    setBusy(true);
+    const { data, error } = await db().rpc('nv_create_purchase_order', {
+      p_supplier: supplier || null,
+      p_warehouse: wh,
+      p_pay_kind: pay,
+      p_lines: lines.map((l) => ({ product_id: l.product_id, qty: Number(l.qty), unit_cost: toMinor(l.cost || 0) })),
+      p_receive: receive,
+      p_request_key: requestKey
+    });
+    setBusy(false);
+    if (error) return setMsg(error.message);
+    const result = data as any;
+    setRequestKey(crypto.randomUUID());
+    setLines([]);
+    setMsg(result?.duplicate ? t('أمر الشراء ده اتسجل بالفعل.') : receive ? t('تم استلام أمر الشراء وترحيله للمخزون والمحاسبة.') : t('اتحفظ أمر الشراء كمسودة.'));
+    await load();
   };
   const receive = async (id: string) => { setBusy(true); const { error } = await db().rpc('nv_receive_po', { p_po: id }); setBusy(false); setMsg(error ? error.message : t('تم الاستلام وزاد رصيد المخزن.')); load(); };
-  const cancel = async (id: string) => { await db().from('purchase_orders').update({ status: 'cancelled' }).eq('id', id).eq('status', 'draft'); load(); };
+  const cancel = async (id: string) => { await db().from('purchase_orders').update({ status: 'cancelled' }).eq('tenant_id',tid).eq('id', id).eq('status', 'draft'); load(); };
   const st = (s: string) => s === 'draft' ? t('مسودة') : s === 'received' ? t('مستلم') : t('ملغي');
   const whName = (id: string) => {const w=allWhs.find(x=>x.id===id);return w ? w.name+(w.branch_id?' — '+(ctx.branches.find(b=>b.id===w.branch_id)?.name||'فرع'):'') : '';};
   const supName = (id: string | null) => sup.find((s) => s.id === id)?.name || '—';
