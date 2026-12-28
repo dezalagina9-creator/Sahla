@@ -40,7 +40,7 @@ function Billing() {
       db().from('platform_settings').upsert({key:'price_per_branch',value:String(Math.round(Number(price||0)*100))}),
       db().from('platform_settings').upsert({key:'branch_discount_tiers',value:JSON.stringify(normalized)})
     ]);
-    const error=results.find(x=>x.error)?.error; setMsg(error?.message||'تم حفظ السعر العام وشرائح الخصم.');
+    const error=results.find(x=>x.error)?.error; setMsg(error?.message||'تم حفظ السعر العام وشرائح الخصم.'); if(!error) await load();
   };
   const addTier=()=>setTiers(v=>[...v,{min_branches:'5',discount_percent:'5',valid_from:'',valid_until:''}]);
   const editTier=(i:number,patch:Partial<Tier>)=>setTiers(v=>v.map((x,n)=>n===i?{...x,...patch}:x));
