@@ -45,10 +45,19 @@ export default function Admin() {
   };
   const loadVisitors = async () => {
     setVisitorBusy(true); setVisitorError('');
-    const { data, error } = await db().functions.invoke('admin-directory', { body: { action: 'list_visitors' } });
-    if (error || data?.error) setVisitorError(error?.message || data?.error || 'تعذر تحميل حسابات الزوار');
-    else setVisitors((data?.visitors || []) as Visitor[]);
-    setVisitorBusy(false);
+    try {
+      const { data, error } = await db().functions.invoke('admin-directory', { body: { action: 'list_visitors' } });
+      if (error) {
+        let detail = error.message || 'تعذر تحميل حسابات الزوار';
+        try { const response = (error as any).context; const payload = response?.clone ? await response.clone().json() : null; if (payload?.error) detail = String(payload.error); } catch { /* keep the SDK error */ }
+        setVisitorError(detail);
+      } else if (data?.error) setVisitorError(String(data.error));
+      else setVisitors((data?.visitors || []) as Visitor[]);
+    } catch (error: any) {
+      setVisitorError(error?.message || 'تعذر تحميل حسابات الزوار');
+    } finally {
+      setVisitorBusy(false);
+    }
   };
   const loadSel = async (t: T) => { setSel(t); setBranches((await db().from('branches').select('*').eq('tenant_id', t.id).order('name')).data || []); };
   useEffect(() => { loadT(); }, []);
