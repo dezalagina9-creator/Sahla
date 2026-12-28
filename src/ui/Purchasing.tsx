@@ -26,8 +26,8 @@ export default function Purchasing({ ctx }: { ctx: Ctx }) {
     setLow((l.data as Low[]) || []); setSup(s.data || []);setPos(((p.data as Po[])||[]).filter(po=>all.find(x=>x.id===po.warehouse_id)?.branch_id===stockBranchId));
     setCosts(Object.fromEntries((pr.data || []).map((r: any) => [r.id, Number(r.cost) || 0])));
   };
-  useEffect(() => { load(); }, [stockBranchId]);
-  useEffect(() => { if (q.trim().length < 2) { setFound([]); return; } const id = setTimeout(async () => { const { data } = await db().from('products').select('id,name,cost,unit').eq('tenant_id',tid).ilike('name', `%${q.trim().replace(/[%_]/g, '')}%`).limit(8); setFound(data || []); }, 250); return () => clearTimeout(id); }, [q]);
+  useEffect(() => { load(); }, [stockBranchId,tid]);
+  useEffect(() => { if (q.trim().length < 2) { setFound([]); return; } const id = setTimeout(async () => { const { data } = await db().from('products').select('id,name,cost,unit').eq('tenant_id',tid).ilike('name', `%${q.trim().replace(/[%_]/g, '')}%`).limit(8); setFound(data || []); }, 250); return () => clearTimeout(id); }, [q,tid]);
 
   const add = (id: string, name: string, qty: number, cost: number) => setLines((ls) => ls.some((x) => x.product_id === id) ? ls : [...ls, { product_id: id, name, qty: String(qty), cost: cost ? (cost / 100).toFixed(2) : '' }]);
   const addAllLow = () => low.forEach((r) => add(r.product_id, r.name, Math.max(1, Math.ceil(r.reorder_level * 2 - r.qty)), costs[r.product_id] || 0));
