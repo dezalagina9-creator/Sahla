@@ -27,6 +27,7 @@ create or replace function public.get_store_branch_transfer_account(p_tenant_id 
 returns jsonb language sql stable security definer set search_path=public as $$
  select coalesce((
   select jsonb_build_object(
+   'branch_id',a.branch_id,
    'is_enabled',a.is_enabled,
    'instapay_address',a.instapay_address,
    'mobile_wallet_number',a.mobile_wallet_number,
