@@ -10,10 +10,10 @@ const ymd = (d: Date) => d.toISOString().slice(0, 10);
 export default function Hr({ ctx, screen }: { ctx: Ctx; screen: 'hr_employees' | 'hr_devices' | 'hr_attendance' | 'hr_payroll' }) {
   return screen === 'hr_employees' ? <Employees ctx={ctx} /> : screen === 'hr_devices' ? <Devices ctx={ctx} /> : screen === 'hr_attendance' ? <Attendance ctx={ctx} /> : <Payroll ctx={ctx} />;
 }
-const useEmps = () => { const [emps, setEmps] = useState<Emp[]>([]); const load = async () => { const { data } = await db().from('employees').select('*').order('name'); setEmps(data || []); }; useEffect(() => { load(); }, []); return { emps, load }; };
+const useEmps = (ctx:Ctx) => { const [emps, setEmps] = useState<Emp[]>([]); const load = async () => { let q=db().from('employees').select('*').eq('tenant_id',ctx.profile.tenant_id).order('name'); const branchIds=ctx.profile.branch_ids||[]; if(ctx.profile.role!=='cfo'&&ctx.profile.role!=='super_admin'&&branchIds.length)q=q.in('branch_id',branchIds); const { data,error } = await q; if(!error)setEmps(data || []); }; useEffect(() => { load(); }, [ctx.profile.tenant_id,(ctx.profile.branch_ids||[]).join(','),ctx.profile.role]); return { emps, load }; };
 
 function Employees({ ctx }: { ctx: Ctx }) {
-  const { emps, load } = useEmps(); const [f, setF] = useState({ name: '', code: '', job: '', salary: '', pin: '', hire: '', branch: ctx.profile.branch_ids?.[0] || ctx.branches[0]?.id || '' }); const [msg, setMsg] = useState('');
+  const { emps, load } = useEmps(ctx); const [f, setF] = useState({ name: '', code: '', job: '', salary: '', pin: '', hire: '', branch: ctx.profile.branch_ids?.[0] || ctx.branches[0]?.id || '' }); const [msg, setMsg] = useState('');
   const add = async () => { if (!f.name.trim()) return setMsg('اكتب الاسم'); const { error } = await db().from('employees').insert({ tenant_id: ctx.profile.tenant_id, branch_id: f.branch || null, name: f.name.trim(), code: f.code || null, job_title: f.job || null, salary: toMinor(f.salary || 0), fingerprint_pin: f.pin.trim() || null, hire_date: f.hire || null }); if (error) return setMsg(error.message.includes('emp_pin_uq') ? 'رقم البصمة مستخدم لموظف تاني' : error.message); setF({ ...f, name: '', code: '', job: '', salary: '', pin: '', hire: '' }); setMsg('اتضاف الموظف'); load(); };
   const toggle = async (e: Emp) => { await db().from('employees').update({ is_active: !e.is_active }).eq('id', e.id); load(); };
   const k = (key: keyof typeof f, ph: string, t = 'text') => <input type={t} placeholder={ph} value={f[key]} onChange={(e) => setF({ ...f, [key]: e.target.value })} />;
@@ -65,7 +65,7 @@ function DeviceSetup() {
 }
 
 function Attendance({ ctx }: { ctx: Ctx }) {
-  const { emps } = useEmps(); const [from, setFrom] = useState(ymd(new Date(Date.now() - 6 * 864e5))); const [to, setTo] = useState(ymd(new Date())); const [emp, setEmp] = useState(''); const [rows, setRows] = useState<any[]>([]); const [msg, setMsg] = useState('');
+  const { emps } = useEmps(ctx); const [from, setFrom] = useState(ymd(new Date(Date.now() - 6 * 864e5))); const [to, setTo] = useState(ymd(new Date())); const [emp, setEmp] = useState(''); const [rows, setRows] = useState<any[]>([]); const [msg, setMsg] = useState('');
   const load = async () => { let q = db().from('att_logs').select('employee_id,pin,ts').gte('ts', from + ' 00:00:00').lt('ts', ymd(new Date(new Date(to).getTime() + 864e5)) + ' 00:00:00').order('ts').limit(20000); if (emp) q = q.eq('employee_id', emp); const { data, error } = await q; if (error) setMsg(error.message); setRows(data || []); }; useEffect(() => { load(); }, [from, to, emp]);
   const view = useMemo(() => { const by = new Map<string, string[]>(); rows.forEach((r) => { const k = r.employee_id || 'pin:' + r.pin; by.set(k, [...(by.get(k) || []), String(r.ts).replace('T', ' ')]); });
     return [...by.entries()].flatMap(([k, ts]) => { const e = emps.find((x) => x.id === k); return dailyPunches(ts).map((d) => ({ name: e?.name || 'غير مربوط (بصمة ' + k.replace('pin:', '') + ')', ...d, wd: WEEKDAYS[new Date(d.date + 'T00:00:00Z').getUTCDay()] })); }).sort((a, b) => (a.date < b.date ? 1 : -1)); }, [rows, emps]);
