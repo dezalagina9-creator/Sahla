@@ -7,7 +7,7 @@ export interface StoreData { id?: string; name: string; code: string | null; des
 export interface SProd { id: string; name: string; price: number; category: string | null; unit: string; image_url?: string | null; available_qty?: number; is_available?: boolean }
 interface StoreBranch { id: string; name: string; store_name: string; address: string | null; description?:string|null; logo_url?:string|null; cover_url?:string|null; phone?:string|null; whatsapp?:string|null; lat?:number|null; lng?:number|null; hours?:string|null; delivery_enabled: boolean; pickup_enabled: boolean; delivery_fee: number; minimum_order: number }
 export interface SSvc { id: string; name: string; price: number; duration_min: number }
-const digits = (s: string | null) => (s || '').replace(/\D/g, '');
+const digits = (s?: string | null) => (s || '').replace(/\D/g, '');
 const safeImg = (u?: string | null) => (u && /^https:\/\//i.test(u) ? u : '');
 const ERR: Record<string, string> = { bad_name: 'اكتب اسمك (حرفين على الأقل)', bad_phone: 'رقم التليفون غير صحيح', bad_time: 'اختار ميعاد صحيح في المستقبل', too_many: 'عندك طلبات كتير النهاردة. هنتواصل معاك قريب.', busy: 'النشاط عليه طلبات كتير دلوقتي. جرّب بعد شوية أو كلّمهم تليفون.', unavailable: 'النشاط مش بيستقبل طلبات دلوقتي', need_date: 'اختار تاريخ الوصول والمغادرة' };
 const localInput = (d: Date) => new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
