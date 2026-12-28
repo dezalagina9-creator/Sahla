@@ -113,7 +113,7 @@ function Payroll({ ctx }: { ctx: Ctx }) {
     for (const e of list) {
       const attended=new Set((data || []).filter((r: any) => r.employee_id === e.id).map((r: any) => String(r.ts).slice(0, 10)));
       const employeeLeaves=leaves.filter((l:any)=>l.employee_id===e.id);
-      const unpaidLeaveWeights=new Map<string,number>();
+      const unpaidLeaveWeights=new Map<string,number>(); const paidLeaveDates=new Set<string>();
       for(const leave of employeeLeaves){
         const from=leave.start_date>monthStart?leave.start_date:monthStart;
         const to=leave.end_date<monthEnd?leave.end_date:monthEnd;
@@ -126,10 +126,11 @@ function Payroll({ ctx }: { ctx: Ctx }) {
         for(let d=new Date(from+'T00:00:00Z'),end=new Date(to+'T00:00:00Z');d<=end;d.setUTCDate(d.getUTCDate()+1)){
           const date=d.toISOString().slice(0,10);
           const scheduled=!weekOff.includes(d.getUTCDay())&&!hol.includes(date);
-          if(leave.leave_type==='unpaid'&&scheduled&&!attended.has(date))unpaidLeaveWeights.set(date,Math.max(unpaidLeaveWeights.get(date)||0,weight));
+          if(scheduled&&!attended.has(date)){if(leave.leave_type==='unpaid')unpaidLeaveWeights.set(date,Math.max(unpaidLeaveWeights.get(date)||0,weight));else paidLeaveDates.add(date);}
           attended.add(date);
         }
       }
+      for(const date of paidLeaveDates)unpaidLeaveWeights.delete(date);
       const unpaidLeaveDays=Array.from(unpaidLeaveWeights.values()).reduce((sum,n)=>sum+n,0);
       const st: MonthStats = monthStats(y, m, weekOff, hol, attended, today, e.hire_date || undefined);
       const dailyRate=basis==='thirty'?Number(e.salary)/30:Number(e.salary)/Math.max(1,st.scheduledDays);
