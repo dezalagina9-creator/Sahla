@@ -199,6 +199,7 @@ function BookingDone({ d, track, wa, onClose }: { d: StoreData; track: string; w
     setReviewBusy(true); setReviewMsg('');
     const { error } = await db().rpc('pub_submit_service_review', { p_track: track, p_phone: reviewPhone, p_rating: reviewRating, p_body: reviewBody.trim() || null });
     setReviewBusy(false);
+    if (!error) setReviewSent(true);
     setReviewMsg(error ? (error.message.includes('review_already_exists') ? 'تم إرسال تقييم لهذا الحجز من قبل.' : error.message.includes('booking_not_completed') ? 'التقييم متاح بعد إتمام الحجز فقط.' : 'تعذر التحقق من الحجز. راجع رقم الهاتف وحاول مرة أخرى.') : 'وصل تقييمك وهو الآن قيد المراجعة. شكراً لك.');
   };
   if (gone) return (<><b>الحجز مش موجود</b><div className="row"><button type="button" onClick={onClose}>إغلاق</button></div></>);
