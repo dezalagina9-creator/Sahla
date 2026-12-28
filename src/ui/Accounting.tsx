@@ -68,6 +68,7 @@ export default function Accounting({ ctx, screen, allowed }: { ctx: Ctx; screen:
       db().rpc('finance_trial_balance', { p_from: section === 'acc_profit_loss' ? (from || null) : null, p_to: to || today(), p_branch_id: branch || null }),
       expenseQuery,
       transferQuery,
+      dailyQuery,
     ]);
     setBusy(false);
     if (a.error) return setMsg(a.error.message);
