@@ -68,12 +68,14 @@ Deno.serve(async (req: Request) => {
   if (body?.action !== 'list_visitors') return json({ error: 'أمر غير معروف' }, 400);
 
   try {
-    const [stores, restaurants, tenants, storeOrders, restOrders, users] = await Promise.all([
+    const [stores, restaurants, serviceClients, tenants, storeOrders, restOrders, serviceBookings, users] = await Promise.all([
       readAll(admin, 'store_customers', 'id,tenant_id,phone,name,created_at,auth_user_id,email,avatar_url,auth_provider'),
       readAll(admin, 'rest_customers', 'id,tenant_id,phone,name,created_at'),
+      readAll(admin, 'svc_clients', 'id,tenant_id,name,phone,created_at'),
       readAll(admin, 'tenants', 'id,name,business_type'),
       readAll(admin, 'store_orders', 'id,tenant_id,customer_id,total,created_at,status'),
       readAll(admin, 'rest_orders', 'id,tenant_id,customer_id,total,created_at,status'),
+      readAll(admin, 'svc_bookings', 'id,tenant_id,client_id,price,paid,starts_at,created_at,status'),
       readAuthUsers(admin),
     ]);
 
@@ -81,6 +83,7 @@ Deno.serve(async (req: Request) => {
     const userMap = new Map(users.map((u: any) => [u.id, u]));
     const storeMap = orderStats(storeOrders);
     const restaurantMap = orderStats(restOrders);
+    const serviceMap = orderStats(serviceBookings.map((b: any) => ({ customer_id: b.client_id, total: b.paid || 0, created_at: b.starts_at || b.created_at })));
 
     const storeVisitors = stores.map((customer: any) => {
       const tenant: any = tenantMap.get(customer.tenant_id) || {};
@@ -125,11 +128,32 @@ Deno.serve(async (req: Request) => {
       };
     });
 
-    const visitors = [...storeVisitors, ...restaurantVisitors]
+    const serviceVisitors = serviceClients.map((customer: any) => {
+      const tenant: any = tenantMap.get(customer.tenant_id) || {};
+      const stats = serviceMap.get(customer.id) || { count: 0, total: 0, last: null };
+      return {
+        id: customer.id,
+        kind: 'service',
+        name: customer.name || 'عميل خدمات',
+        email: null,
+        phone: customer.phone || '',
+        provider: 'حجز خدمة',
+        avatar_url: null,
+        tenant_id: customer.tenant_id,
+        tenant_name: tenant.name || 'نشاط خدمات غير معروف',
+        business_type: tenant.business_type || 'service',
+        created_at: customer.created_at,
+        order_count: stats.count,
+        total_spent: stats.total,
+        last_order_at: stats.last,
+      };
+    });
+
+    const visitors = [...storeVisitors, ...restaurantVisitors, ...serviceVisitors]
       .sort((a: any, b: any) => String(b.created_at || '').localeCompare(String(a.created_at || '')));
     return json({
       visitors,
-      counts: { total: visitors.length, stores: storeVisitors.length, restaurants: restaurantVisitors.length },
+      counts: { total: visitors.length, stores: storeVisitors.length, restaurants: restaurantVisitors.length, services: serviceVisitors.length },
     });
   } catch (error: any) {
     return json({ error: error?.message || 'تعذر تحميل حسابات الزوار' }, 500);
