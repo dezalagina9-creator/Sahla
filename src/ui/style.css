@@ -778,3 +778,12 @@ input::placeholder,textarea::placeholder{color:var(--ink2);opacity:.75}
 @keyframes sahla-right-handoff{0%{transform:translateX(8px) rotate(1deg)}55%{transform:translateX(-4px) rotate(-.5deg)}100%{transform:none}}
 @keyframes sahla-handshake-ring{0%{opacity:0;transform:translate(-50%,-50%) scale(.45)}35%{opacity:.9}100%{opacity:0;transform:translate(-50%,-50%) scale(2.6)}}
 @media(prefers-reduced-motion:reduce){.sahla-handoff,.sahla-handshake-pulse{animation:none!important;opacity:0!important;transform:none!important}}
+
+/* Remove decorative gradients from application surfaces; uploaded photos remain intact. */
+.login,.sp,.sahla-splash-art,.shopc-visual,.shopc-placeholder,.sf-hero,.sf-showcase .sf-hero,.sf-stage,.review{background-image:none!important}
+.shopc-visual,.shopc-placeholder,.sf-hero,.sf-showcase .sf-hero{background-color:var(--petrol)!important}
+.sf-stage{background-color:var(--soft)!important}
+:root[data-theme="dark"] .shopc-visual,
+:root[data-theme="dark"] .shopc-placeholder,
+:root[data-theme="dark"] .sf-hero,
+:root[data-theme="dark"] .sf-showcase .sf-hero{background-color:#111113!important}
