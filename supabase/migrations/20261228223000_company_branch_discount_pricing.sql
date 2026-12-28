@@ -61,6 +61,8 @@ begin
   'bank_info',(select value from public.platform_settings where key='bank_info'),
   'price_per_branch',tenant_base_price,'platform_price_per_branch',base_price,
   'company_price_override',t.monthly_fee_override,'branch_discount_percent',discount_percent,
+  'active_branches',active_count,'override_branches',override_count,'base_price_slots',base_slots,
+  'override_total',override_total,'discounted_base_total',monthly_total-override_total,
   'monthly_total',monthly_total,
   'last_request',case when pr.id is null then null else jsonb_build_object(
     'status',pr.status,'reference',pr.reference,'months',pr.months,'amount',pr.amount,'created_at',pr.created_at) end
