@@ -33,7 +33,7 @@ export default function Admin() {
     const { data: b, error } = await db().from('branches').insert({ tenant_id: tid, name }).select().single(); if (error) return err(error);
     const [w,profile,tenant] = await Promise.all([db().from('warehouses').insert([{ tenant_id: tid, branch_id: b.id, name: 'مخزن ' + name, kind: 'branch' }, { tenant_id: tid, branch_id: b.id, name: 'هالك ' + name, kind: 'damaged' }]),db().from('public_profiles').select('delivers').eq('tenant_id',tid).maybeSingle(),db().from('tenants').select('settings').eq('id',tid).single()]);
     if (w.error) return err(w.error);
-    const st=await db().from('store_branch_settings').insert({tenant_id:tid,branch_id:b.id,is_store_enabled:true,store_name:name,delivery_enabled:!!profile.data?.delivers,pickup_enabled:true,delivery_fee:Number(tenant.data?.settings?.delivery_fee||0),minimum_order:0});
+    const st=await db().from('store_branch_settings').insert({tenant_id:tid,branch_id:b.id,is_store_enabled:true,store_name:name,delivery_enabled:!!profile.data?.delivers,pickup_enabled:true,delivery_fee:Number(tenant.data?.settings?.store_delivery_fee??tenant.data?.settings?.delivery_fee??0),minimum_order:0});
     if(st.error)err(st.error);
   };
   const addTenant = async () => {
