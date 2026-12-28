@@ -1,12 +1,12 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { AnimatedLogo } from './Logo';
+import { HandshakeLogo } from './Logo';
 /** الافتتاح شغّال؟ (شاشة الدخول بتقراه عشان تستلم اللوجو ثابت من غير ما تعيد الأنيميشن) */
 export const introState = { active: false };
-const PLAY_MS = 3000; const MORPH_MS = 900; const WAIT_CAP = 7000;
-const SPARKS = Array.from({ length: 16 }, (_, i) => { const a = (i / 16) * Math.PI * 2 + (i % 2 ? 0.2 : 0); const r = 78 + (i % 3) * 26; return { x: Math.round(Math.cos(a) * r), y: Math.round(Math.sin(a) * r), d: 1450 + (i % 5) * 40, c: i % 2 ? '#f97516' : '#2250d7', s: 5 + (i % 3) * 2 }; });
+const PLAY_MS = 4700; const MORPH_MS = 900; const WAIT_CAP = 7000;
+const SIZE = Math.round(Math.min(340, Math.max(230, (typeof window !== 'undefined' ? window.innerWidth : 390) * 0.84))); const SIZE_H = Math.round((SIZE * 600) / 564);
 /**
- * افتتاح سهلة: الشنطة الزرقا بتترسم بلفّة، الشريط البرتقاني بيلف جواها ويكوّن «س»، فرقعة شرارات ولمعة، والاسم يطلع.
- * وبعدين اللوجو بيطير ويصغر لحد ما يوقع بالظبط مكانه في الشاشة اللي تحت (الدخول أو التطبيق) والخلفية بتدوب، من غير أي قفزة.
+ * افتتاح سهلة: لوجو المصافحة (الحلقة تتقفل، الصندوق والفلوس يتبادلوا، السكوتر يمشي يمين ويختفي).
+ * وبعدين اللوجو بيصغر ويطير لحد ما يوقع بالظبط مكانه فوق بطاقة الدخول (أو يتلاشى لو المستخدم داخل التطبيق) والخلفية بتدوب، من غير أي قفزة.
  * ready: التطبيق جاهز (خلّص فحص الجلسة). بيستنى أقل مدة للأنيميشن وكمان ready. لمسة = تخطّي.
  */
 export default function Intro({ ready, onDone }: { ready: boolean; onDone: () => void }) {
@@ -29,15 +29,7 @@ export default function Intro({ ready, onDone }: { ready: boolean; onDone: () =>
   }, [exit]);
   return (<div ref={rootRef} className="sp" role="img" aria-label="سهلة" onClick={() => setSkip(true)}>
     <div className="sp-bg" />
-    <div className="sp-stage">
-      <i className="sp-ring b" /><i className="sp-ring o" />
-      <div ref={iconRef} className="sp-icon"><div className="sp-pop"><div className="sp-persp"><AnimatedLogo size={200} epic /></div></div>
-        <div className="sp-sparks" aria-hidden="true">{SPARKS.map((p, i) => <i key={i} style={{ ['--x' as any]: p.x + 'px', ['--y' as any]: p.y + 'px', ['--d' as any]: p.d + 'ms', background: p.c, width: p.s, height: p.s }} />)}</div></div>
-      <i className="sp-floor" />
-    </div>
-    <div className="sp-ar">سهلة</div>
-    <div className="sp-bar" />
-    <div className="sp-tag">كاشير ومتجر</div>
+    <div ref={iconRef} className="sp-icon" style={{ width: SIZE, height: SIZE_H }}><HandshakeLogo size={SIZE} /></div>
     <div className="sp-skip">المس للتخطي</div>
   </div>);
 }

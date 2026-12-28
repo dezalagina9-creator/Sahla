@@ -7,7 +7,7 @@ import { googleSignIn, appleSignIn, listenNativeAuth } from './oauth'; import { 
 import Pos from './Pos'; import Reports from './Reports'; import Admin from './Admin'; import Products from './Products'; import Invoices from './Invoices'; import Stocktake from './Stocktake'; import BarcodePrint from './BarcodePrint'; import Hr from './Hr'; import Parties from './Parties'; import Hardware from './Hardware'; import AppShell from './AppShell';
 import Devices, { DeviceAlerts } from './Devices';
 import StockView from './StockView'; import Warehouses from './Warehouses'; import Dashboard from './Dashboard'; import Purchasing from './Purchasing'; import LowStockAlert from './LowStockAlert';
-import { AnimatedLogo } from './Logo'; import Intro, { introState } from './Splash'; import { GI } from './icons'; import Account from './Account'; import Activity from './Activity'; import OwnerSettings from './OwnerSettings'; import Projects from './Projects';
+import { HandshakeLogo } from './Logo'; import Intro from './Splash'; import { GI } from './icons'; import Account from './Account'; import Activity from './Activity'; import OwnerSettings from './OwnerSettings'; import Projects from './Projects';
 import Forgot from './Forgot'; import Debts from './Debts'; import Accounting from './Accounting'; import PaymentSettings from './PaymentSettings'; import Discover from './Discover'; import PublicProfile from './PublicProfile'; import Services from './Services'; import StoreOrders from './StoreOrders';
 import { useT, useLang, setLang, startAutoTranslate } from './i18n';
 import { useAdmsBridge } from './bridge';
@@ -41,14 +41,14 @@ function GoogleG() { return (<svg width="20" height="20" viewBox="0 0 48 48" ari
 function Login({ onCtx, reset, onVisit, onNoInvite }: { onCtx: (c: Ctx) => void; reset: () => void; onNoInvite: () => void; onVisit: () => void }) {
   const t = useT();
   const [email, setEmail] = useState(cachedEmail()); const [pw, setPw] = useState(''); const [msg, setMsg] = useState(''); const [busy, setBusy] = useState(false); const [more, setMore] = useState(!navigator.onLine || hasOfflinePassword(cachedEmail()));
-  const off = !navigator.onLine; const [forgot, setForgot] = useState(false); const [still] = useState(() => introState.active);
+  const off = !navigator.onLine; const [forgot, setForgot] = useState(false);
   const fail = (e: any) => { if (e?.message === 'NO_INVITE') return onNoInvite(); const m = String(e?.message || e); setMsg(/provider is not enabled|Unsupported provider/i.test(m) ? t('الدخول بالطريقة دي لسه مش مفعّل. استخدم جوجل.') : t(m)); };
   const goGoogle = async (apple = false) => { setMsg(''); setBusy(true); try { await (apple ? appleSignIn() : googleSignIn()); const { data } = await db().auth.getSession(); if (data.session?.user.email) onCtx(await loadContext(data.session.user.email)); } catch (e: any) { fail(e); } finally { setBusy(false); } };
   const goPw = async () => { setMsg(''); setBusy(true); try { onCtx(off ? await offlineLogin(email.trim(), pw) : await signIn(email.trim(), pw)); } catch (e: any) { fail(e); } finally { setBusy(false); } };
   if (forgot) return <Forgot onBack={() => setForgot(false)} onCtx={onCtx} />;
   return (<div className="login"><form className="box" onSubmit={(e) => { e.preventDefault(); goPw(); }}>
     <button type="button" className="visit-pill" onClick={onVisit}><GI k="eye" size={15} /> {t('زائر')}</button>
-    <div className="brand"><AnimatedLogo size={96} loop brand still={still} /><div className="name">{t('سهلة')}</div><div className="tag">{t('نظام واحد للمحلات والمولات والمطاعم')}</div></div>
+    <div className="brand"><HandshakeLogo size={208} still brand /></div>
     <input dir="ltr" autoComplete="username" autoCapitalize="none" autoCorrect="off" placeholder={t('اسم المستخدم أو البريد الإلكتروني')} value={email} onChange={(e) => setEmail(e.target.value)} />
     <input type="password" autoComplete="current-password" placeholder={t('كلمة السر')} value={pw} onChange={(e) => setPw(e.target.value)} />
     <button className="pay" type="submit" disabled={busy || !email || !pw}>{busy ? '…' : t('تسجيل الدخول')}</button>
