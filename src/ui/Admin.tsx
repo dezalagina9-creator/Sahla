@@ -30,6 +30,7 @@ function Billing() {
   };
   useEffect(() => { load(); }, []);
   const save = async () => {
+    const numericPrice=Number(price); if(!Number.isFinite(numericPrice)||numericPrice<0) return setMsg('اكتب سعرًا شهريًا صحيحًا غير سالب.');
     const normalized=tiers.map(x=>({min_branches:Number(x.min_branches),discount_percent:Number(x.discount_percent),valid_from:x.valid_from||null,valid_until:x.valid_until||null}));
     if(normalized.some(x=>!Number.isInteger(x.min_branches)||x.min_branches<1||x.min_branches>100||!Number.isFinite(x.discount_percent)||x.discount_percent<0||x.discount_percent>90||(x.valid_from&&x.valid_until&&x.valid_from>x.valid_until))||new Set(normalized.map(x=>x.min_branches)).size!==normalized.length) return setMsg('راجع شرائح الخصم: عدد الفروع من 1 إلى 100، والخصم من 0 إلى 90%، والحد الأدنى لكل شريحة يكون فريداً.');
     const results=await Promise.all([
