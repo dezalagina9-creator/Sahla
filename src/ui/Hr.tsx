@@ -82,7 +82,7 @@ function Attendance({ ctx }: { ctx: Ctx }) {
 }
 
 function Payroll({ ctx }: { ctx: Ctx }) {
-  const { emps } = useEmps(); const now = new Date(); const [ym, setYm] = useState(`${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`); const [empId, setEmpId] = useState(''); const [branchId,setBranchId]=useState(ctx.profile.branch_ids?.[0]||ctx.branches[0]?.id||'');
+  const { emps } = useEmps(ctx); const now = new Date(); const [ym, setYm] = useState(`${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`); const [empId, setEmpId] = useState(''); const [branchId,setBranchId]=useState(ctx.profile.branch_ids?.[0]||ctx.branches[0]?.id||'');
   const [basis, setBasis] = useState<SalaryBasis>('thirty'); const [weekOff, setWeekOff] = useState<number[]>([5]); const [holidays, setHolidays] = useState(''); const [showPresent, setShowPresent] = useState(false); const [showAbsent, setShowAbsent] = useState(true);
   const [bonus, setBonus] = useState(''); const [other, setOther] = useState(''); const [res, setRes] = useState<any[]>([]); const [msg, setMsg] = useState('');
   useEffect(() => { db().from('tenants').select('settings').eq('id', ctx.profile.tenant_id!).single().then(({ data }) => { const s = data?.settings as any; if (s?.weekly_off) setWeekOff(s.weekly_off); if (s?.salary_basis) setBasis(s.salary_basis); }); }, []);
