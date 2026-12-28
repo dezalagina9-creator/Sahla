@@ -2,7 +2,7 @@ import sharp from 'sharp';
 import { mkdir, readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 
-const mark = await readFile(new URL('../public/sahla-mark.svg', import.meta.url));
+const mark = await readFile(new URL('../public/icon.svg', import.meta.url));
 const logo = await readFile(new URL('../public/sahla-logo.svg', import.meta.url));
 const bg = { r: 244, g: 248, b: 252, alpha: 1 };
 

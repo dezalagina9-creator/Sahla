@@ -55,7 +55,18 @@ function GuestEntry({ onGuest, onBack }: { onGuest: (g: Guest) => void; onBack: 
   return (<div className="login"><div className="box"><h3>دخول كزائر</h3><p>امسح QR الموجود على طاولتك. الجلسة بتنتهي بعد 30 دقيقة.</p>{cam ? <Suspense fallback={<div className="msg">جاري فتح الكاميرا…</div>}><CameraScanner onCode={go} onClose={() => setCam(false)} /></Suspense> : <button onClick={() => setCam(true)}>افتح الكاميرا</button>}<input dir="ltr" placeholder="أو اكتب كود الطاولة" value={txt} onChange={(e) => setTxt(e.target.value)} /><button className="pay" disabled={!txt} onClick={() => go(txt)}>دخول</button>{msg && <div className="msg">{msg}</div>}<button onClick={onBack}>رجوع</button></div></div>);
 }
 
-const LangBtn = ({ cls = 'lang' }: { cls?: string }) => { const l = useLang(); return <button className={cls} onClick={() => setLang(l === 'ar' ? 'en' : 'ar')}>{l === 'ar' ? 'English' : 'عربي'}</button>; };
+const LangBtn = ({ cls = 'lang' }: { cls?: string }) => {
+  const l = useLang(); const [open, setOpen] = useState(false);
+  return <span className="lang-wrap">
+    <button type="button" className={cls + ' lang-trigger'} aria-label={l === 'ar' ? 'اختيار اللغة' : 'Choose language'} aria-expanded={open} onClick={() => setOpen(v => !v)}>
+      <span aria-hidden="true">🌐</span><span>{l === 'ar' ? 'العربية' : 'English'}</span><span aria-hidden="true">⌄</span>
+    </button>
+    {open && <span className="lang-menu" role="menu">
+      <button type="button" role="menuitem" className={l === 'ar' ? 'selected' : ''} onClick={() => { setLang('ar'); setOpen(false); }}>العربية {l === 'ar' ? '✓' : ''}</button>
+      <button type="button" role="menuitem" className={l === 'en' ? 'selected' : ''} onClick={() => { setLang('en'); setOpen(false); }}>English {l === 'en' ? '✓' : ''}</button>
+    </span>}
+  </span>;
+};
 function DeliveryEntry({ onPick, onBack }: { onPick: (code: string) => void; onBack: () => void }) {
   const [list, setList] = useState<{ name: string; code: string }[] | null>(null); const [q, setQ] = useState('');
   useEffect(() => { db().rpc('rs_list_restaurants').then(({ data }) => setList((data as any[]) || [])); }, []);
@@ -72,6 +83,8 @@ function Setup({ done }: { done: () => void }) {
 function GoogleG() { return (<svg width="20" height="20" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9 3.6l6.7-6.7C35.7 2.4 30.2 0 24 0 14.6 0 6.5 5.4 2.6 13.2l7.8 6.1C12.3 13.6 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M46.1 24.5c0-1.6-.1-3.1-.4-4.5H24v8.5h12.4c-.5 2.9-2.1 5.3-4.5 6.9l7.3 5.7c4.3-4 6.9-9.9 6.9-16.6z"/><path fill="#FBBC05" d="M10.4 28.7c-.5-1.4-.8-2.9-.8-4.7s.3-3.2.8-4.7l-7.8-6.1C1 16.4 0 20.1 0 24s1 7.6 2.6 10.8l7.8-6.1z"/><path fill="#34A853" d="M24 48c6.2 0 11.4-2 15.2-5.5l-7.3-5.7c-2 1.4-4.7 2.2-7.9 2.2-6.3 0-11.7-4.1-13.6-9.8l-7.8 6.1C6.5 42.6 14.6 48 24 48z"/></svg>); }
 function Login({ onCtx, reset, onVisit, onNoInvite, initialMessage = '' }: { onCtx: (c: Ctx) => void; reset: () => void; onNoInvite: () => void; onVisit: () => void; initialMessage?: string }) {
   const t = useT();
+  const lang = useLang();
+  const [languageOpen, setLanguageOpen] = useState(false);
   const [theme, setTheme] = useState<'light' | 'dark'>(() => { try { return localStorage.getItem('sahla-theme') === 'dark' ? 'dark' : 'light'; } catch { return 'light'; } });
   useEffect(() => { document.documentElement.dataset.theme = theme; document.documentElement.style.colorScheme = theme; try { localStorage.setItem('sahla-theme', theme); } catch { /* storage may be disabled */ } }, [theme]);
   const [email, setEmail] = useState(cachedEmail()); const [pw, setPw] = useState(''); const [msg, setMsg] = useState(initialMessage); const [busy, setBusy] = useState(false);
@@ -81,8 +94,20 @@ function Login({ onCtx, reset, onVisit, onNoInvite, initialMessage = '' }: { onC
   const goGoogle = async (apple = false) => { setMsg(''); setBusy(true); try { await (apple ? appleSignIn() : googleSignIn()); const { data } = await db().auth.getSession(); if (data.session?.user.email) onCtx(await loadContext(data.session.user.email)); } catch (e: any) { fail(e); } finally { setBusy(false); } };
   const goPw = async () => { setMsg(''); setBusy(true); try { onCtx(off ? await offlineLogin(email.trim(), pw) : await signIn(email.trim(), pw)); } catch (e: any) { fail(e); } finally { setBusy(false); } };
   if (forgot) return <Suspense fallback={<div className="card">جاري تحميل استعادة كلمة السر…</div>}><Forgot onBack={() => setForgot(false)} onCtx={onCtx} /></Suspense>;
-  return (<div className="login"><img className="login-screen-logo" src="./sahla-logo.svg" alt="سهلة Sahla — بين البائع والمشتري" /><button type="button" className="theme-toggle login-theme" onClick={() => setTheme(v => v === 'light' ? 'dark' : 'light')} aria-label={theme === 'light' ? 'تفعيل الوضع الليلي' : 'تفعيل وضع النهار'}><span aria-hidden="true">{theme === 'light' ? '☾' : '☀'}</span><small>{theme === 'light' ? 'ليلي' : 'نهاري'}</small></button><form className="box" onSubmit={(e) => { e.preventDefault(); goPw(); }}>
-    <button type="button" className="visit-pill" onClick={onVisit}><GI k="eye" size={15} /> {t('زائر')}</button>
+  return (<div className="login">
+    <div className="login-actions">
+      <button type="button" className="visit-button" onClick={onVisit}><GI k="eye" size={16} /> {t('زائر')}</button>
+      <button type="button" className="theme-toggle login-theme" onClick={() => setTheme(v => v === 'light' ? 'dark' : 'light')} aria-label={theme === 'light' ? 'تفعيل الوضع الليلي' : 'تفعيل وضع النهار'}><span aria-hidden="true">{theme === 'light' ? '☾' : '☀'}</span><small>{theme === 'light' ? 'ليلي' : 'نهاري'}</small></button>
+      <div className="lang-wrap">
+        <button type="button" className="lang-trigger" aria-expanded={languageOpen} aria-label="اختيار اللغة" onClick={() => setLanguageOpen(v => !v)}><GI k="globe" size={16} /><span>{lang === 'ar' ? 'العربية' : 'English'}</span></button>
+        {languageOpen && <div className="lang-menu" role="menu">
+          <button type="button" role="menuitem" className={lang === 'ar' ? 'selected' : ''} onClick={() => { setLang('ar'); setLanguageOpen(false); }}>العربية {lang === 'ar' ? '✓' : ''}</button>
+          <button type="button" role="menuitem" className={lang === 'en' ? 'selected' : ''} onClick={() => { setLang('en'); setLanguageOpen(false); }}>English {lang === 'en' ? '✓' : ''}</button>
+        </div>}
+      </div>
+    </div>
+    <img className="login-screen-logo" src="./sahla-logo.svg" alt="شعار سهلة" />
+    <form className="box" onSubmit={(e) => { e.preventDefault(); goPw(); }}>
     <input dir="ltr" autoComplete="username" autoCapitalize="none" autoCorrect="off" placeholder={t('اسم المستخدم أو البريد الإلكتروني')} value={email} onChange={(e) => setEmail(e.target.value)} />
     <input type="password" autoComplete="current-password" placeholder={t('كلمة السر')} value={pw} onChange={(e) => setPw(e.target.value)} />
     <button className="pay" type="submit" disabled={busy || !email || !pw}>{busy ? '…' : t('تسجيل الدخول')}</button>
@@ -91,7 +116,7 @@ function Login({ onCtx, reset, onVisit, onNoInvite, initialMessage = '' }: { onC
     <button type="button" className="gbtn" disabled={busy || off} onClick={() => goGoogle()}><GoogleG /><span>{t('تسجيل الدخول بجوجل')}</span></button>
     <button type="button" className="gbtn abtn" disabled={busy || off} onClick={() => goGoogle(true)}><span aria-hidden="true"></span><span>{t('تسجيل الدخول بـ Apple')}</span></button>
     {msg && <div className="msg">{msg}</div>}
-    <LangBtn />{!isBaked && <small onClick={reset}>{t('تغيير إعدادات الاتصال')}</small>}</form></div>);
+    {!isBaked && <small className="connection-reset" onClick={reset}>{t('تغيير إعدادات الاتصال')}</small>}</form></div>);
 }
 function NoInvite() { const [w, setW] = useState(''); useEffect(() => { db().rpc('nv_contact').then(({ data }) => setW(((data as any)?.whatsapp || '').replace(/\D/g, '')), () => {}); }, []); return (<div className="msg">حسابك لسه مش مفعّل في أي نشاط. تواصل مع الدعم عشان يفعّله بإيميلك.{w && <> <a href={`https://wa.me/${w}?text=${encodeURIComponent('عايز أفعّل حسابي على سهلا')}`} target="_blank" rel="noreferrer">واتساب الدعم</a></>}</div>); }
 function LogoutBtn({ onOut, cls }: { onOut: () => void; cls?: string }) {
@@ -101,7 +126,7 @@ function LogoutBtn({ onOut, cls }: { onOut: () => void; cls?: string }) {
 }
 function App() {
   const t = useT(); useLang();
-  const [cfg, setCfg] = useState(!!loadCfg()); const [ctx, setCtx] = useState<Ctx | null>(null); const [tab, setTab] = useState(''); const [boot, setBoot] = useState(true); const [authIssue, setAuthIssue] = useState(''); const [splash, setSplash] = useState(() => { const q = new URLSearchParams(location.search); if (q.has('store') || q.has('order')) return false; try { return sessionStorage.getItem('nv_splash') !== '1'; } catch { return true; } }); const [guest, setGuest] = useState<Guest | null>(null); const [gScan, setGScan] = useState(false); const [noInv, setNoInv] = useState(false); const [view, setView] = useState<'login' | 'delivery'>('login'); const [dcode, setDcode] = useState<string | null>(() => new URLSearchParams(location.search).get('order')); const [visit, setVisit] = useState(false); const [work, setWork] = useState(false);
+  const [cfg, setCfg] = useState(!!loadCfg()); const [ctx, setCtx] = useState<Ctx | null>(null); const [tab, setTab] = useState(''); const [boot, setBoot] = useState(true); const [authIssue, setAuthIssue] = useState(''); const [splash, setSplash] = useState(() => { const q = new URLSearchParams(location.search); return !q.has('store') && !q.has('order'); }); const [guest, setGuest] = useState<Guest | null>(null); const [gScan, setGScan] = useState(false); const [noInv, setNoInv] = useState(false); const [view, setView] = useState<'login' | 'delivery'>('login'); const [dcode, setDcode] = useState<string | null>(() => new URLSearchParams(location.search).get('order')); const [visit, setVisit] = useState(false); const [work, setWork] = useState(false);
   const openOrder = (c: string) => { pushBack(() => { setDcode(null); const u = new URL(location.href); u.searchParams.delete('order'); history.replaceState(null, '', u.toString()); }); const u = new URL(location.href); u.searchParams.set('order', c); history.replaceState(null, '', u.toString()); setDcode(c); };
   useEffect(() => { (async () => { try { if (cfg && navigator.onLine) { const { data } = await db().auth.getSession(); if (data.session?.user.email) setCtx(await loadContext(data.session.user.email)); } } catch (e: any) { if (e?.message === 'NO_INVITE') setNoInv(true); else setAuthIssue(String(e?.message || 'تعذر استكمال تسجيل الدخول بعد الرجوع من مزود الحساب.')); } setBoot(false); })(); }, [cfg]);
   useEffect(() => listenNativeAuth(async () => {
@@ -117,7 +142,7 @@ function App() {
   const tabs: [string, string][] = !ctx ? [] : blocked ? [['account', 'حسابي والاشتراك']] : role === 'super_admin' ? [['admin_dashboard', 'لوحة تحكم المنصة'], ['admin_owners', 'المستخدمين وأصحاب الأنشطة'], ['admin_visitors', 'الزوار والعملاء']] : MODULES.flatMap((m) => m.screens.filter((s) => allowed.includes(s.key) && !(s.key.startsWith('rep_') && s.key !== 'rep_sales')).map((s) => [s.key, s.key === 'rep_sales' ? 'التقارير' : s.name] as [string, string]));
   const allTabs: [string, string][] = ctx && role !== 'super_admin' && !blocked ? [...tabs, ['account', 'حسابي']] : tabs;
   useEffect(() => { if (ctx && !allTabs.find((x) => x[0] === tab)) setTab(allTabs[0]?.[0] || ''); }, [ctx]);
-  if (splash) return <Splash onDone={() => { try { sessionStorage.setItem('nv_splash', '1'); } catch { /* بدون تخزين */ } setSplash(false); }} />;
+  if (splash) return <Splash onDone={() => setSplash(false)} />;
   if (boot) return <div className="splash plain"><Mark size={96} /></div>;
   const directStoreId = new URLSearchParams(location.search).get('store');
   if (directStoreId && cfg && !dcode) return <Discover initialStoreId={directStoreId} initialBranchId={new URLSearchParams(location.search).get('branch') || undefined} onBack={() => { const u = new URL(location.href); u.searchParams.delete('store'); u.searchParams.delete('branch'); history.replaceState(null, '', u.toString()); }} onOrder={openOrder} />;
