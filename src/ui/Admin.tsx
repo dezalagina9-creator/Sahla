@@ -17,7 +17,7 @@ const belongsToActivityGroup = (tenant: T, groupKey: string): boolean => {
 function Billing() {
   type Tier = { min_branches: string; discount_percent: string; valid_from: string; valid_until: string };
   const [bank, setBank] = useState(''); const [wa, setWa] = useState(''); const [price, setPrice] = useState('0');
-  const [tiers,setTiers]=useState<Tier[]>([]);
+  const [tiers,setTiers]=useState<Tier[]>([]); const [audit,setAudit]=useState<any[]>([]); const [branchNames,setBranchNames]=useState<Record<string,string>>({});
   const [reqs, setReqs] = useState<any[]>([]); const [names, setNames] = useState<Record<string, string>>({}); const [msg, setMsg] = useState('');
   const load = async () => {
     const { data: ps } = await db().from('platform_settings').select('*');
@@ -27,6 +27,7 @@ function Billing() {
     try { const raw=ps?.find((x:any)=>x.key==='branch_discount_tiers')?.value||'[]'; const parsed=JSON.parse(raw); setTiers(Array.isArray(parsed)?parsed.map((x:any)=>({min_branches:String(x.min_branches??''),discount_percent:String(x.discount_percent??''),valid_from:x.valid_from||'',valid_until:x.valid_until||''})):[]); } catch { setTiers([]); setMsg('إعداد خصومات الفروع غير صالح؛ راجعه قبل الحفظ.'); }
     const { data: r } = await db().from('payment_requests').select('*').order('created_at', { ascending: false }).limit(50); setReqs(r || []);
     const { data: t } = await db().from('tenants').select('id,name'); setNames(Object.fromEntries((t || []).map((x: any) => [x.id, x.name])));
+    const [{data: auditRows},{data: branchRows}]=await Promise.all([db().from('branch_pricing_audit').select('*').order('created_at',{ascending:false}).limit(40),db().from('branches').select('id,name')]); setAudit(auditRows||[]); setBranchNames(Object.fromEntries((branchRows||[]).map((x:any)=>[x.id,x.name])));
   };
   useEffect(() => { load(); }, []);
   const save = async () => {
@@ -57,6 +58,7 @@ function Billing() {
       <button type="button" className="danger" onClick={()=>setTiers(v=>v.filter((_,n)=>n!==i))}>حذف الشريحة</button>
     </div>)}
     <button type="button" onClick={addTier}>إضافة شريحة خصم</button>
+    <h4>سجل تغييرات الأسعار</h4>{audit.map((a)=><div key={a.id} className="card" style={{margin:'8px 0',padding:10}}><div className="row"><b>{a.entity_type==='platform'?'إعداد عام':a.entity_type==='tenant'?'سعر شركة':'سعر فرع'}</b><span>{a.entity_type==='platform'?a.entity_key:a.entity_type==='tenant'?(names[a.tenant_id]||a.tenant_id):(branchNames[a.branch_id]||a.branch_id)}</span><small>{new Date(a.created_at).toLocaleString('ar-EG')}</small></div><small>قبل: <b dir="ltr">{a.old_value==null?'—':JSON.stringify(a.old_value)}</b></small><small>بعد: <b dir="ltr">{a.new_value==null?'—':JSON.stringify(a.new_value)}</b></small></div>)}{!audit.length&&<small>لا توجد تغييرات مسجلة حتى الآن.</small>}
     <h4>طلبات التحويل</h4>{reqs.map((r) => <div key={r.id} className="row"><b>{names[r.tenant_id] || '—'}</b><span>{r.months} شهر</span><span>{fmt(r.amount)}</span><span dir="ltr">{r.reference}</span><span className={'chip ' + (r.status === 'pending' ? 'new' : r.status === 'approved' ? 'ready' : 'cancelled')}>{r.status === 'pending' ? 'ينتظر' : r.status === 'approved' ? 'اتفعّل' : 'مرفوض'}</span>{r.status === 'pending' && <><button className="pay" onClick={() => decide(r.id, true)}>تفعيل</button><button className="danger" onClick={() => decide(r.id, false)}>رفض</button></>}</div>)}{!reqs.length && <small>مفيش طلبات.</small>}</div>);
 }
 export default function Admin({ initialSection = 'owners' }: { initialSection?: 'owners' | 'visitors' }) {
