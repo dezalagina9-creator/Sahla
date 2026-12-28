@@ -248,6 +248,10 @@ body.has-nav{padding-bottom:calc(76px + env(safe-area-inset-bottom,0px))}
 .shopc-address{display:flex;align-items:center;gap:5px;color:#58717a;font-size:12px}
 .shopc-address span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .shopc .chips em.distance{background:#e2f2f6;color:#07566a;font-weight:800}
+.shopc .chips em.match{background:#e8f5ee;color:#17613b;font-weight:800;border:1px solid #c5e8d2}
+.shopc:focus-within{border-color:var(--tone);box-shadow:0 0 0 2px color-mix(in srgb,var(--tone) 18%,#fff),0 8px 24px #0b39441a}
+.shopc .go:focus-visible{outline:3px solid #f2a33a;outline-offset:3px}
+@media (hover:hover){.shopc:hover{transform:translateY(-2px);box-shadow:0 10px 28px #0b39441a}.shopc .go:hover{filter:brightness(1.08)}}
 .shopc .chips em.rating{background:#fff4d9;color:#7b4b00;font-weight:800}
 .shopc .chips em.rating small{font-size:10px;opacity:.8}
 .shopc .go{width:100%}
