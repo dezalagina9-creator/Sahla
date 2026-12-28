@@ -672,3 +672,5 @@ th{background:var(--soft);color:var(--ink2)}
 .sf-hero-shade,.sf-quick-shade,.shopc-shade{background:#0008!important}
 .sf-quick-frame>i,.skel i{background:#EAEAEA!important;background-image:none!important;animation:none!important}
 :root[data-theme="dark"] .sf-quick-frame>i,:root[data-theme="dark"] .skel i{background:#303036!important}
+
+.login-actions .login-theme{position:static;top:auto;inset-inline-end:auto;z-index:auto}
