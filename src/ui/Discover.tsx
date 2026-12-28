@@ -87,7 +87,7 @@ function List({ cat, acts, q0, title, tone, pos, locMsg, locate, radius, setRadi
             {r.delivers && <em className="ok"><GI k="truck" size={12} /> {ar ? 'توصيل' : 'Delivery'}</em>}
             {r.hours && <em>{r.hours}</em>}
           </div>
-          <button type="button" className="go" onClick={() => onPick(r.id)}><GI k="store" size={18} /> {ar ? 'زيارة النشاط' : 'View business'}<span className="arr"><GI k="chevron" size={16} /></span></button>
+          <button type="button" className="go" onClick={() => onPick(r.id)}><GI k="store" size={18} /> {ar ? 'افتح المتجر' : 'View business'}<span className="arr"><GI k="chevron" size={16} /></span></button>
         </div>
       </article>);
     }) : !busy && <div className="msg">{pos && radius ? (ar ? 'مفيش أنشطة في المحيط ده. جرّب محيط أكبر.' : 'No businesses in this radius. Try a wider area.') : (ar ? 'مفيش أنشطة هنا لسه.' : 'No businesses found yet.')}</div>}
