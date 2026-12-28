@@ -34,7 +34,7 @@ export default function Maintenance({ ctx, screen }: { ctx: Ctx; screen: 'mainte
 
   const load = async () => {
     setMsg('');
-    const tasks: Promise<any>[] = [
+    const tasks: any[] = [
       db().rpc('mtn_list_assets'),
       db().from('products').select('id,name,sku,unit,cost').eq('tenant_id', tid).eq('is_active', true).order('name').limit(2000)
     ];
