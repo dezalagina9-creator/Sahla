@@ -51,7 +51,7 @@ Deno.serve(async (req: Request) => {
   const serviceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
   if (!url || !serviceKey) return json({ error: 'server_configuration_missing' }, 500);
 
-  const token = (req.headers.get('authorization') || '').replace(/^Bearer\\s+/i, '');
+  const token = (req.headers.get('authorization') || '').replace(/^Bearer\s+/i, '').trim();
   if (!token) return json({ error: 'غير مسموح' }, 401);
   const admin = createClient(url, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
   const { data: auth, error: authError } = await admin.auth.getUser(token);
@@ -156,6 +156,7 @@ Deno.serve(async (req: Request) => {
       counts: { total: visitors.length, stores: storeVisitors.length, restaurants: restaurantVisitors.length, services: serviceVisitors.length },
     });
   } catch (error: any) {
+    console.error('admin-directory list_visitors failed', { message: error?.message, code: error?.code, details: error?.details, hint: error?.hint });
     return json({ error: error?.message || 'تعذر تحميل حسابات الزوار' }, 500);
   }
 });
