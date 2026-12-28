@@ -1,0 +1,36 @@
+do $migration$
+declare rec record; def text;
+begin
+ for rec in select * from (values
+  ('public.store_manage_orders()','if auth.uid() is null or tid is null or r not in (''cfo'',''branch_manager'',''cashier'') then raise exception ''forbidden''; end if;','if auth.uid() is null or tid is null or r not in (''cfo'',''branch_manager'',''cashier'') or not public.cx_has_screen(''store_orders'') then raise exception ''forbidden''; end if;'),
+  ('public.store_manage_payment_proofs()','if auth.uid() is null or tid is null or r not in (''cfo'',''branch_manager'',''cashier'') then raise exception ''forbidden''; end if;','if auth.uid() is null or tid is null or r not in (''cfo'',''branch_manager'',''cashier'') or not public.cx_has_screen(''store_orders'') then raise exception ''forbidden''; end if;'),
+  ('public.store_manage_returns()','if auth.uid() is null or tid is null or r not in (''cfo'',''branch_manager'',''cashier'') then raise exception ''forbidden''; end if;','if auth.uid() is null or tid is null or r not in (''cfo'',''branch_manager'',''cashier'') or not public.cx_has_screen(''store_orders'') then raise exception ''forbidden''; end if;'),
+  ('public.store_manage_review(uuid,text,text)','if tid is null or role_name not in (''cfo'',''branch_manager'') then raise exception ''forbidden''; end if;','if tid is null or role_name not in (''cfo'',''branch_manager'') or not public.cx_has_screen(''store_orders'') then raise exception ''forbidden''; end if;'),
+  ('public.store_pending_reviews()','if tid is null or role_name not in (''cfo'',''branch_manager'') then raise exception ''forbidden''; end if;','if tid is null or role_name not in (''cfo'',''branch_manager'') or not public.cx_has_screen(''store_orders'') then raise exception ''forbidden''; end if;'),
+  ('public.store_analytics_summary(timestamptz,timestamptz)','if tid is null or role_name not in (''cfo'',''branch_manager'',''cashier'',''accountant'') then raise exception ''forbidden''; end if;','if tid is null or role_name not in (''cfo'',''branch_manager'',''cashier'',''accountant'') or not public.cx_has_screen(''store_orders'') then raise exception ''forbidden''; end if;'),
+  ('public.store_driver_orders()','if tid is null or public.cx_my_role()<>''driver'' then raise exception ''forbidden''; end if;','if tid is null or public.cx_my_role()<>''driver'' or not public.cx_has_screen(''store_driver'') then raise exception ''forbidden''; end if;'),
+  ('public.store_assign_driver(uuid,uuid)','if tid is null or r not in (''cfo'',''branch_manager'',''cashier'') then raise exception ''forbidden''; end if;','if tid is null or r not in (''cfo'',''branch_manager'',''cashier'') or not public.cx_has_screen(''store_orders'') then raise exception ''forbidden''; end if;'),
+  ('public.store_issue_delivery_qr(uuid)','if auth.uid() is null or public.cx_my_role()<>''driver'' then raise exception ''forbidden''; end if;','if auth.uid() is null or public.cx_my_role()<>''driver'' or not public.cx_has_screen(''store_driver'') then raise exception ''forbidden''; end if;'),
+  ('public.store_review_payment_proof(uuid,text,text)','if auth.uid() is null or public.cx_my_role() not in (''cfo'',''branch_manager'',''cashier'') then raise exception ''forbidden''; end if;','if auth.uid() is null or public.cx_my_role() not in (''cfo'',''branch_manager'',''cashier'') or not public.cx_has_screen(''store_orders'') then raise exception ''forbidden''; end if;'),
+  ('public.store_review_return(uuid,text,text,uuid[])','if auth.uid() is null or public.cx_my_role() not in (''cfo'',''branch_manager'',''cashier'') then raise exception ''forbidden''; end if;','if auth.uid() is null or public.cx_my_role() not in (''cfo'',''branch_manager'',''cashier'') or not public.cx_has_screen(''store_orders'') then raise exception ''forbidden''; end if;'),
+  ('public.store_confirm_return_refund(uuid,text)','if auth.uid() is null or public.cx_my_role() not in (''cfo'',''branch_manager'',''cashier'') then raise exception ''forbidden''; end if;','if auth.uid() is null or public.cx_my_role() not in (''cfo'',''branch_manager'',''cashier'') or not public.cx_has_screen(''store_orders'') then raise exception ''forbidden''; end if;'),
+  ('public.store_refund_cancel_pre_delivery(uuid,text,text)','if auth.uid() is null or public.cx_my_role() not in (''cfo'',''branch_manager'',''cashier'') then raise exception ''forbidden''; end if;','if auth.uid() is null or public.cx_my_role() not in (''cfo'',''branch_manager'',''cashier'') or not public.cx_has_screen(''store_orders'') then raise exception ''forbidden''; end if;'),
+  ('public.store_reset_payment_attempt(uuid,boolean)','if auth.uid() is null or r not in (''cfo'',''branch_manager'',''cashier'') then raise exception ''forbidden''; end if;','if auth.uid() is null or r not in (''cfo'',''branch_manager'',''cashier'') or not public.cx_has_screen(''store_orders'') then raise exception ''forbidden''; end if;'),
+  ('public.rs_assign_driver(uuid,uuid)','if r not in (''cfo'',''branch_manager'',''cashier'') then raise exception ''forbidden''; end if;','if r not in (''cfo'',''branch_manager'',''cashier'') or not public.cx_has_screen(''rs_delivery'') then raise exception ''forbidden''; end if;'),
+  ('public.rs_issue_delivery_qr(uuid)','if auth.uid() is null or public.cx_my_role() <> ''driver'' then raise exception ''forbidden''; end if;','if auth.uid() is null or public.cx_my_role() <> ''driver'' or not public.cx_has_screen(''rs_driver'') then raise exception ''forbidden''; end if;'),
+  ('public.rs_driver_ping(double precision,double precision)','if cx_my_role() <> ''driver'' or abs(p_lat) > 90 or abs(p_lng) > 180 then raise exception ''forbidden''; end if;','if cx_my_role() <> ''driver'' or not (public.cx_has_screen(''rs_driver'') or public.cx_has_screen(''store_driver'')) or abs(p_lat) > 90 or abs(p_lng) > 180 then raise exception ''forbidden''; end if;'),
+  ('public.rs_verify_payment(uuid,boolean)','if cx_my_role() not in (''cfo'',''branch_manager'',''cashier'') then raise exception ''forbidden''; end if;','if cx_my_role() not in (''cfo'',''branch_manager'',''cashier'') or not public.cx_has_screen(''rs_orders'') then raise exception ''forbidden''; end if;')
+ ) as x(sig,old_text,new_text)
+ loop
+  select pg_get_functiondef(to_regprocedure(rec.sig)) into def;
+  if def is null or position(rec.old_text in def)=0 then raise exception 'expected permission guard not found in %',rec.sig; end if;
+  execute replace(def,rec.old_text,rec.new_text);
+ end loop;
+ select pg_get_functiondef('public.rs_set_status(uuid,text)'::regprocedure) into def;
+ def:=replace(def,'if r=''driver'' then','if r=''driver'' then if not public.cx_has_screen(''rs_driver'') then raise exception ''forbidden_screen''; end if;');
+ def:=replace(def,'elsif r in (''cfo'',''branch_manager'',''cashier'') then','elsif r in (''cfo'',''branch_manager'',''cashier'') then if not (public.cx_has_screen(''rs_orders'') or public.cx_has_screen(''rs_delivery'')) then raise exception ''forbidden_screen''; end if;');
+ execute def;
+ select pg_get_functiondef('public.rs_drivers()'::regprocedure) into def;
+ def:=replace(def,'and cx_my_role() in (''cfo'',''branch_manager'',''cashier'')','and cx_my_role() in (''cfo'',''branch_manager'',''cashier'') and cx_has_screen(''rs_delivery'')');
+ execute def;
+end $migration$;
