@@ -48,7 +48,7 @@ function Login({ onCtx, reset, onVisit, onNoInvite }: { onCtx: (c: Ctx) => void;
   if (forgot) return <Forgot onBack={() => setForgot(false)} onCtx={onCtx} />;
   return (<div className="login"><form className="box" onSubmit={(e) => { e.preventDefault(); goPw(); }}>
     <button type="button" className="visit-pill" onClick={onVisit}><GI k="eye" size={15} /> {t('زائر')}</button>
-    <div className="brand"><AnimatedLogo size={96} loop /><div className="name">Sahla</div><div className="tag">{t('نظام واحد للمحلات والمولات والمطاعم')}</div></div>
+    <div className="brand"><img className="brand-logo" src="./sahla-logo.svg" alt="سهلة Sahla — كاشير ومتجر" /></div>
     <input dir="ltr" autoComplete="username" autoCapitalize="none" autoCorrect="off" placeholder={t('اسم المستخدم أو البريد الإلكتروني')} value={email} onChange={(e) => setEmail(e.target.value)} />
     <input type="password" autoComplete="current-password" placeholder={t('كلمة السر')} value={pw} onChange={(e) => setPw(e.target.value)} />
     <button className="pay" type="submit" disabled={busy || !email || !pw}>{busy ? '…' : t('تسجيل الدخول')}</button>
