@@ -31,7 +31,7 @@ export default function Admin() {
   const err = (e: any) => setMsg(e?.message || String(e));
   const addBranchTo = async (tid: string, name: string) => {
     const { error } = await db().rpc('nv_admin_create_branch', { p_tenant_id: tid, p_name: name });
-    if (error) err(error.message.includes('branch_limit_reached') ? new Error('وصلت الشركة للحد الأقصى لعدد الفروع في الاشتراك.') : error.message.includes('branch_name_exists') ? new Error('اسم الفرع مستخدم بالفعل.') : error);
+    if (error) { err(error.message.includes('branch_limit_reached') ? new Error('وصلت الشركة للحد الأقصى لعدد الفروع في الاشتراك.') : error.message.includes('branch_name_exists') ? new Error('اسم الفرع مستخدم بالفعل.') : error); return false; } return true;
   };
   const addTenant = async () => {
     const c = code.trim().toLowerCase(); if (!n.trim()) return setMsg('اكتب اسم الشركة'); if (!CODE_RE.test(c)) return setMsg('كود الشركة حروف إنجليزي وأرقام وشرطة (2 إلى 20)'); if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(oe.trim())) return setMsg('اكتب إيميل جوجل بتاع صاحب الحساب');
@@ -39,7 +39,7 @@ export default function Admin() {
     setN(''); setCode(''); setOe(''); setMsg('اتضاف الحساب الرئيسي. أول ما صاحبه يدخل بجوجل بالإيميل ده هيختار نوع النشاط.'); await loadT(); const { data: t } = await db().from('tenants').select('*').eq('id', data).single(); if (t) loadSel(t);
   };
   const upd = async (patch: Partial<T>) => { if (!sel) return; const { error } = await db().from('tenants').update(patch).eq('id', sel.id); if (error) return err(error); const t = { ...sel, ...patch } as T; await loadT(); loadSel(t); };
-  const addBranch = async () => { if (!sel || !bn.trim()) return; if(branches.filter(b=>b.is_active).length>=Math.max(1,sel.planned_branches||1))return setMsg('وصلت الشركة للحد الأقصى لعدد الفروع في الاشتراك.'); await addBranchTo(sel.id, bn.trim()); setBn(''); await loadT(); const {data:t}=await db().from('tenants').select('*').eq('id',sel.id).single(); if(t)loadSel(t); };
+  const addBranch = async () => { if (!sel || !bn.trim()) return; if(branches.filter(b=>b.is_active).length>=Math.max(1,sel.planned_branches||1))return setMsg('وصلت الشركة للحد الأقصى لعدد الفروع في الاشتراك.'); const added=await addBranchTo(sel.id, bn.trim()); if(!added)return; setBn(''); await loadT(); const {data:t}=await db().from('tenants').select('*').eq('id',sel.id).single(); if(t)loadSel(t); };
   const setEngines = async (list: string[]) => { if (!sel) return; const { error } = await db().rpc('nv_set_engines', { p_tenant: sel.id, p_engines: list }); if (error) return err(error); const t = { ...sel, engines: list } as T; await loadT(); loadSel(t); };
   const [rb, setRb] = useState('retail'); const [rc, setRc] = useState(false);
   const resetActivity = async () => { if (!sel) return; const { error } = await db().rpc('nv_admin_reset_activity', { p_tenant: sel.id, p_activities: [rb], p_biz: rb }); setRc(false); if (error) return err(error); setMsg('اتغيّر النشاط واتمسحت البيانات القديمة'); await loadT(); const { data: t } = await db().from('tenants').select('*').eq('id', sel.id).single(); if (t) loadSel(t); };
