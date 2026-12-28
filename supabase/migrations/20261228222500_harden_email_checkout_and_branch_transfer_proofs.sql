@@ -137,7 +137,7 @@ returns jsonb language sql stable security definer set search_path=public as $$
        'id',part.id,'product_id',part.product_id,'group_key',part.group_key,
        'display_name',part.display_name,'image_url',coalesce(nullif(part.image_url,''),cat.item->>'image_url'),
        'unit_price',coalesce((cat.item->>'price')::bigint,part.unit_price),
-       'available_qty',least(part.max_quantity,greatest(0,coalesce((cat.item->>'available_qty')::integer,0))),
+       'available_qty',greatest(0,coalesce((cat.item->>'available_qty')::integer,0)),
        'max_quantity',least(99,part.max_quantity,greatest(0,coalesce((cat.item->>'available_qty')::integer,0)))
      ) order by part.sort_order,part.display_name)
      from public.store_composer_parts part
