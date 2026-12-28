@@ -1,7 +1,7 @@
 import { ACTIVITIES } from './activities';
 
 /** قوالب المتجر العام: كل نشاط له شكل مختلف (صاحب النشاط يقدر يغيّره من «متجري») */
-export type StoreTemplate = 'boutique' | 'market' | 'pharma' | 'catalog' | 'booking' | 'showcase' | 'resto';
+export type StoreTemplate = 'boutique' | 'market' | 'pharma' | 'catalog' | 'booking' | 'showcase' | 'resto' | 'mall';
 export type SectionKey = 'about' | 'offer' | 'products' | 'services' | 'gallery' | 'hours' | 'contact' | 'map';
 export interface TemplateInfo { key: StoreTemplate; ar: string; hint: string; sections: SectionKey[]; layout: 'grid' | 'list' | 'showroom' }
 export const TEMPLATES: TemplateInfo[] = [
@@ -11,6 +11,7 @@ export const TEMPLATES: TemplateInfo[] = [
   { key: 'catalog', ar: 'كتالوج وعروض أسعار', hint: 'لمواد البناء والتوريدات والإلكترونيات: مواصفات وطلب عرض سعر', sections: ['offer', 'products', 'about', 'gallery', 'hours', 'contact', 'map'], layout: 'list' },
   { key: 'booking', ar: 'حجوزات ومواعيد', hint: 'للعيادات والصالونات والفنادق والتعليم والسياحة: خدمات بأسعارها وطلب حجز', sections: ['offer', 'services', 'about', 'gallery', 'hours', 'contact', 'map'], layout: 'list' },
   { key: 'showcase', ar: 'معرض أعمال', hint: 'للمقاولات والورش والمكاتب والشركات: أعمال سابقة وطلب عرض سعر', sections: ['offer', 'services', 'gallery', 'about', 'hours', 'contact', 'map'], layout: 'grid' },
+  { key: 'mall', ar: 'مول (محلات ومنتجات)', hint: 'للمولات التي تعرض المحلات والمنتجات والخدمات وتستقبل طلبات التجزئة', sections: ['offer', 'products', 'services', 'gallery', 'about', 'hours', 'contact', 'map'], layout: 'grid' },
   { key: 'resto', ar: 'مطعم (منيو وطلب)', hint: 'للمطاعم والكافيهات: زرار «شوف المنيو واطلب» بيفتح المنيو الكامل', sections: ['offer', 'products', 'about', 'gallery', 'hours', 'contact', 'map'], layout: 'grid' },
 ];
 export const SECTION_LABEL: Record<SectionKey, string> = { about: 'نبذة عن النشاط', offer: 'شريط العرض / الإعلان', products: 'المنتجات والأسعار', services: 'الخدمات والأسعار', gallery: 'معرض الصور', hours: 'مواعيد العمل', contact: 'أزرار التواصل', map: 'الموقع والاتجاهات' };
@@ -79,7 +80,7 @@ const A: Record<string, P> = {
   realestate: { template: 'showcase', accent: '#a16207', cta: 'whatsapp', units: ['وحدة'], categories: [], services: [S('معاينة عقار', 0, 45), S('تقييم عقار', 1500, 60), S('إدارة أملاك (شهري)', 1000, 0)], terms: { item: 'وحدة', client: 'عميل' }, needs: { quote: true, booking: true, credit: true }, badges: ['معاينة مجانية'], tips: ['اعرض الوحدات المتاحة في معرض الصور بالأسعار.'] },
   logistics: { template: 'showcase', accent: '#c2410c', cta: 'quote', units: ['شحنة', 'كيلو', 'رحلة'], categories: [], services: [S('شحنة داخل المدينة', 60, 0), S('شحنة بين المحافظات', 120, 0), S('نقل بالسيارة (رحلة)', 800, 0), S('تخليص جمركي (ملف)', 2500, 0)], terms: { item: 'شحنة', client: 'عميل' }, needs: { quote: true, credit: true }, badges: ['تتبع الشحنات', 'تأمين على البضاعة'], tips: ['الشركات بتتعامل آجل: حد ائتمان لكل عميل من شاشة العملاء.'] },
   contracting: { template: 'showcase', accent: '#c2410c', cta: 'quote', units: ['مشروع', 'متر مربع'], categories: [], services: [S('معاينة ومقايسة', 0, 60), S('تشطيب (للمتر المربع)', 2500, 0), S('ترميم وصيانة', 0, 0), S('تصميم داخلي', 150, 0)], terms: { item: 'بند', client: 'عميل' }, needs: { quote: true, credit: true }, badges: ['مهندسين استشاريين', 'ضمان على التنفيذ'], tips: ['المشاريع وبنودها من شاشة المقاولات، وهنا بتعرض أعمالك السابقة.'] },
-  mall: { template: 'showcase', accent: '#7c3aed', cta: 'call', units: ['محل'], categories: ['ملابس وأحذية', 'مطاعم وكافيهات', 'إلكترونيات وموبايلات', 'سوبر ماركت', 'خدمات وترفيه'], services: [S('إيجار محل', 0, 0), S('مساحة إعلانية', 0, 0)], terms: { item: 'محل', client: 'مستأجر' }, needs: {}, badges: ['باركينج', 'مطاعم وسينما'], tips: ['اعرض مميزات المول وساعاته، والمحلات بتظهر كل واحد بملفه.'] },
+  mall: { template: 'mall', accent: '#7c3aed', cta: 'call', units: ['قطعة', 'كرتونة', 'طقم', 'كيلو', 'محل'], categories: ['منتجات المول', 'ملابس وأحذية', 'مطاعم وكافيهات', 'إلكترونيات وموبايلات', 'سوبر ماركت', 'خدمات وترفيه'], services: [S('إيجار محل', 0, 0), S('مساحة إعلانية', 0, 0)], terms: { item: 'منتج / محل', client: 'عميل / مستأجر' }, needs: { credit: true }, badges: ['تسوق وبيع بالتجزئة', 'باركينج', 'مطاعم وترفيه'], tips: ['اعرض المحلات والخدمات، وأضف منتجات المول التي تُباع مباشرة للجمهور.', 'كل فرع له مخزونه ومبيعاته، وتظهر النتائج مجمعة في لوحة المول.'] },
   general: { template: 'market', accent: '#0f766e', cta: 'whatsapp', units: ['قطعة', 'علبة', 'كيلو'], categories: ['عام', 'عروض'], services: [], terms: { item: 'صنف', client: 'عميل' }, needs: { credit: true }, badges: ['أسعار منافسة', 'توصيل'], tips: ['ابدأ بالأصناف الأكتر مبيعاً وكمّل بالتدريج: الباركود بيتولّد تلقائياً.', 'فعّل حد التنبيه للأصناف الأساسية عشان ينبهك قبل ما تخلص.'] },
 };
 const MAP: Record<string, string> = {
@@ -168,9 +169,10 @@ export const normalizeStore = (raw: unknown, keys: string[]): StoreConfig => {
 /** المديولات المقترحة لأنشطة المالك (يقدر يغيّرها): الصغير مش محتاج موظفين، والمخزني محتاج مخازن ومشتريات */
 export const recommendedModules = (keys: string[]): string[] => {
   const ps = (keys.length ? keys : ['general_shop']).map(profileFor); const out = new Set<string>(['reports']);
-  const goods = ps.some((p) => ['boutique', 'market', 'pharma', 'catalog', 'resto'].includes(p.template));
+  const goods = ps.some((p) => ['boutique', 'market', 'pharma', 'catalog', 'resto', 'mall'].includes(p.template));
   if (goods) { out.add('inventory'); out.add('purchasing'); }
   if (ps.some((p) => p.needs.credit)) out.add('finance');
+  if (keys.includes('mall')) { out.add('store'); out.add('accounting'); }
   if (keys.some((k) => ['hospital', 'hotel', 'mall', 'school', 'contracting', 'supermarket', 'wholesale', 'event_hall', 'manufacturing', 'small_factory', 'food_factory', 'textile_factory', 'plastic_factory', 'metal_factory', 'wood_factory', 'packaging_factory'].includes(k))) out.add('hr');
   if (keys.some((k) => ['manufacturing', 'small_factory', 'food_factory', 'textile_factory', 'plastic_factory', 'metal_factory', 'wood_factory', 'packaging_factory'].includes(k))) out.add('accounting');
   return [...out];
