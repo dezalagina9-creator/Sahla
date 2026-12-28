@@ -25,19 +25,21 @@ function Billing() {
     <h4>طلبات التحويل</h4>{reqs.map((r) => <div key={r.id} className="row"><b>{names[r.tenant_id] || '—'}</b><span>{r.months} شهر</span><span>{fmt(r.amount)}</span><span dir="ltr">{r.reference}</span><span className={'chip ' + (r.status === 'pending' ? 'new' : r.status === 'approved' ? 'ready' : 'cancelled')}>{r.status === 'pending' ? 'ينتظر' : r.status === 'approved' ? 'اتفعّل' : 'مرفوض'}</span>{r.status === 'pending' && <><button className="pay" onClick={() => decide(r.id, true)}>تفعيل</button><button className="danger" onClick={() => decide(r.id, false)}>رفض</button></>}</div>)}{!reqs.length && <small>مفيش طلبات.</small>}</div>);
 }
 export default function Admin() {
-  const [ts, setTs] = useState<T[]>([]); const [profiles, setProfiles] = useState<P[]>([]); const [sel, setSel] = useState<T | null>(null); const [msg, setMsg] = useState('');
+  const [ts, setTs] = useState<T[]>([]); const [profiles, setProfiles] = useState<P[]>([]); const [branchSummary, setBranchSummary] = useState<Record<string, { total: number; active: number }>>({}); const [sel, setSel] = useState<T | null>(null); const [msg, setMsg] = useState('');
   const [branches, setBranches] = useState<any[]>([]);
   const [n, setN] = useState(''); const [code, setCode] = useState(''); const [bn, setBn] = useState('');
   const [oe, setOe] = useState(''); const [ob, setOb] = useState('1'); const [os, setOs] = useState('trial');
   const [section, setSection] = useState<'owners' | 'visitors'>('owners'); const [search, setSearch] = useState('');
   const [visitors, setVisitors] = useState<Visitor[]>([]); const [visitorBusy, setVisitorBusy] = useState(false); const [visitorError, setVisitorError] = useState('');
   const loadT = async () => {
-    const [tr, pr] = await Promise.all([
+    const [tr, pr, br] = await Promise.all([
       db().from('tenants').select('*').order('created_at', { ascending: false }),
-      db().from('profiles').select('user_id,tenant_id,full_name,role,is_active,email,created_at')
+      db().from('profiles').select('user_id,tenant_id,full_name,role,is_active,email,created_at'),
+      db().from('branches').select('id,tenant_id,is_active')
     ]);
     if (tr.error) setMsg(tr.error.message); else setTs((tr.data || []) as T[]);
     if (pr.error) setMsg(pr.error.message); else setProfiles((pr.data || []) as P[]);
+    if (!br.error) { const summary: Record<string, { total: number; active: number }> = {}; (br.data || []).forEach((b: any) => { const x = summary[b.tenant_id] || { total: 0, active: 0 }; x.total += 1; if (b.is_active) x.active += 1; summary[b.tenant_id] = x; }); setBranchSummary(summary); }
   };
   const loadVisitors = async () => {
     setVisitorBusy(true); setVisitorError('');
@@ -99,8 +101,8 @@ export default function Admin() {
           const bs = TYPES.find(x => x[0] === t.business_type)?.[1] || t.business_type || 'لم يحدد';
           return <article className={'admin-account-card' + (sel?.id === t.id ? ' selected' : '')} key={t.id}>
             <div className="admin-card-top"><div className="admin-avatar">{(t.name || '؟').trim().slice(0, 1)}</div><div className="admin-card-title"><b>{t.name}</b><small dir="ltr">{t.code || 'بدون كود'}</small></div><span className={'chip ' + (t.is_active ? 'ready' : 'cancelled')}>{t.is_active ? 'نشط' : 'موقوف'}</span></div>
-            <div className="admin-email" dir="ltr">{email || 'لم يسجل صاحب الحساب بعد'}</div>
-            <div className="admin-meta-grid"><div><small>نوع النشاط</small><b>{bs}</b></div><div><small>الاشتراك</small><b>{subLabel(t)}</b></div><div><small>الفروع</small><b>{team.length ? (t.planned_branches || 1) : (t.planned_branches || 1)} مخطط</b></div><div><small>فريق العمل</small><b>{activeTeam} نشط / {team.length}</b></div></div>
+            <div className="admin-email" dir="ltr">{email || 'لم يسجل صاحب الحساب بعد'}</div><div className="admin-card-owner">{p?.full_name || 'اسم صاحب الحساب غير مسجل بعد'}</div>
+            <div className="admin-meta-grid"><div><small>نوع النشاط</small><b>{bs}</b></div><div><small>الاشتراك</small><b>{subLabel(t)}</b></div><div><small>الفروع</small><b>{branchSummary[t.id]?.active || 0} نشط / {branchSummary[t.id]?.total || 0} إجمالي</b><small>{t.planned_branches || 1} ضمن الاشتراك</small></div><div><small>فريق العمل</small><b>{activeTeam} نشط / {team.length}</b></div></div>
             <div className="admin-card-bottom"><span className={'chip ' + (t.sub_status === 'expired' ? 'cancelled' : t.sub_status === 'trial' ? 'new' : 'ready')}>{t.sub_status === 'trial' ? 'تجربة حتى ' + dateLabel(t.trial_ends_at) : t.sub_status === 'expired' ? 'الاشتراك منتهي' : 'حتى ' + dateLabel(t.subscription_until)}</span><button className="pay" onClick={() => loadSel(t)}>إدارة الحساب والتفاصيل</button></div>
           </article>;
         })}</div>
