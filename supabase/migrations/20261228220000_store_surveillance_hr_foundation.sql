@@ -9,8 +9,48 @@ create table if not exists public.hr_financial_items(id uuid primary key default
 create index if not exists hr_financial_items_emp_idx on public.hr_financial_items(tenant_id,branch_id,employee_id,effective_date desc);
 create table if not exists public.hr_leave_requests(id uuid primary key default gen_random_uuid(),tenant_id uuid not null references public.tenants(id) on delete cascade,branch_id uuid not null references public.branches(id) on delete cascade,employee_id uuid not null references public.employees(id) on delete cascade,leave_type text not null default 'annual',start_date date not null,end_date date not null,days numeric(6,2) not null check(days>0),reason text,status text not null default 'pending' check(status in('pending','approved','rejected','cancelled')),decided_by uuid,decided_at timestamptz,created_at timestamptz not null default now(),check(end_date>=start_date));
 create index if not exists hr_leave_branch_dates_idx on public.hr_leave_requests(tenant_id,branch_id,start_date,end_date);
-do $$ declare t text; begin foreach t in array array['store_composers','store_composer_parts','surveillance_cameras','surveillance_events','hr_financial_items','hr_leave_requests'] loop execute format('alter table public.%I enable row level security',t); execute format('drop policy if exists %I on public.%I',t||'_branch_scope',t); execute format('create policy %I on public.%I for all to authenticated using (exists(select 1 from public.profiles p where p.user_id=auth.uid() and p.tenant_id='||t||'.tenant_id and p.is_active=true and (p.branch_ids is null or cardinality(p.branch_ids)=0 or '||t||'.branch_id=any(p.branch_ids))) with check (exists(select 1 from public.profiles p where p.user_id=auth.uid() and p.tenant_id='||t||'.tenant_id and p.is_active=true and (p.branch_ids is null or cardinality(p.branch_ids)=0 or '||t||'.branch_id=any(p.branch_ids)))',t||'_branch_scope',t); end loop; end $$;
-grant select,insert,update,delete on public.store_composers,public.store_composer_parts,public.surveillance_cameras,public.surveillance_events,public.hr_financial_items,public.hr_leave_requests to authenticated;
+do $$ declare t text; begin
+ foreach t in array array['store_composers','store_composer_parts','surveillance_cameras','surveillance_events','hr_financial_items','hr_leave_requests'] loop
+  execute format('alter table public.%I enable row level security',t);
+ end loop;
+end $$;
+
+-- Store composition is branch-scoped and requires an assigned store-management screen.
+create policy store_composers_read on public.store_composers for select to authenticated
+using (tenant_id=cx_my_tenant() and (cx_my_role()='cfo' or cx_is_super() or cx_can_branch(branch_id)) and (cx_my_role()='cfo' or cx_is_super() or cx_has_screen('store_builder')));
+create policy store_composers_write on public.store_composers for all to authenticated
+using (tenant_id=cx_my_tenant() and (cx_my_role()='cfo' or cx_is_super() or cx_can_branch(branch_id)) and (cx_my_role()='cfo' or cx_is_super() or cx_has_screen('store_builder')))
+with check (tenant_id=cx_my_tenant() and (cx_my_role()='cfo' or cx_is_super() or cx_can_branch(branch_id)) and (cx_my_role()='cfo' or cx_is_super() or cx_has_screen('store_builder')));
+create policy store_composer_parts_read on public.store_composer_parts for select to authenticated
+using (tenant_id=cx_my_tenant() and (cx_my_role()='cfo' or cx_is_super() or cx_can_branch(branch_id)) and (cx_my_role()='cfo' or cx_is_super() or cx_has_screen('store_builder')));
+create policy store_composer_parts_write on public.store_composer_parts for all to authenticated
+using (tenant_id=cx_my_tenant() and (cx_my_role()='cfo' or cx_is_super() or cx_can_branch(branch_id)) and (cx_my_role()='cfo' or cx_is_super() or cx_has_screen('store_builder')))
+with check (tenant_id=cx_my_tenant() and (cx_my_role()='cfo' or cx_is_super() or cx_can_branch(branch_id)) and (cx_my_role()='cfo' or cx_is_super() or cx_has_screen('store_builder')));
+
+-- Camera administration is branch-scoped and requires explicit surveillance permission.
+create policy surveillance_cameras_read on public.surveillance_cameras for select to authenticated
+using (tenant_id=cx_my_tenant() and (cx_my_role()='cfo' or cx_is_super() or cx_can_branch(branch_id)) and (cx_my_role()='cfo' or cx_is_super() or cx_has_screen('surveillance')));
+create policy surveillance_cameras_write on public.surveillance_cameras for all to authenticated
+using (tenant_id=cx_my_tenant() and (cx_my_role()='cfo' or cx_is_super() or cx_can_branch(branch_id)) and (cx_my_role()='cfo' or cx_is_super() or cx_has_screen('surveillance')))
+with check (tenant_id=cx_my_tenant() and (cx_my_role()='cfo' or cx_is_super() or cx_can_branch(branch_id)) and (cx_my_role()='cfo' or cx_is_super() or cx_has_screen('surveillance')));
+
+-- HR financial and leave records require the payroll/HR screen and branch authorization.
+create policy hr_financial_items_read on public.hr_financial_items for select to authenticated
+using (tenant_id=cx_my_tenant() and (cx_my_role()='cfo' or cx_is_super() or cx_can_branch(branch_id)) and (cx_my_role()='cfo' or cx_is_super() or cx_has_screen('hr_payroll')));
+create policy hr_financial_items_write on public.hr_financial_items for all to authenticated
+using (tenant_id=cx_my_tenant() and (cx_my_role()='cfo' or cx_is_super() or cx_can_branch(branch_id)) and (cx_my_role()='cfo' or cx_is_super() or cx_has_screen('hr_payroll')))
+with check (tenant_id=cx_my_tenant() and (cx_my_role()='cfo' or cx_is_super() or cx_can_branch(branch_id)) and (cx_my_role()='cfo' or cx_is_super() or cx_has_screen('hr_payroll')));
+create policy hr_leave_requests_read on public.hr_leave_requests for select to authenticated
+using (tenant_id=cx_my_tenant() and (cx_my_role()='cfo' or cx_is_super() or cx_can_branch(branch_id)) and (cx_my_role()='cfo' or cx_is_super() or cx_has_screen('hr_payroll')));
+create policy hr_leave_requests_write on public.hr_leave_requests for all to authenticated
+using (tenant_id=cx_my_tenant() and (cx_my_role()='cfo' or cx_is_super() or cx_can_branch(branch_id)) and (cx_my_role()='cfo' or cx_is_super() or cx_has_screen('hr_payroll')))
+with check (tenant_id=cx_my_tenant() and (cx_my_role()='cfo' or cx_is_super() or cx_can_branch(branch_id)) and (cx_my_role()='cfo' or cx_is_super() or cx_has_screen('hr_payroll')));
+
+revoke all on public.store_composers,public.store_composer_parts,public.surveillance_cameras,public.surveillance_events,public.hr_financial_items,public.hr_leave_requests from anon,authenticated;
+grant select,insert,update,delete on public.store_composers,public.store_composer_parts,public.surveillance_cameras to authenticated;
+grant select,insert,update on public.hr_financial_items,public.hr_leave_requests to authenticated;
+grant select on public.surveillance_events to authenticated;
+grant update(status,reviewed_by,reviewed_at) on public.surveillance_events to authenticated;
 
 -- Enforce tenant/branch and parent-child consistency at the database boundary.
 create or replace function public.sahla_validate_branch_record()
@@ -38,7 +78,7 @@ end $$;
 drop trigger if exists sahla_validate_branch_record on public.store_composers;
 create trigger sahla_validate_branch_record before insert or update of tenant_id,branch_id on public.store_composers for each row execute function public.sahla_validate_branch_record();
 drop trigger if exists sahla_validate_branch_record on public.store_composer_parts;
-create trigger sahla_validate_branch_record before insert or update of tenant_id,branch_id,composer_id on public.store_composer_parts for each row execute function public.sahla_validate_branch_record();
+create trigger sahla_validate_branch_record before insert or update of tenant_id,branch_id,composer_id,product_id on public.store_composer_parts for each row execute function public.sahla_validate_branch_record();
 drop trigger if exists sahla_validate_branch_record on public.surveillance_cameras;
 create trigger sahla_validate_branch_record before insert or update of tenant_id,branch_id on public.surveillance_cameras for each row execute function public.sahla_validate_branch_record();
 drop trigger if exists sahla_validate_branch_record on public.surveillance_events;
@@ -48,11 +88,4 @@ create trigger sahla_validate_branch_record before insert or update of tenant_id
 drop trigger if exists sahla_validate_branch_record on public.hr_leave_requests;
 create trigger sahla_validate_branch_record before insert or update of tenant_id,branch_id,employee_id on public.hr_leave_requests for each row execute function public.sahla_validate_branch_record();
 
--- Surveillance events are generated by the trusted gateway/service, not arbitrary browser clients.
-drop policy if exists surveillance_events_branch_scope on public.surveillance_events;
-create policy surveillance_events_branch_read on public.surveillance_events for select to authenticated
-using (exists(select 1 from public.profiles p where p.user_id=auth.uid() and p.tenant_id=surveillance_events.tenant_id and p.is_active=true and (p.branch_ids is null or cardinality(p.branch_ids)=0 or surveillance_events.branch_id=any(p.branch_ids))));
-create policy surveillance_events_branch_review on public.surveillance_events for update to authenticated
-using (exists(select 1 from public.profiles p where p.user_id=auth.uid() and p.tenant_id=surveillance_events.tenant_id and p.is_active=true and (p.branch_ids is null or cardinality(p.branch_ids)=0 or surveillance_events.branch_id=any(p.branch_ids))))
-with check (exists(select 1 from public.profiles p where p.user_id=auth.uid() and p.tenant_id=surveillance_events.tenant_id and p.is_active=true and (p.branch_ids is null or cardinality(p.branch_ids)=0 or surveillance_events.branch_id=any(p.branch_ids))));
-revoke insert,delete on public.surveillance_events from authenticated;
+-- surveillance_events has SELECT and column-limited UPDATE only; trusted gateway/service owns INSERT.
