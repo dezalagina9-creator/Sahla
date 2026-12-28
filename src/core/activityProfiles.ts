@@ -88,7 +88,7 @@ const MAP: Record<string, string> = {
   bakery: 'sweets', butcher: 'fresh', fishmonger: 'fresh', greengrocer: 'fresh', spices: 'fresh', roastery: 'fresh',
   supermarket: 'grocery', grocery: 'grocery', wholesale: 'grocery', pharmacy: 'pharmacy', medical_supplies: 'medsupply', cosmetics: 'beauty', optics: 'optics',
   electronics: 'electronics', mobiles: 'electronics', computers: 'electronics', furniture: 'furnshow', household: 'home', hardware: 'building', books: 'stationery', auto_parts: 'auto', pets: 'pets', general_shop: 'general',
-  car_showroom: 'carshow', motorcycles: 'carshow', kitchen_showroom: 'furnshow', furniture_showroom: 'furnshow', phone_repair: 'workshop', mall: 'mall', contracting: 'contracting', industrial: 'industrial', small_factory: 'factory', food_factory: 'factory', textile_factory: 'factory', plastic_factory: 'factory', metal_factory: 'factory', wood_factory: 'factory', packaging_factory: 'factory', plumbing: 'building', lighting: 'electrical', building_mat: 'building', ceramics: 'finishing', wood: 'finishing', glass: 'finishing', tires_oils: 'auto', agri: 'agri',
+  car_showroom: 'carshow', motorcycles: 'carshow', kitchen_showroom: 'furnshow', furniture_showroom: 'furnshow', phone_repair: 'workshop', mall: 'mall', contracting: 'contracting', industrial: 'industrial', manufacturing: 'factory', small_factory: 'factory', food_factory: 'factory', textile_factory: 'factory', plastic_factory: 'factory', metal_factory: 'factory', wood_factory: 'factory', packaging_factory: 'factory', plumbing: 'building', lighting: 'electrical', building_mat: 'building', ceramics: 'finishing', wood: 'finishing', glass: 'finishing', tires_oils: 'auto', agri: 'agri',
   event_hall: 'event', physio: 'physio', beauty_center: 'salon', hospital: 'hospital', clinic: 'clinic', lab: 'lab', dental: 'dental',
   import_export: 'logistics', shipping: 'logistics', real_estate: 'realestate', engineering_office: 'office', law_office: 'office', accounting_office: 'office', advertising: 'office', software: 'office', finance_co: 'office', insurance: 'office',
   car_repair: 'workshop', metalwork: 'workshop', carpentry: 'workshop', car_service: 'carwash', car_wash: 'carwash', dry_clean: 'laundry', barber: 'salon', salon: 'salon', gym: 'gym', print_shop: 'print', photo_studio: 'studio',
@@ -171,8 +171,8 @@ export const recommendedModules = (keys: string[]): string[] => {
   const goods = ps.some((p) => ['boutique', 'market', 'pharma', 'catalog', 'resto'].includes(p.template));
   if (goods) { out.add('inventory'); out.add('purchasing'); }
   if (ps.some((p) => p.needs.credit)) out.add('finance');
-  if (keys.some((k) => ['hospital', 'hotel', 'mall', 'school', 'contracting', 'supermarket', 'wholesale', 'event_hall', 'small_factory', 'food_factory', 'textile_factory', 'plastic_factory', 'metal_factory', 'wood_factory', 'packaging_factory'].includes(k))) out.add('hr');
-  if (keys.some((k) => ['small_factory', 'food_factory', 'textile_factory', 'plastic_factory', 'metal_factory', 'wood_factory', 'packaging_factory'].includes(k))) out.add('accounting');
+  if (keys.some((k) => ['hospital', 'hotel', 'mall', 'school', 'contracting', 'supermarket', 'wholesale', 'event_hall', 'manufacturing', 'small_factory', 'food_factory', 'textile_factory', 'plastic_factory', 'metal_factory', 'wood_factory', 'packaging_factory'].includes(k))) out.add('hr');
+  if (keys.some((k) => ['manufacturing', 'small_factory', 'food_factory', 'textile_factory', 'plastic_factory', 'metal_factory', 'wood_factory', 'packaging_factory'].includes(k))) out.add('accounting');
   return [...out];
 };
 

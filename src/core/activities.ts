@@ -24,6 +24,7 @@ export const ACTIVITIES: Activity[] = [
   { key: 'watches', ar: 'ساعات', en: 'Watches', group: 'fashion', biz: 'retail' },
   { key: 'medical_supplies', ar: 'مستلزمات طبية', en: 'Medical supplies', group: 'health', biz: 'retail' },
   { key: 'industrial', ar: 'توريدات صناعية وهندسية وقطع غيار ماكينات', en: 'Industrial supplies', group: 'supplies', biz: 'retail' },
+  { key: 'manufacturing', ar: 'مصنع صغير', en: 'Small factory', group: 'manufacturing', biz: 'manufacturing' },
   { key: 'small_factory', ar: 'مصنع صغير / متعدد المنتجات', en: 'Small / mixed-product factory', group: 'manufacturing', biz: 'manufacturing' },
   { key: 'food_factory', ar: 'مصنع أغذية ومشروبات', en: 'Food & beverage factory', group: 'manufacturing', biz: 'manufacturing' },
   { key: 'textile_factory', ar: 'مصنع ملابس ومنسوجات', en: 'Clothing & textile factory', group: 'manufacturing', biz: 'manufacturing' },
@@ -164,7 +165,7 @@ export const DIR_SECTIONS: DirSection[] = [
     { key: 'industrial', ar: 'توريدات صناعية وزراعية', en: 'Industrial & agri', icon: 'package', acts: ['industrial', 'agri'] },
     { key: 'crafts', ar: 'ورش حدادة ونجارة', en: 'Workshops', icon: 'wrench', acts: ['metalwork', 'carpentry'] } ] },
   { key: 'industry', ar: 'مصانع ومنتجون', en: 'Factories & producers', icon: 'package', tone: '#334155', subs: [
-    { key: 'small_factories', ar: 'مصانع صغيرة', en: 'Small factories', icon: 'package', acts: ['small_factory', 'food_factory', 'textile_factory', 'plastic_factory', 'metal_factory', 'wood_factory', 'packaging_factory'] } ] },
+    { key: 'small_factories', ar: 'مصانع صغيرة', en: 'Small factories', icon: 'package', acts: ['manufacturing', 'small_factory', 'food_factory', 'textile_factory', 'plastic_factory', 'metal_factory', 'wood_factory', 'packaging_factory'] } ] },
   { key: 'edu', ar: 'تعليم وتدريب', en: 'Education', icon: 'cap', tone: '#0369a1', subs: [
     { key: 'schools', ar: 'حضانات ومدارس', en: 'Nurseries & schools', icon: 'cap', acts: ['nursery', 'school', 'edu_center'] },
     { key: 'centers', ar: 'سناتر دروس وأكاديميات', en: 'Tutoring & academies', icon: 'book', acts: ['tutoring', 'academy'] } ] },
