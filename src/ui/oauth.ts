@@ -24,7 +24,7 @@ export const listenNativeAuth = (done: () => void, onError: (message: string) =>
       try {
         const u = new URL(url.replace('com.nodeva.one://', 'https://x/'));
         const providerError = u.searchParams.get('error_description') || u.searchParams.get('error');
-        if (providerError) { onError(decodeURIComponent(providerError.replace(/\\+/g, ' '))); return; }
+        if (providerError) { onError(providerError); return; }
         const code = u.searchParams.get('code');
         if (!code) { onError('جوجل رجّع التطبيق من غير رمز تسجيل دخول. جرّب مرة تانية.'); return; }
         const result = await db().auth.exchangeCodeForSession(code);
