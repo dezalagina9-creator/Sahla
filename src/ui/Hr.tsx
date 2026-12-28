@@ -113,7 +113,7 @@ function Payroll({ ctx }: { ctx: Ctx }) {
     for (const e of list) {
       const attended=new Set((data || []).filter((r: any) => r.employee_id === e.id).map((r: any) => String(r.ts).slice(0, 10)));
       const employeeLeaves=leaves.filter((l:any)=>l.employee_id===e.id);
-      let unpaidLeaveDays=0;
+      const unpaidLeaveWeights=new Map<string,number>();
       for(const leave of employeeLeaves){
         const from=leave.start_date>monthStart?leave.start_date:monthStart;
         const to=leave.end_date<monthEnd?leave.end_date:monthEnd;
@@ -121,11 +121,16 @@ function Payroll({ ctx }: { ctx: Ctx }) {
         const fullScheduled=scheduledInRange(leave.start_date,leave.end_date);
         const monthScheduled=scheduledInRange(from,to);
         const requested=Number(leave.days)||fullScheduled;
-        let monthDays=fullScheduled>0?requested*monthScheduled/fullScheduled:0;
-        const worked=Array.from(attended).filter(date=>date>=from&&date<=to).length;
-        if(leave.leave_type==='unpaid')unpaidLeaveDays+=Math.max(0,monthDays-Math.min(monthDays,worked));
-        for(let d=new Date(from+'T00:00:00Z'),end=new Date(to+'T00:00:00Z');d<=end;d.setUTCDate(d.getUTCDate()+1))attended.add(d.toISOString().slice(0,10));
+        const monthDays=fullScheduled>0?requested*monthScheduled/fullScheduled:0;
+        const weight=Math.min(1,monthDays/Math.max(1,monthScheduled));
+        for(let d=new Date(from+'T00:00:00Z'),end=new Date(to+'T00:00:00Z');d<=end;d.setUTCDate(d.getUTCDate()+1)){
+          const date=d.toISOString().slice(0,10);
+          const scheduled=!weekOff.includes(d.getUTCDay())&&!hol.includes(date);
+          if(leave.leave_type==='unpaid'&&scheduled&&!attended.has(date))unpaidLeaveWeights.set(date,Math.max(unpaidLeaveWeights.get(date)||0,weight));
+          attended.add(date);
+        }
       }
+      const unpaidLeaveDays=Array.from(unpaidLeaveWeights.values()).reduce((sum,n)=>sum+n,0);
       const st: MonthStats = monthStats(y, m, weekOff, hol, attended, today, e.hire_date || undefined);
       const dailyRate=basis==='thirty'?Number(e.salary)/30:Number(e.salary)/Math.max(1,st.scheduledDays);
       const unpaidLeaveDeduction=Math.round(dailyRate*unpaidLeaveDays);
