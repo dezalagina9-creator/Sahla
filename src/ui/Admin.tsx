@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { db } from './cloud'; import Team from './Team';
-import MapView from './MapView'; import { ORDER_URL } from './Restaurant';
+import MapView from './MapView'; import { ORDER_URL } from './urls';
 import { fmt, CODE_RE, WEEKDAYS } from '../core';
 type T = { sub_status?: string; trial_ends_at?: string | null; subscription_until?: string | null; activities?: string[]; planned_branches?: number; owner_email?: string | null; id: string; name: string; code: string | null; business_type: string; has_branches: boolean; is_active: boolean; settings: any; engines?: string[]; modules?: string[] | null; created_at?: string };
 type P = { user_id: string; tenant_id: string | null; full_name: string | null; role: string; is_active: boolean; email?: string | null; created_at?: string };
