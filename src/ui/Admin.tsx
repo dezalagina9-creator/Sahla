@@ -44,7 +44,7 @@ export default function Admin() {
   const [rb, setRb] = useState('retail'); const [rc, setRc] = useState(false);
   const resetActivity = async () => { if (!sel) return; const { error } = await db().rpc('nv_admin_reset_activity', { p_tenant: sel.id, p_activities: [rb], p_biz: rb }); setRc(false); if (error) return err(error); setMsg('اتغيّر النشاط واتمسحت البيانات القديمة'); await loadT(); const { data: t } = await db().from('tenants').select('*').eq('id', sel.id).single(); if (t) loadSel(t); };
   const so = sel?.settings?.weekly_off as number[] | undefined;
-  return (<div className="pos"><h3>إدارة نظام نوديفا ون (السوبر أدمن)</h3>{msg && <div className="msg" onClick={() => setMsg('')}>{msg}</div>}
+  return (<div className="pos"><h3>إدارة نظام سهلة (السوبر أدمن)</h3>{msg && <div className="msg" onClick={() => setMsg('')}>{msg}</div>}
     <Billing />
     <div className="card"><h4>حساب رئيسي جديد (مطعم / مول / شركة)</h4><input placeholder="اسم الشركة" value={n} onChange={(e) => setN(e.target.value)} /><input dir="ltr" placeholder="كود الشركة (مثال: mall1)" value={code} onChange={(e) => setCode(e.target.value)} />
       <input dir="ltr" type="email" placeholder="إيميل جوجل بتاع صاحب الحساب" value={oe} onChange={(e) => setOe(e.target.value)} />

@@ -1,6 +1,7 @@
 import { getPosition, geoError } from './geo';
 import { useEffect, useState, type ReactNode } from 'react';
 import { DIR_SECTIONS, searchActivities, fmtKm, normalizeStore, type PubCategory, type DirSection } from '../core';
+import { Mark } from './Logo';
 import { GI } from './icons';
 import { pushBack, hasBack as navHas, goBack } from './nav';
 import StoreFront, { type SProd, type SSvc } from './StoreFront';
@@ -50,7 +51,7 @@ function RadiusBar({ radius, setRadius }: { radius: number | null; setRadius: (r
 function Shell({ title, onBack, right, children }: { title: string; onBack?: () => void; right?: ReactNode; children: ReactNode }) {
   const dir = navDir; useEffect(() => { navDir = 'fwd'; }, []);
   useEffect(() => { window.scrollTo(0, 0); }, [title]);
-  return (<div className="dpage"><div className="dbox" key={title} data-nav={dir}><div className="dhead">{onBack && <button type="button" className="dback" onClick={onBack} aria-label="رجوع"><GI k="chevron" size={20} /></button>}<h3>{title}</h3>{right && <div className="dright">{right}</div>}</div>{children}</div></div>);
+  return (<div className="dpage"><div className="dbox" key={title} data-nav={dir}><div className="dhead">{!onBack && <Mark size={36} />}{onBack && <button type="button" className="dback" onClick={onBack} aria-label="رجوع"><GI k="chevron" size={20} /></button>}<h3>{title}</h3>{right && <div className="dright">{right}</div>}</div>{children}</div></div>);
 }
 function List({ cat, acts, q0, title, tone, pos, locMsg, locate, radius, setRadius, onBack, onPick }: { cat: PubCategory | null; acts: string[] | null; q0: string; title: string; tone?: string; pos: { lat: number; lng: number } | null; locMsg: string; locate: () => void; radius: number | null; setRadius: (r: number | null) => void; onBack: () => void; onPick: (id: string) => void }) {
   const ar = useLang() === 'ar'; const [rows, setRows] = useState<Item[]>([]); const [q, setQ] = useState(q0); const [more, setMore] = useState(false); const [busy, setBusy] = useState(true); const [err, setErr] = useState(''); const [onlyDeliver, setOnlyDeliver] = useState(false);
@@ -66,7 +67,7 @@ function List({ cat, acts, q0, title, tone, pos, locMsg, locate, radius, setRadi
     {busy && !rows.length ? <div className="skel"><i /><i /><i /></div> : shown.length ? shown.map((r) => {
       const gallery = Array.isArray(r.gallery_urls) ? r.gallery_urls : [];
       const images = [...new Set([r.cover_url, ...gallery].filter((x): x is string => !!x))].slice(0, 3);
-      return (<article key={r.id} className="shopc" style={{ ['--tone' as any]: tone || '#0f4c5c' }}>
+      return (<article key={r.id} className="shopc" style={{ ['--tone' as any]: tone || '#2250d7' }}>
         <div className="shopc-visual" aria-label={r.name}>
           {images.length ? images.map((src, i) => <img key={src} className={'shopc-photo ' + (images.length > 1 ? 'cycle' : 'solo')} style={images.length > 1 ? { animationDelay: '-' + (i * 18 / images.length) + 's' } : undefined} src={src} alt="" loading="lazy" />) : <div className="shopc-placeholder"><GI k="store" size={42} duo /><span className="shopc-placeholder-label">{ar ? "لا توجد صور مضافة للنشاط" : "No business photos yet"}</span></div>}
           <div className="shopc-shade" />

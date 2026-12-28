@@ -7,7 +7,7 @@ import { googleSignIn, appleSignIn, listenNativeAuth } from './oauth'; import { 
 import Pos from './Pos'; import Reports from './Reports'; import Admin from './Admin'; import Products from './Products'; import Invoices from './Invoices'; import Stocktake from './Stocktake'; import BarcodePrint from './BarcodePrint'; import Hr from './Hr'; import Parties from './Parties'; import Hardware from './Hardware'; import AppShell from './AppShell';
 import Devices, { DeviceAlerts } from './Devices';
 import StockView from './StockView'; import Warehouses from './Warehouses'; import Dashboard from './Dashboard'; import Purchasing from './Purchasing'; import LowStockAlert from './LowStockAlert';
-import { Mark, AnimatedLogo } from './Logo'; import Splash from './Splash'; import { GI } from './icons'; import Account from './Account'; import Activity from './Activity'; import OwnerSettings from './OwnerSettings'; import Projects from './Projects';
+import { AnimatedLogo } from './Logo'; import Intro, { introState } from './Splash'; import { GI } from './icons'; import Account from './Account'; import Activity from './Activity'; import OwnerSettings from './OwnerSettings'; import Projects from './Projects';
 import Forgot from './Forgot'; import Debts from './Debts'; import Accounting from './Accounting'; import PaymentSettings from './PaymentSettings'; import Discover from './Discover'; import PublicProfile from './PublicProfile'; import Services from './Services'; import StoreOrders from './StoreOrders';
 import { useT, useLang, setLang, startAutoTranslate } from './i18n';
 import { useAdmsBridge } from './bridge';
@@ -41,14 +41,14 @@ function GoogleG() { return (<svg width="20" height="20" viewBox="0 0 48 48" ari
 function Login({ onCtx, reset, onVisit, onNoInvite }: { onCtx: (c: Ctx) => void; reset: () => void; onNoInvite: () => void; onVisit: () => void }) {
   const t = useT();
   const [email, setEmail] = useState(cachedEmail()); const [pw, setPw] = useState(''); const [msg, setMsg] = useState(''); const [busy, setBusy] = useState(false); const [more, setMore] = useState(!navigator.onLine || hasOfflinePassword(cachedEmail()));
-  const off = !navigator.onLine; const [forgot, setForgot] = useState(false);
+  const off = !navigator.onLine; const [forgot, setForgot] = useState(false); const [still] = useState(() => introState.active);
   const fail = (e: any) => { if (e?.message === 'NO_INVITE') return onNoInvite(); const m = String(e?.message || e); setMsg(/provider is not enabled|Unsupported provider/i.test(m) ? t('الدخول بالطريقة دي لسه مش مفعّل. استخدم جوجل.') : t(m)); };
   const goGoogle = async (apple = false) => { setMsg(''); setBusy(true); try { await (apple ? appleSignIn() : googleSignIn()); const { data } = await db().auth.getSession(); if (data.session?.user.email) onCtx(await loadContext(data.session.user.email)); } catch (e: any) { fail(e); } finally { setBusy(false); } };
   const goPw = async () => { setMsg(''); setBusy(true); try { onCtx(off ? await offlineLogin(email.trim(), pw) : await signIn(email.trim(), pw)); } catch (e: any) { fail(e); } finally { setBusy(false); } };
   if (forgot) return <Forgot onBack={() => setForgot(false)} onCtx={onCtx} />;
   return (<div className="login"><form className="box" onSubmit={(e) => { e.preventDefault(); goPw(); }}>
     <button type="button" className="visit-pill" onClick={onVisit}><GI k="eye" size={15} /> {t('زائر')}</button>
-    <div className="brand"><AnimatedLogo size={96} loop /><div className="name">Sahla</div><div className="tag">{t('نظام واحد للمحلات والمولات والمطاعم')}</div></div>
+    <div className="brand"><AnimatedLogo size={96} loop brand still={still} /><div className="name">{t('سهلة')}</div><div className="tag">{t('نظام واحد للمحلات والمولات والمطاعم')}</div></div>
     <input dir="ltr" autoComplete="username" autoCapitalize="none" autoCorrect="off" placeholder={t('اسم المستخدم أو البريد الإلكتروني')} value={email} onChange={(e) => setEmail(e.target.value)} />
     <input type="password" autoComplete="current-password" placeholder={t('كلمة السر')} value={pw} onChange={(e) => setPw(e.target.value)} />
     <button className="pay" type="submit" disabled={busy || !email || !pw}>{busy ? '…' : t('تسجيل الدخول')}</button>
@@ -65,9 +65,9 @@ function LogoutBtn({ onOut, cls }: { onOut: () => void; cls?: string }) {
   return (<><button type="button" className={cls} onClick={() => setAsk(true)}>{t('خروج')}</button>
     {ask && <div className="modal-bg" role="dialog" aria-modal="true" onClick={() => setAsk(false)}><div className="modal-card" onClick={(e) => e.stopPropagation()}><b>{t('تسجيل الخروج')}</b><p>{t('متأكد إنك عايز تخرج من حسابك؟')}</p><div className="row" style={{ justifyContent: 'center' }}><button type="button" className="pay" autoFocus onClick={() => { setAsk(false); onOut(); }}>{t('تأكيد')}</button><button type="button" onClick={() => setAsk(false)}>{t('إلغاء')}</button></div></div></div>}</>);
 }
-function App() {
+function AppInner({ onReady }: { onReady: () => void }) {
   const t = useT(); useLang();
-  const [cfg, setCfg] = useState(!!loadCfg()); const [ctx, setCtx] = useState<Ctx | null>(null); const [tab, setTab] = useState(''); const [boot, setBoot] = useState(true); const [splash, setSplash] = useState(() => { const q = new URLSearchParams(location.search); if (q.has('store') || q.has('order')) return false; try { return sessionStorage.getItem('nv_splash') !== '1'; } catch { return true; } }); const [guest, setGuest] = useState<Guest | null>(null); const [gScan, setGScan] = useState(false); const [noInv, setNoInv] = useState(false); const [view, setView] = useState<'login' | 'delivery'>('login'); const [dcode, setDcode] = useState<string | null>(() => new URLSearchParams(location.search).get('order')); const [visit, setVisit] = useState(false); const [work, setWork] = useState(false);
+  const [cfg, setCfg] = useState(!!loadCfg()); const [ctx, setCtx] = useState<Ctx | null>(null); const [tab, setTab] = useState(''); const [boot, setBoot] = useState(true); const [guest, setGuest] = useState<Guest | null>(null); const [gScan, setGScan] = useState(false); const [noInv, setNoInv] = useState(false); const [view, setView] = useState<'login' | 'delivery'>('login'); const [dcode, setDcode] = useState<string | null>(() => new URLSearchParams(location.search).get('order')); const [visit, setVisit] = useState(false); const [work, setWork] = useState(false);
   const openOrder = (c: string) => { pushBack(() => { setDcode(null); const u = new URL(location.href); u.searchParams.delete('order'); history.replaceState(null, '', u.toString()); }); const u = new URL(location.href); u.searchParams.set('order', c); history.replaceState(null, '', u.toString()); setDcode(c); };
   useEffect(() => { (async () => { try { if (cfg && navigator.onLine) { const { data } = await db().auth.getSession(); if (data.session?.user.email) setCtx(await loadContext(data.session.user.email)); } } catch (e: any) { if (e?.message === 'NO_INVITE') setNoInv(true); } setBoot(false); })(); }, [cfg]);
   useEffect(() => listenNativeAuth(async () => { const { data } = await db().auth.getSession(); if (data.session?.user.email) setCtx(await loadContext(data.session.user.email)); }), []);
@@ -80,8 +80,8 @@ function App() {
   const tabs: [string, string][] = !ctx ? [] : blocked ? [['account', 'حسابي والاشتراك']] : role === 'super_admin' ? [['admin', 'الشركات والمستخدمين']] : MODULES.flatMap((m) => m.screens.filter((s) => allowed.includes(s.key) && !(s.key.startsWith('rep_') && s.key !== 'rep_sales')).map((s) => [s.key, s.key === 'rep_sales' ? 'التقارير' : s.name] as [string, string]));
   const allTabs: [string, string][] = ctx && role !== 'super_admin' && !blocked ? [...tabs, ['account', 'حسابي']] : tabs;
   useEffect(() => { if (ctx && !allTabs.find((x) => x[0] === tab)) setTab(allTabs[0]?.[0] || ''); }, [ctx]);
-  if (splash) return <Splash onDone={() => { try { sessionStorage.setItem('nv_splash', '1'); } catch { /* بدون تخزين */ } setSplash(false); }} />;
-  if (boot) return <div className="splash plain"><Mark size={96} /></div>;
+  useEffect(() => { if (!boot) onReady(); }, [boot]);
+  if (boot) return <div className="splash plain" />;
   const directStoreId = new URLSearchParams(location.search).get('store');
   if (directStoreId && cfg && !dcode) return <Discover initialStoreId={directStoreId} initialBranchId={new URLSearchParams(location.search).get('branch') || undefined} onBack={() => { const u = new URL(location.href); u.searchParams.delete('store'); u.searchParams.delete('branch'); history.replaceState(null, '', u.toString()); }} onOrder={openOrder} />;
   if (visit && !dcode && !ctx) return <Discover onBack={() => setVisit(false)} onOrder={openOrder} />;
@@ -102,4 +102,9 @@ function App() {
     {tab.startsWith('rs_') && <Suspense fallback={<div className="card">{t('جاري التحميل…')}</div>}><Restaurant ctx={ctx} screen={tab as any} /></Suspense>}{(tab === 'store_orders' || tab === 'store_driver') && <StoreOrders ctx={ctx} screen={tab} />}{!tabs.length && <div className="card">{t('دورك مفيش له شاشات.')}</div>}<AppShell name={ctx.profile.full_name || ''} sub={ctx.email} tabs={allTabs} tab={tab} setTab={setTab} extra={<><button type="button" onClick={() => { pushBack(() => setWork(true)); setWork(false); }}>{t('الدليل')}</button><LangBtn /><LogoutBtn onOut={async () => { await signOut(); setCtx(null); setWork(false); }} /></>} /></div>);
 }
 startAutoTranslate();
+/** الغلاف: التطبيق بيشتغل تحت من أول لحظة، والافتتاح فوقه، وأول ما يخلص بينزل اللوجو في مكانه في الشاشة (من غير نقلة مفاجئة). */
+function App() {
+  const [intro, setIntro] = useState(() => { const q = new URLSearchParams(location.search); if (q.has('store') || q.has('order')) return false; try { return sessionStorage.getItem('nv_splash') !== '1'; } catch { return true; } }); const [ready, setReady] = useState(false);
+  return (<><AppInner onReady={() => setReady(true)} />{intro && <Intro ready={ready} onDone={() => { try { sessionStorage.setItem('nv_splash', '1'); } catch { /* بدون تخزين */ } setIntro(false); }} />}</>);
+}
 createRoot(document.getElementById('root')!).render(<StrictMode><App /></StrictMode>);

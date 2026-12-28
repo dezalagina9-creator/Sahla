@@ -6,7 +6,7 @@ import type { Ctx } from './session';
 import MapView, { type Pin } from './MapView';
 import Qr, { qrSvg } from './Qr';
 import { useT, ST_AR, KIND_AR } from './i18n';
-export const ORDER_URL = 'https://dezalagina9-creator.github.io/Nodeva-cacher/order.html';
+export const ORDER_URL = 'https://dezalagina9-creator.github.io/Sahla/order.html';
 type Screen = 'rs_orders' | 'rs_menu' | 'rs_tables' | 'rs_delivery' | 'rs_driver';
 interface Item { id: string; name: string; qty: number; price: number; note: string | null }
 interface Order { id: string; order_no: number; branch_id?: string | null; kind: OrderKind; status: OrderStatus; table_id: string | null; customer_name: string | null; phone: string | null; address: string | null; lat: number | null; lng: number | null; notes: string | null; subtotal: number; delivery_fee: number; total: number; driver_id: string | null; created_at: string; rest_order_items: Item[]; invoice_id?: string | null; invoice_posting_status?: string; inventory_posting_status?: string; invoices?: { invoice_no: string } | null }
@@ -124,7 +124,7 @@ function Delivery({ ctx }: { ctx: Ctx }) {
   const { orders } = useOrders(false); const drivers = useDrivers(); const t = useT();
   const live = orders.filter((o) => o.kind === 'delivery' && o.status !== 'delivered' && o.status !== 'cancelled');
   const rest = ctx.settings?.lat && ctx.settings?.lng ? { lat: Number(ctx.settings.lat), lng: Number(ctx.settings.lng) } : null;
-  const pins = useMemo<Pin[]>(() => [...live.filter((o) => validLatLng({ lat: o.lat ?? undefined, lng: o.lng ?? undefined })).map((o) => ({ id: o.id, lat: o.lat!, lng: o.lng!, label: `#${o.order_no} ${o.customer_name || ''}`, color: o.status === 'out' ? '#3b2f8f' : '#f2a33a' })), ...drivers.filter((d) => d.lat != null && d.lng != null).map((d) => ({ id: d.user_id, lat: d.lat!, lng: d.lng!, label: '🛵 ' + (d.full_name || ''), color: '#1b8a57' })), ...(rest ? [{ id: 'rest', ...rest, label: 'المطعم', color: '#0f4c5c' }] : [])], [JSON.stringify(live.map((o) => [o.id, o.lat, o.lng, o.status])), JSON.stringify(drivers), rest?.lat]);
+  const pins = useMemo<Pin[]>(() => [...live.filter((o) => validLatLng({ lat: o.lat ?? undefined, lng: o.lng ?? undefined })).map((o) => ({ id: o.id, lat: o.lat!, lng: o.lng!, label: `#${o.order_no} ${o.customer_name || ''}`, color: o.status === 'out' ? '#3b2f8f' : '#f97516' })), ...drivers.filter((d) => d.lat != null && d.lng != null).map((d) => ({ id: d.user_id, lat: d.lat!, lng: d.lng!, label: '🛵 ' + (d.full_name || ''), color: '#1b8a57' })), ...(rest ? [{ id: 'rest', ...rest, label: 'المطعم', color: '#2250d7' }] : [])], [JSON.stringify(live.map((o) => [o.id, o.lat, o.lng, o.status])), JSON.stringify(drivers), rest?.lat]);
   return (<div className="pos"><MapView pins={pins} height={380} /><div className="row"><small>● برتقالي: طلب ينتظر</small><small>● بنفسجي: في الطريق</small><small>● أخضر: الطيار</small><small>● بترولي: المطعم</small></div>
     <table><thead><tr><th>#</th><th>العميل</th><th>الحالة</th><th>الطيار</th><th>الوصول</th></tr></thead><tbody>{live.map((o) => { const d = drivers.find((x) => x.user_id === o.driver_id); const eta = d && d.lat != null && validLatLng({ lat: o.lat ?? undefined, lng: o.lng ?? undefined }) ? etaMinutes(distanceM({ lat: d.lat!, lng: d.lng! }, { lat: o.lat!, lng: o.lng! })) : null; return <tr key={o.id}><td>{o.order_no}</td><td>{o.customer_name} <small dir="ltr">{o.phone}</small><div>{o.address}</div></td><td><Chip s={o.status} /></td><td>{d?.full_name || '—'}</td><td>{o.status === 'out' && eta != null ? `~${eta} د` : '—'}</td></tr>; })}</tbody></table>
     {!live.length && <div className="card">{t('توصيل')}: مفيش طلبات جارية.</div>}</div>);
@@ -137,7 +137,7 @@ function Driver({ ctx }: { ctx: Ctx }) {
     return () => navigator.geolocation.clearWatch(id);
   }, [on]);
   const mine = orders.filter((o) => o.kind === 'delivery' && o.status !== 'delivered' && o.status !== 'cancelled');
-  const pins: Pin[] = [...mine.filter((o) => validLatLng({ lat: o.lat ?? undefined, lng: o.lng ?? undefined })).map((o) => ({ id: o.id, lat: o.lat!, lng: o.lng!, label: '#' + o.order_no, color: '#f2a33a' })), ...(pos ? [{ id: 'me', ...pos, label: 'أنا', color: '#1b8a57' }] : [])];
+  const pins: Pin[] = [...mine.filter((o) => validLatLng({ lat: o.lat ?? undefined, lng: o.lng ?? undefined })).map((o) => ({ id: o.id, lat: o.lat!, lng: o.lng!, label: '#' + o.order_no, color: '#f97516' })), ...(pos ? [{ id: 'me', ...pos, label: 'أنا', color: '#1b8a57' }] : [])];
   const issueQr = async (id: string) => { setMsg(''); const { data, error } = await db().rpc('rs_issue_delivery_qr', { p_order: id }); if (error) setMsg(errMsg(error)); else setQr((v) => ({ ...v, [id]: (data as any).qr_token })); };
   return (<div className="pos"><div className="card"><h3>أهلاً {ctx.profile.full_name}</h3><div className="row"><button className={on ? 'on' : 'pay'} onClick={() => setOn(!on)}>{on ? 'إيقاف مشاركة موقعي' : 'ابدأ الشغل (مشاركة الموقع)'}</button>{pos && <small dir="ltr">{pos.lat.toFixed(5)}, {pos.lng.toFixed(5)}</small>}</div>{msg && <div className="msg">{msg}</div>}</div>
     <MapView pins={pins} height={300} />

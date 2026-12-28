@@ -12,7 +12,7 @@ export const setLang = (l: Lang) => { lang = l; try { localStorage.setItem(K, l)
 export const useLang = (): Lang => useSyncExternalStore((f) => { subs.add(f); return () => subs.delete(f); }, () => lang);
 /** القاموس: المفتاح هو النص العربي، والقيمة هي الإنجليزي. النص اللي مالوش ترجمة بيظهر زي ما هو. */
 const EN: Record<string, string> = {
-  'نوديفا ون': 'Nodeva One', 'نظام واحد للمحلات والمولات والمطاعم': 'One system for shops, malls and restaurants',
+  'سهلة': 'Sahla', 'كاشير ومتجر في تطبيق واحد': 'Cashier and online store in one app',
   'دخول': 'Sign in', 'خروج': 'Sign out', 'كلمة السر': 'Password', 'اسم المستخدم (مثال: ahmed@mall1)': 'Username (e.g. ahmed@mall1)',
   'الرقم السري للجهاز (أوفلاين)': 'Device PIN (offline)', 'جاري التحميل…': 'Loading…', 'حفظ': 'Save', 'رقم سري للجهاز': 'Device PIN',
   'اسم المستخدم أو كلمة السر غلط': 'Wrong username or password', 'تغيير إعدادات الاتصال': 'Change connection settings',

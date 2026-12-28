@@ -18,13 +18,13 @@ export default function MapView({ pins = [], pick, onPick, height = 340 }: { pin
   }, []);
   useEffect(() => {
     const m = map.current; if (!m || !layer.current) return; layer.current.clearLayers();
-    pins.forEach((p) => L.marker([p.lat, p.lng], { icon: icon(p.color || '#0f4c5c'), title: p.label }).bindTooltip(p.label, { permanent: false }).addTo(layer.current!));
+    pins.forEach((p) => L.marker([p.lat, p.lng], { icon: icon(p.color || '#2250d7'), title: p.label }).bindTooltip(p.label, { permanent: false }).addTo(layer.current!));
     if (pins.length && !fitted.current) { fitted.current = true; m.fitBounds(L.latLngBounds(pins.map((p) => [p.lat, p.lng] as [number, number])).pad(0.3), { maxZoom: 16 }); }
   }, [pins]);
   useEffect(() => {
     const m = map.current; if (!m || !onPick) return;
     if (!pick) { pk.current?.remove(); pk.current = null; return; }
-    if (!pk.current) { pk.current = L.marker([pick.lat, pick.lng], { icon: icon('#f2a33a'), draggable: true }).addTo(m); pk.current.on('dragend', () => { const p = pk.current!.getLatLng(); onPick({ lat: p.lat, lng: p.lng }); }); } else pk.current.setLatLng([pick.lat, pick.lng]);
+    if (!pk.current) { pk.current = L.marker([pick.lat, pick.lng], { icon: icon('#f97516'), draggable: true }).addTo(m); pk.current.on('dragend', () => { const p = pk.current!.getLatLng(); onPick({ lat: p.lat, lng: p.lng }); }); } else pk.current.setLatLng([pick.lat, pick.lng]);
     m.setView([pick.lat, pick.lng], Math.max(m.getZoom(), 16));
   }, [pick?.lat, pick?.lng]);
   return <div ref={el} className="map" style={{ height }} />;

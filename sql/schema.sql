@@ -1,4 +1,4 @@
--- Nodeva Cashier — مخطط قاعدة البيانات (مشروع Supabase مستقل، مش مربوط بالـ ERP)
+-- Sahla Cashier — مخطط قاعدة البيانات (مشروع Supabase مستقل، مش مربوط بالـ ERP)
 create extension if not exists pgcrypto;
 
 -- ===== الشركات (مول / سلسلة محلات / صيدلية) =====
