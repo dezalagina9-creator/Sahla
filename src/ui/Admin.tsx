@@ -1,13 +1,19 @@
 import { useEffect, useState } from 'react';
 import { db } from './cloud'; import Team from './Team';
 import MapView from './MapView'; import { ORDER_URL } from './urls';
-import { fmt, CODE_RE, WEEKDAYS } from '../core';
+import { fmt, CODE_RE, WEEKDAYS, ACTIVITY_GROUPS, ACTIVITIES } from '../core';
 type T = { sub_status?: string; trial_ends_at?: string | null; subscription_until?: string | null; activities?: string[]; planned_branches?: number; owner_email?: string | null; id: string; name: string; code: string | null; business_type: string; has_branches: boolean; is_active: boolean; settings: any; engines?: string[]; modules?: string[] | null; created_at?: string };
 type P = { user_id: string; tenant_id: string | null; full_name: string | null; role: string; is_active: boolean; email?: string | null; created_at?: string };
 type Visitor = { id: string; kind: 'store' | 'restaurant' | 'service'; name: string; email: string | null; phone: string; provider?: string | null; avatar_url?: string | null; tenant_id: string; tenant_name: string; business_type: string; created_at: string; order_count: number; total_spent: number; last_order_at: string | null };
 const TYPES: [string, string][] = [['contracting', 'مقاولات / معمار'], ['retail', 'محلات / تجزئة'], ['supermarket', 'سوبر ماركت'], ['pharmacy', 'صيدلية'], ['mall', 'مول'], ['restaurant', 'مطعم / كافيه'], ['other', 'أخرى']];
 const dateLabel = (s?: string | null) => s ? new Date(s).toLocaleDateString('ar-EG') : '—';
 const subLabel = (t: T) => t.sub_status === 'trial' ? 'تجربة' : t.sub_status === 'expired' ? 'منتهي' : 'مشترك';
+const OWNER_GROUP_FALLBACK: Record<string, string> = { mall: 'malls', pharmacy: 'health', health: 'medical', restaurant: 'food', supermarket: 'grocery', contracting: 'contracting', retail: 'other_retail', tourism: 'tourism', service: 'services', other: 'services' };
+const belongsToActivityGroup = (tenant: T, groupKey: string): boolean => {
+  const selected = tenant.activities || [];
+  if (selected.length) return selected.some((key) => ACTIVITIES.some((a) => a.key === key && a.group === groupKey));
+  return OWNER_GROUP_FALLBACK[tenant.business_type] === groupKey;
+};
 function Billing() {
   const [bank, setBank] = useState(''); const [wa, setWa] = useState(''); const [price, setPrice] = useState('0'); const [reqs, setReqs] = useState<any[]>([]); const [names, setNames] = useState<Record<string, string>>({}); const [msg, setMsg] = useState('');
   const load = async () => {
@@ -29,7 +35,7 @@ export default function Admin({ initialSection = 'owners' }: { initialSection?: 
   const [branches, setBranches] = useState<any[]>([]);
   const [n, setN] = useState(''); const [code, setCode] = useState(''); const [bn, setBn] = useState('');
   const [oe, setOe] = useState(''); const [ob, setOb] = useState('1'); const [os, setOs] = useState('trial');
-  const section = initialSection; const [search, setSearch] = useState('');
+  const section = initialSection; const [search, setSearch] = useState(''); const [ownerGroup, setOwnerGroup] = useState<string | null>(null);
   const [visitors, setVisitors] = useState<Visitor[]>([]); const [visitorBusy, setVisitorBusy] = useState(false); const [visitorError, setVisitorError] = useState('');
   const loadT = async () => {
     const [tr, pr, br, pp] = await Promise.all([
@@ -103,7 +109,17 @@ export default function Admin({ initialSection = 'owners' }: { initialSection?: 
       <div className="card admin-directory">
         <div className="admin-section-head"><div><h4>دليل أصحاب الأنشطة</h4><small>ابحث بالاسم أو كود النشاط أو البريد الإلكتروني لصاحب الحساب.</small></div><span className="chip">{filteredOwners.length} حساب</span></div>
         <input className="admin-search" type="search" dir="auto" placeholder="ابحث بالبريد الإلكتروني أو اسم النشاط أو الكود…" value={search} onChange={e => setSearch(e.target.value)} />
-        <div className="grid admin-account-grid">{filteredOwners.map((t: T) => {
+        {!ownerGroup ? <div className="grid admin-account-grid">{ACTIVITY_GROUPS.map((g) => {
+          const count = filteredOwners.filter((t) => belongsToActivityGroup(t, g.key)).length;
+          if (!count) return null;
+          return <button type="button" className="admin-account-card" key={g.key} onClick={() => setOwnerGroup(g.key)} style={{ textAlign: 'right', cursor: 'pointer' }}>
+            <div className="admin-card-top"><div className="admin-avatar">▦</div><div className="admin-card-title"><b>{g.ar}</b><small>{g.en}</small></div><span className="chip">{count} نشاط</span></div>
+            <div className="admin-card-owner">حسابات أصحاب الأنشطة المسجلين في هذا التصنيف</div>
+            <div className="admin-card-bottom"><span className="chip ready">عرض الحسابات</span><span>فتح التصنيف ←</span></div>
+          </button>;
+        })}</div> : <>
+        <div className="admin-section-head"><div><h4>{ACTIVITY_GROUPS.find((g) => g.key === ownerGroup)?.ar || 'تصنيف النشاط'}</h4><small>حسابات أصحاب الأنشطة التابعة لهذا التصنيف.</small></div><button type="button" onClick={() => setOwnerGroup(null)}>رجوع إلى أنواع الأنشطة</button></div>
+        <div className="grid admin-account-grid">{filteredOwners.filter((t) => belongsToActivityGroup(t, ownerGroup)).map((t: T) => {
           const p = ownerProfile(t); const email = ownerEmail(t); const team = profiles.filter(x => x.tenant_id === t.id); const activeTeam = team.filter(x => x.is_active).length;
           const bs = TYPES.find(x => x[0] === t.business_type)?.[1] || t.business_type || 'لم يحدد';
           return <article className="admin-account-card" key={t.id}>
@@ -112,7 +128,7 @@ export default function Admin({ initialSection = 'owners' }: { initialSection?: 
             <div className="admin-meta-grid"><div><small>نوع النشاط</small><b>{bs}</b></div><div><small>الاشتراك</small><b>{subLabel(t)}</b></div><div><small>الفروع</small><b>{branchSummary[t.id]?.active || 0} نشط / {branchSummary[t.id]?.total || 0} إجمالي</b><small>{t.planned_branches || 1} ضمن الاشتراك</small></div><div><small>فريق العمل</small><b>{activeTeam} نشط / {team.length}</b></div></div>
             <div className="admin-card-bottom"><span className={'chip ' + (t.sub_status === 'expired' ? 'cancelled' : t.sub_status === 'trial' ? 'new' : 'ready')}>{t.sub_status === 'trial' ? 'تجربة حتى ' + dateLabel(t.trial_ends_at) : t.sub_status === 'expired' ? 'الاشتراك منتهي' : 'حتى ' + dateLabel(t.subscription_until)}</span><button className="pay" onClick={() => loadSel(t)}>إدارة الحساب والتفاصيل</button></div>
           </article>;
-        })}</div>
+        })}</div></>}
         {!filteredOwners.length && <div className="admin-empty">مفيش حسابات مطابقة للبحث.</div>}
       </div>
       <Billing />
