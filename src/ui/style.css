@@ -567,3 +567,7 @@ button.on:hover:not(:disabled),button.pay:hover:not(:disabled),.pay:hover:not(:d
 :root[data-theme="dark"] .gbtn{background:#f7f7f7;color:#202027;border-color:#aaa}
 :root[data-theme="dark"] .sahla-splash .sp-skip{color:#eee}
 @media(prefers-reduced-motion:reduce){.theme-toggle{transition:none}}
+
+.login{position:relative}
+.login-theme{position:absolute;top:max(12px,env(safe-area-inset-top,0px));inset-inline-end:14px;z-index:2}
+:root[data-theme="dark"] .login-theme{background:#282226;color:#ffb18d;border-color:#71412f}
