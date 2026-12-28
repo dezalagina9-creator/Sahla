@@ -161,8 +161,13 @@ export default function StoreFront({ d, cfg, prods, svcs, more, busy, onMore, on
       const placed=await db().rpc('store_place_order_idempotent',{p_tenant_id:d.id,p_customer:token,p_fulfillment:fulfillment,p_address:fulfillment==='delivery'?deliveryAddress:null,p_notes:null,p_items:cartLines.map(p=>({id:p.id,qty:cart[p.id]})),p_branch_id:selectedBranchId,p_request_key:requestKey});
       if (placed.error) throw placed.error;
       const track=(placed.data as any).track as string;
+      let transferSetupError:any=null;
+      if(checkoutPayment==='manual_transfer'){
+        const {error}=await db().rpc('store_set_order_manual_transfer',{p_track:track,p_customer:token});
+        transferSetupError=error||null;
+      }
       orderRequest.current=null;
-      setOrderTrack(track); lsSet('sahla-store-track-'+d.id,track); setCart({}); setCheckout(false); setOrderMsg('تم استلام طلبك. تابع حالة الطلب من نفس الصفحة.'); setCheckoutPayment('cod');
+      setOrderTrack(track); lsSet('sahla-store-track-'+d.id,track); setCart({}); setCheckout(false); setOrderMsg(transferSetupError?'تم إنشاء الطلب، لكن تعذر تفعيل التحويل المباشر: '+storeAuthError(transferSetupError):'تم استلام طلبك. تابع حالة الطلب من نفس الصفحة.'); setCheckoutPayment('cod');
       if (checkoutPayment==='kashier'||checkoutPayment==='paymob') {
         const returnUrl = location.origin + location.pathname + location.search;
         const {data,error}=await db().functions.invoke('create-store-checkout',{body:{track,gateway:checkoutPayment,return_url:returnUrl}});
