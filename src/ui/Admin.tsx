@@ -98,7 +98,7 @@ export default function Admin() {
       <div className="card admin-directory">
         <div className="admin-section-head"><div><h4>دليل أصحاب الأنشطة</h4><small>ابحث بالاسم أو كود النشاط أو البريد الإلكتروني لصاحب الحساب.</small></div><span className="chip">{filteredOwners.length} حساب</span></div>
         <input className="admin-search" type="search" dir="auto" placeholder="ابحث بالبريد الإلكتروني أو اسم النشاط أو الكود…" value={search} onChange={e => setSearch(e.target.value)} />
-        <div className="grid admin-account-grid">{filteredOwners.map(t => {
+        <div className="grid admin-account-grid">{filteredOwners.map((t: T) => {
           const p = ownerProfile(t); const email = ownerEmail(t); const team = profiles.filter(x => x.tenant_id === t.id); const activeTeam = team.filter(x => x.is_active).length;
           const bs = TYPES.find(x => x[0] === t.business_type)?.[1] || t.business_type || 'لم يحدد';
           return <article className={'admin-account-card' + (sel?.id === t.id ? ' selected' : '')} key={t.id}>
@@ -146,7 +146,7 @@ export default function Admin() {
       <div className="card admin-directory"><div className="admin-section-head"><div><h4>دليل الزوار والعملاء</h4><small>حسابات زوار المتاجر والمطاعم، منفصلة تمامًا عن أصحاب الأنشطة.</small></div><button onClick={loadVisitors} disabled={visitorBusy}>{visitorBusy ? 'جاري التحديث…' : 'تحديث القائمة'}</button></div>
         <input className="admin-search" type="search" dir="auto" placeholder="ابحث باسم الزائر أو البريد أو الهاتف أو النشاط…" value={search} onChange={e => setSearch(e.target.value)} />
         {visitorError && <div className="msg">{visitorError}</div>}
-        {visitorBusy ? <div className="admin-empty">جاري تحميل حسابات الزوار…</div> : <div className="grid admin-account-grid">{filteredVisitors.map(v => <article className="admin-account-card visitor-card" key={v.kind + v.id}>
+        {visitorBusy ? <div className="admin-empty">جاري تحميل حسابات الزوار…</div> : <div className="grid admin-account-grid">{filteredVisitors.map((v: Visitor) => <article className="admin-account-card visitor-card" key={v.kind + v.id}>
           <div className="admin-card-top">{v.avatar_url ? <img className="admin-avatar-img" src={v.avatar_url} alt="" /> : <div className="admin-avatar">{(v.name || 'ز').trim().slice(0, 1)}</div>}<div className="admin-card-title"><b>{v.name || 'زائر بدون اسم'}</b><small>{v.kind === 'store' ? 'زائر متجر' : v.kind === 'restaurant' ? 'زائر مطعم' : 'عميل حجوزات خدمات'}</small></div><span className="chip">{v.provider || 'هاتف'}</span></div>
           <div className="admin-email" dir="ltr">{v.email || 'لا يوجد بريد إلكتروني'}</div>
           <div className="admin-meta-grid"><div><small>الهاتف</small><b dir="ltr">{v.phone || '—'}</b></div><div><small>النشاط المرتبط</small><b>{v.tenant_name}</b></div><div><small>الطلبات</small><b>{v.order_count}</b></div><div><small>إجمالي المشتريات</small><b>{fmt(v.total_spent)}</b></div></div>
