@@ -29,6 +29,14 @@ interface Props { name: string; sub?: string; tabs: [string, string][]; tab: str
 /** الهيكل الجديد: شريط سفلي (المستخدم في النص زي الآيفون) + قائمة جانبية مرتبة بالمديولات */
 export default function AppShell({ name, sub, tabs, tab, setTab, extra }: Props) {
   const t = useT(); const [open, setOpen] = useState(false);
+  const [theme, setTheme] = useState<'light' | 'dark'>(() => {
+    try { return localStorage.getItem('sahla-theme') === 'dark' ? 'dark' : 'light'; } catch { return 'light'; }
+  });
+  useEffect(() => {
+    document.documentElement.dataset.theme = theme;
+    document.documentElement.style.colorScheme = theme;
+    try { localStorage.setItem('sahla-theme', theme); } catch { /* storage may be disabled */ }
+  }, [theme]);
   useEffect(() => { document.body.classList.add('has-nav'); return () => document.body.classList.remove('has-nav'); }, []);
   useEffect(() => { setOpen(false); }, [tab]);
   const keys = tabs.map((x) => x[0]); const title = (k: string) => t(tabs.find((x) => x[0] === k)?.[1] || k);
@@ -50,7 +58,7 @@ export default function AppShell({ name, sub, tabs, tab, setTab, extra }: Props)
     </nav>
     {open && <div className="drw-bg" onClick={() => setOpen(false)} />}
     <aside className={'drw' + (open ? ' open' : '')} aria-hidden={!open}>
-      <div className="drw-brand"><img src="./sahla-mark.svg" alt="" /><b>سهلة Sahla</b><small>كاشير ومتجر</small></div>
+      <div className="drw-brand"><img src="./sahla-mark.svg" alt="" /><b>سهلة Sahla</b><button type="button" className="theme-toggle" onClick={() => setTheme(v => v === 'light' ? 'dark' : 'light')} aria-label={theme === 'light' ? 'تفعيل الوضع الليلي' : 'تفعيل وضع النهار'} title={theme === 'light' ? 'الوضع الليلي' : 'وضع النهار'}><span aria-hidden="true">{theme === 'light' ? '☾' : '☀'}</span><small>{theme === 'light' ? 'ليلي' : 'نهاري'}</small></button></div>
       <div className="drw-h"><span className="av lg">{(name || '؟').trim().slice(0, 1).toUpperCase()}</span><div><b>{name}</b>{sub && <small>{sub}</small>}</div><button type="button" className="drw-x" onClick={() => setOpen(false)} aria-label={t('إغلاق')}>×</button></div>
       <div className="drw-b">{groups.map((g) => (<section key={g.key}><h5>{t(g.name)}</h5>{g.items.map((k) => (<button key={k} type="button" className={'drw-i' + (tab === k ? ' on' : '')} onClick={() => setTab(k)}><Ico k={icoFor(k, g.key)} size={20} /><span>{title(k)}</span></button>))}</section>))}</div>
       <div className="drw-f">{extra}</div>

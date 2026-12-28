@@ -24,3 +24,10 @@
 .bld-opts{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:8px}
 .bld-opt{display:flex;flex-direction:column;align-items:center;gap:3px;padding:8px;border-radius:14px;border:1.5px solid #dbe6e8;text-align:center}
 .bld-opt.on{border-color:#d33;background:#fff4f2}.bld-opt img,.bld-ph{width:56px;height:56px;border-radius:50%;object-fit:cover;background:#e3eef0;display:flex;align-items:center;justify-content:center}
+
+/* Sahla storefront inherits the orange / charcoal brand system. */
+:root{--petrol:#f4511e;--petrol2:#d83a0b;--amber:#ff7a1a}
+:root[data-theme="dark"] .o-head{background:#111114}
+:root[data-theme="dark"] .item,:root[data-theme="dark"] .cartbar,:root[data-theme="dark"] .co .card,:root[data-theme="dark"] .track .card{background:#1b1b1f;color:#f4f1ef;border-color:#353238}
+:root[data-theme="dark"] .item .info small{color:#b4aaa5}
+:root[data-theme="dark"] .co textarea{background:#202024;color:#f4f1ef;border-color:#353238}
