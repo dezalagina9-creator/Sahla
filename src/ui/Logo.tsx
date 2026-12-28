@@ -5,9 +5,10 @@ export const Mark = ({ size = 64, tile = true }: { size?: number; tile?: boolean
     <img src={u('mark')} alt="" width={size * 0.72} height={size * 0.72} style={{ objectFit: 'contain' }} draggable={false} />
   </span>
 );
-/** لوجو متحرك: الجزء الأزرق (الشنطة) يتفتح، الشريط البرتقاني يلف جواه، ولمعة بتعدّي. بيحترم "تقليل الحركة". size = الارتفاع بالبكسل */
-export const AnimatedLogo = ({ size = 120, loop = false, pop = false }: { size?: number; loop?: boolean; pop?: boolean }) => (
-  <div className={`alogo${loop ? ' loop' : ''}${pop ? ' pop' : ''}`} role="img" aria-label="سهلة" style={{ height: size }}>
+/** لوجو متحرك بطبقتين. size = الارتفاع بالبكسل.
+ *  epic: أنيميشن الافتتاح الكبير. still: ثابت من أول لحظة (لما يستلم من شاشة الافتتاح). loop: لمعة بتعدّي كل فترة. brand: علامة هدف انتقال الافتتاح. */
+export const AnimatedLogo = ({ size = 120, loop = false, pop = false, still = false, epic = false, brand = false }: { size?: number; loop?: boolean; pop?: boolean; still?: boolean; epic?: boolean; brand?: boolean }) => (
+  <div className={`alogo${loop ? ' loop' : ''}${pop ? ' pop' : ''}${still ? ' still' : ''}${epic ? ' epic' : ''}`} role="img" aria-label="سهلة" style={{ height: size }} {...(brand ? { 'data-brand-logo': '' } : {})}>
     <img className="al-b" src={u('blue')} alt="" draggable={false} />
     <img className="al-o" src={u('orange')} alt="" draggable={false} />
     <div className="al-s" />
