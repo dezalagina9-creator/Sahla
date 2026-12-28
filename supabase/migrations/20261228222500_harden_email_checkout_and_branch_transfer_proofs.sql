@@ -66,6 +66,7 @@ begin
  where token=p_customer and id=o.customer_id and tenant_id=o.tenant_id and auth_user_id=auth.uid();
  if not found then raise exception 'customer_mismatch'; end if;
  if o.status in ('delivered','cancelled') or o.payment_status<>'unpaid' then raise exception 'order_not_payable'; end if;
+ if o.payment_method<>'manual_transfer' then raise exception 'manual_transfer_not_selected'; end if;
  if o.payment_attempt_ref is not null or o.payment_method in ('kashier','paymob') then raise exception 'gateway_attempt_active'; end if;
  select * into s from public.store_payment_settings where tenant_id=o.tenant_id;
  if not found or not s.is_prepaid_enabled or s.escrow_enabled or s.active_gateway<>'manual_transfer' then
