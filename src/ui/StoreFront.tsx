@@ -9,6 +9,14 @@ interface StoreBranch { id: string; name: string; store_name: string; address: s
 export interface SSvc { id: string; name: string; price: number; duration_min: number }
 const digits = (s?: string | null) => (s || '').replace(/\D/g, '');
 const safeImg = (u?: string | null) => (u && /^https:\/\//i.test(u) ? u : '');
+const storeAuthError = (e: any) => {
+  const message = String(e?.message || '');
+  if (message.includes('phone_verification_required')) return 'رقم الموبايل مرتبط بسجل قديم. لحماية طلباتك السابقة، يلزم التحقق من ملكية الرقم قبل ربط السجل.';
+  if (message.includes('phone_already_linked')) return 'رقم الموبايل مرتبط بحساب آخر. سجّل الدخول بالحساب المرتبط أو استخدم رقمك الصحيح.';
+  if (message.includes('email_not_verified')) return 'أكد بريدك الإلكتروني أولاً ثم سجّل الدخول وأكمل الطلب.';
+  if (message.includes('unsupported_auth_provider')) return 'طريقة تسجيل الدخول غير مدعومة لإتمام الشراء.';
+  return message || 'تعذّر إنشاء الطلب. حاول مرة أخرى.';
+};
 const ERR: Record<string, string> = { bad_name: 'اكتب اسمك (حرفين على الأقل)', bad_phone: 'رقم التليفون غير صحيح', bad_time: 'اختار ميعاد صحيح في المستقبل', too_many: 'عندك طلبات كتير النهاردة. هنتواصل معاك قريب.', busy: 'النشاط عليه طلبات كتير دلوقتي. جرّب بعد شوية أو كلّمهم تليفون.', unavailable: 'النشاط مش بيستقبل طلبات دلوقتي', need_date: 'اختار تاريخ الوصول والمغادرة' };
 const localInput = (d: Date) => new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
 interface Props { d: StoreData; cfg: StoreConfig; prods: SProd[]; svcs: SSvc[]; more?: boolean; busy?: boolean; onMore?: () => void; onOrder?: (code: string) => void; pos?: { lat: number; lng: number } | null; preview?: boolean; initialBranchId?: string }
@@ -88,8 +96,8 @@ export default function StoreFront({ d, cfg, prods, svcs, more, busy, onMore, on
   useEffect(() => { if (!d.id || !selectedBranchId || preview) { setBranchCatalog(null); setBranchCatalogId(''); return; } let active=true; setBranchCatalog(null); setBranchCatalogId(''); db().rpc('store_public_branch_catalog',{p_tenant_id:d.id,p_branch_id:selectedBranchId}).then(({data,error})=>{if(!active)return; if(error){setOrderMsg(error.message);setBranchCatalog([]);}else setBranchCatalog((data||[]) as SProd[]);setBranchCatalogId(selectedBranchId);}); return ()=>{active=false;}; },[d.id,selectedBranchId,preview]);
   useEffect(() => { if(selectedBranch){setCart({});setFulfillment(selectedBranch.delivery_enabled?'delivery':'pickup');setDeliveryAddress('');setOrderMsg('');} },[selectedBranchId]);
   useEffect(() => { if (!d.id) { setPaymentMethods(null); return; } let active=true; db().rpc('get_store_public_payment_methods',{p_store_id:d.id}).then(({data,error})=>{if(active)setPaymentMethods(error?null:data);}); return ()=>{active=false;}; },[d.id]);
-  useEffect(()=>{if(!d.id||!selectedBranchId||preview){setBranchTransferAccount(null);return;}let live=true;db().rpc('get_store_branch_transfer_account',{p_tenant_id:d.id,p_branch_id:selectedBranchId}).then(({data,error})=>{if(live)setBranchTransferAccount(error?null:data);});return()=>{live=false}},[d.id,selectedBranchId,preview]);
-  useEffect(() => { if(paymentMethods && !paymentMethods.instapay_address && paymentMethods.mobile_wallet_number) setTransferMethod('wallet'); else if(paymentMethods?.instapay_address) setTransferMethod('instapay'); },[paymentMethods]);
+  useEffect(()=>{setBranchTransferAccount(null);if(!d.id||!selectedBranchId||preview)return;let live=true;db().rpc('get_store_branch_transfer_account',{p_tenant_id:d.id,p_branch_id:selectedBranchId}).then(({data,error})=>{if(live)setBranchTransferAccount(error?null:data);});return()=>{live=false}},[d.id,selectedBranchId,preview]);
+  useEffect(() => { if(branchTransferAccount?.instapay_address) setTransferMethod('instapay'); else if(branchTransferAccount?.mobile_wallet_number) setTransferMethod('wallet'); else if(paymentMethods && !paymentMethods.instapay_address && paymentMethods.mobile_wallet_number) setTransferMethod('wallet'); else if(paymentMethods?.instapay_address) setTransferMethod('instapay'); },[paymentMethods,branchTransferAccount]);
   useEffect(() => { if (!orderTrack) { setOrderInfo(null); return; } let on = true; const load = async () => { const { data, error } = await db().rpc('store_track_order', { p_track: orderTrack }); if (!on) return; if (!error && data) setOrderInfo(data); }; load(); const i = setInterval(load,5000); return () => { on=false; clearInterval(i); }; }, [orderTrack]);
   useEffect(() => { if (!scannedAt) return; const i=setInterval(()=>setNow(Date.now()),200); return ()=>clearInterval(i); },[scannedAt]);
   const cta = () => {
@@ -138,7 +146,7 @@ export default function StoreFront({ d, cfg, prods, svcs, more, busy, onMore, on
         if(error || !(data as any)?.url) { setOrderMsg((data as any)?.error || error?.message || 'تعذّر فتح بوابة الدفع. يمكنك متابعة الطلب أو الدفع عند الاستلام.'); return; }
         window.location.href=(data as any).url;
       }
-    } catch(e:any) { setOrderMsg(e?.message||'تعذّر إنشاء الطلب.'); }
+    } catch(e:any) { setOrderMsg(storeAuthError(e)); }
     finally { orderInFlight.current=false; setOrderBusy(false); }
   };
   const payStoreOrder = async (gateway:'kashier'|'paymob') => { if(!orderTrack||payBusy)return;setPayBusy(true);setOrderMsg('');const {data,error}=await db().functions.invoke('create-store-checkout',{body:{track:orderTrack,gateway,return_url:location.origin+location.pathname+location.search}});setPayBusy(false);if(error||!(data as any)?.url){setOrderMsg((data as any)?.error||error?.message||'تعذّر فتح بوابة الدفع. راجع إعدادات الدفع أو تواصل مع النشاط.');return;}window.location.href=(data as any).url; };
