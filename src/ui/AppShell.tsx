@@ -37,7 +37,8 @@ export default function AppShell({ name, sub, tabs, tab, setTab, extra }: Props)
   const slot = (c: string[]) => { const k = pick(c.filter((x) => !used.has(x))); if (k) used.add(k); return k; };
   const r1 = slot(SLOTS.right[0]), r2 = slot(SLOTS.right[1]), l1 = slot(SLOTS.left[0]);
   const bar = [r1, r2].filter(Boolean) as string[]; const barL = [l1].filter(Boolean) as string[];
-  const platformItems = keys.filter((k) => k.startsWith('admin_'));\n  const groups = [...MODULES.map((m) => ({ key: m.key, name: m.name, items: m.screens.filter((s) => keys.includes(s.key)).map((s) => s.key) })).filter((g) => g.items.length), ...(platformItems.length ? [{ key: 'platform', name: 'إدارة المنصة', items: platformItems }] : []), ...(keys.includes('account') ? [{ key: 'me', name: 'حسابي', items: ['account'] }] : [])];
+  const platformItems = keys.filter((k) => k.startsWith('admin_'));
+  const groups = [...MODULES.map((m) => ({ key: m.key, name: m.name, items: m.screens.filter((s) => keys.includes(s.key)).map((s) => s.key) })).filter((g) => g.items.length), ...(platformItems.length ? [{ key: 'platform', name: 'إدارة المنصة', items: platformItems }] : []), ...(keys.includes('account') ? [{ key: 'me', name: 'حسابي', items: ['account'] }] : [])];
   const known = new Set(groups.flatMap((g) => g.items)); const rest = keys.filter((k) => !known.has(k)); if (rest.length) groups.push({ key: 'settings', name: 'أخرى', items: rest });
   const item = (k: string) => (<button key={k} type="button" className={'nav-i' + (tab === k ? ' on' : '')} onClick={() => setTab(k)} aria-label={title(k)}><Ico k={icoFor(k, groups.find((g) => g.items.includes(k))?.key)} /><span>{title(k)}</span></button>);
   return (<>
