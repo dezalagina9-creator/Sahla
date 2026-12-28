@@ -55,7 +55,18 @@ function GuestEntry({ onGuest, onBack }: { onGuest: (g: Guest) => void; onBack: 
   return (<div className="login"><div className="box"><h3>دخول كزائر</h3><p>امسح QR الموجود على طاولتك. الجلسة بتنتهي بعد 30 دقيقة.</p>{cam ? <Suspense fallback={<div className="msg">جاري فتح الكاميرا…</div>}><CameraScanner onCode={go} onClose={() => setCam(false)} /></Suspense> : <button onClick={() => setCam(true)}>افتح الكاميرا</button>}<input dir="ltr" placeholder="أو اكتب كود الطاولة" value={txt} onChange={(e) => setTxt(e.target.value)} /><button className="pay" disabled={!txt} onClick={() => go(txt)}>دخول</button>{msg && <div className="msg">{msg}</div>}<button onClick={onBack}>رجوع</button></div></div>);
 }
 
-const LangBtn = ({ cls = 'lang' }: { cls?: string }) => { const l = useLang(); return <button className={cls} onClick={() => setLang(l === 'ar' ? 'en' : 'ar')}>{l === 'ar' ? 'English' : 'عربي'}</button>; };
+const LangBtn = ({ cls = 'lang' }: { cls?: string }) => {
+  const l = useLang(); const [open, setOpen] = useState(false);
+  return <span className="lang-wrap">
+    <button type="button" className={cls + ' lang-trigger'} aria-label={l === 'ar' ? 'اختيار اللغة' : 'Choose language'} aria-expanded={open} onClick={() => setOpen(v => !v)}>
+      <span aria-hidden="true">🌐</span><span>{l === 'ar' ? 'العربية' : 'English'}</span><span aria-hidden="true">⌄</span>
+    </button>
+    {open && <span className="lang-menu" role="menu">
+      <button type="button" role="menuitem" className={l === 'ar' ? 'selected' : ''} onClick={() => { setLang('ar'); setOpen(false); }}>العربية {l === 'ar' ? '✓' : ''}</button>
+      <button type="button" role="menuitem" className={l === 'en' ? 'selected' : ''} onClick={() => { setLang('en'); setOpen(false); }}>English {l === 'en' ? '✓' : ''}</button>
+    </span>}
+  </span>;
+};
 function DeliveryEntry({ onPick, onBack }: { onPick: (code: string) => void; onBack: () => void }) {
   const [list, setList] = useState<{ name: string; code: string }[] | null>(null); const [q, setQ] = useState('');
   useEffect(() => { db().rpc('rs_list_restaurants').then(({ data }) => setList((data as any[]) || [])); }, []);
@@ -81,8 +92,14 @@ function Login({ onCtx, reset, onVisit, onNoInvite, initialMessage = '' }: { onC
   const goGoogle = async (apple = false) => { setMsg(''); setBusy(true); try { await (apple ? appleSignIn() : googleSignIn()); const { data } = await db().auth.getSession(); if (data.session?.user.email) onCtx(await loadContext(data.session.user.email)); } catch (e: any) { fail(e); } finally { setBusy(false); } };
   const goPw = async () => { setMsg(''); setBusy(true); try { onCtx(off ? await offlineLogin(email.trim(), pw) : await signIn(email.trim(), pw)); } catch (e: any) { fail(e); } finally { setBusy(false); } };
   if (forgot) return <Suspense fallback={<div className="card">جاري تحميل استعادة كلمة السر…</div>}><Forgot onBack={() => setForgot(false)} onCtx={onCtx} /></Suspense>;
-  return (<div className="login"><img className="login-screen-logo" src="./sahla-logo.svg" alt="سهلة Sahla — بين البائع والمشتري" /><button type="button" className="theme-toggle login-theme" onClick={() => setTheme(v => v === 'light' ? 'dark' : 'light')} aria-label={theme === 'light' ? 'تفعيل الوضع الليلي' : 'تفعيل وضع النهار'}><span aria-hidden="true">{theme === 'light' ? '☾' : '☀'}</span><small>{theme === 'light' ? 'ليلي' : 'نهاري'}</small></button><form className="box" onSubmit={(e) => { e.preventDefault(); goPw(); }}>
-    <button type="button" className="visit-pill" onClick={onVisit}><GI k="eye" size={15} /> {t('زائر')}</button>
+  return (<div className="login">
+    <div className="login-actions">
+      <button type="button" className="visit-button" onClick={onVisit}><GI k="eye" size={16} /> {t('زائر')}</button>
+      <button type="button" className="theme-toggle login-theme" onClick={() => setTheme(v => v === 'light' ? 'dark' : 'light')} aria-label={theme === 'light' ? 'تفعيل الوضع الليلي' : 'تفعيل وضع النهار'}><span aria-hidden="true">{theme === 'light' ? '☾' : '☀'}</span><small>{theme === 'light' ? 'ليلي' : 'نهاري'}</small></button>
+      <LangBtn />
+    </div>
+    <img className="login-screen-logo" src="./sahla-logo.svg" alt="شعار سهلة" />
+    <form className="box" onSubmit={(e) => { e.preventDefault(); goPw(); }}>
     <input dir="ltr" autoComplete="username" autoCapitalize="none" autoCorrect="off" placeholder={t('اسم المستخدم أو البريد الإلكتروني')} value={email} onChange={(e) => setEmail(e.target.value)} />
     <input type="password" autoComplete="current-password" placeholder={t('كلمة السر')} value={pw} onChange={(e) => setPw(e.target.value)} />
     <button className="pay" type="submit" disabled={busy || !email || !pw}>{busy ? '…' : t('تسجيل الدخول')}</button>
@@ -91,7 +108,7 @@ function Login({ onCtx, reset, onVisit, onNoInvite, initialMessage = '' }: { onC
     <button type="button" className="gbtn" disabled={busy || off} onClick={() => goGoogle()}><GoogleG /><span>{t('تسجيل الدخول بجوجل')}</span></button>
     <button type="button" className="gbtn abtn" disabled={busy || off} onClick={() => goGoogle(true)}><span aria-hidden="true"></span><span>{t('تسجيل الدخول بـ Apple')}</span></button>
     {msg && <div className="msg">{msg}</div>}
-    <LangBtn />{!isBaked && <small onClick={reset}>{t('تغيير إعدادات الاتصال')}</small>}</form></div>);
+    {!isBaked && <small className="connection-reset" onClick={reset}>{t('تغيير إعدادات الاتصال')}</small>}</form></div>);
 }
 function NoInvite() { const [w, setW] = useState(''); useEffect(() => { db().rpc('nv_contact').then(({ data }) => setW(((data as any)?.whatsapp || '').replace(/\D/g, '')), () => {}); }, []); return (<div className="msg">حسابك لسه مش مفعّل في أي نشاط. تواصل مع الدعم عشان يفعّله بإيميلك.{w && <> <a href={`https://wa.me/${w}?text=${encodeURIComponent('عايز أفعّل حسابي على سهلا')}`} target="_blank" rel="noreferrer">واتساب الدعم</a></>}</div>); }
 function LogoutBtn({ onOut, cls }: { onOut: () => void; cls?: string }) {
