@@ -1,8 +1,8 @@
-export type BizType = 'retail' | 'pharmacy' | 'supermarket' | 'restaurant' | 'mall' | 'contracting' | 'health' | 'tourism' | 'service' | 'other';
+export type BizType = 'retail' | 'pharmacy' | 'supermarket' | 'restaurant' | 'mall' | 'contracting' | 'health' | 'tourism' | 'service' | 'manufacturing' | 'other';
 export interface Activity { key: string; ar: string; en: string; group: string; biz: BizType }
 export const ACTIVITY_GROUPS: { key: string; ar: string; en: string }[] = [
-  { key: 'fashion', ar: 'ملابس وأحذية', en: 'Fashion' }, { key: 'food', ar: 'أكل وشرب', en: 'Food & drink' }, { key: 'grocery', ar: 'بقالة وسوبر ماركت', en: 'Grocery' }, { key: 'health', ar: 'صحة وجمال', en: 'Health & beauty' },
-  { key: 'home', ar: 'منزل وأجهزة', en: 'Home & devices' }, { key: 'other_retail', ar: 'محلات أخرى', en: 'Other shops' }, { key: 'showrooms', ar: 'معارض', en: 'Showrooms' }, { key: 'malls', ar: 'مولات', en: 'Malls' }, { key: 'supplies', ar: 'توريدات وإنشاءات وحرف', en: 'Supplies & construction' }, { key: 'offices', ar: 'شركات ومكاتب', en: 'Companies & offices' }, { key: 'workshops', ar: 'ورش وصيانة وخدمات يومية', en: 'Workshops & daily services' }, { key: 'education', ar: 'تعليم وتدريب', en: 'Education & training' }, { key: 'medical', ar: 'مستشفيات وعيادات', en: 'Hospitals & clinics' }, { key: 'tourism', ar: 'سياحة وسفر', en: 'Tourism & travel' }, { key: 'services', ar: 'خدمات أخرى', en: 'Other services' }, { key: 'contracting', ar: 'مقاولات وإنشاءات', en: 'Contracting' },
+  { key: 'fashion', ar: 'ملابس وأحذية', en: 'Fashion' }, { key: 'food', ar: 'أكل وشرب', en: 'Food & drink' }, { key: 'grocery', ar: 'بقالة وسوبر ماركت', en: 'Grocery' }, { key: 'health', ar: 'صحي وطبي', en: 'Health & medical' },
+  { key: 'home', ar: 'منزل وأجهزة', en: 'Home & devices' }, { key: 'other_retail', ar: 'محلات أخرى', en: 'Other shops' }, { key: 'showrooms', ar: 'معارض', en: 'Showrooms' }, { key: 'malls', ar: 'مولات', en: 'Malls' }, { key: 'supplies', ar: 'توريدات وإنشاءات وحرف', en: 'Supplies & construction' }, { key: 'offices', ar: 'شركات ومكاتب', en: 'Companies & offices' }, { key: 'workshops', ar: 'ورش وصيانة وخدمات يومية', en: 'Workshops & daily services' }, { key: 'education', ar: 'تعليم وتدريب', en: 'Education & training' }, { key: 'tourism', ar: 'سياحة وسفر', en: 'Tourism & travel' }, { key: 'services', ar: 'خدمات أخرى', en: 'Other services' }, { key: 'contracting', ar: 'مقاولات وإنشاءات', en: 'Contracting' }, { key: 'manufacturing', ar: 'مصانع ومنتجون', en: 'Factories & producers' },
 ];
 export const ACTIVITIES: Activity[] = [
   { key: 'clothes', ar: 'محل ملابس', en: 'Clothing', group: 'fashion', biz: 'retail' }, { key: 'shoes', ar: 'محل أحذية', en: 'Shoes', group: 'fashion', biz: 'retail' }, { key: 'clothes_shoes', ar: 'ملابس وأحذية معاً', en: 'Clothing & shoes', group: 'fashion', biz: 'retail' },
@@ -24,6 +24,13 @@ export const ACTIVITIES: Activity[] = [
   { key: 'watches', ar: 'ساعات', en: 'Watches', group: 'fashion', biz: 'retail' },
   { key: 'medical_supplies', ar: 'مستلزمات طبية', en: 'Medical supplies', group: 'health', biz: 'retail' },
   { key: 'industrial', ar: 'توريدات صناعية وهندسية وقطع غيار ماكينات', en: 'Industrial supplies', group: 'supplies', biz: 'retail' },
+  { key: 'small_factory', ar: 'مصنع صغير / متعدد المنتجات', en: 'Small / mixed-product factory', group: 'manufacturing', biz: 'manufacturing' },
+  { key: 'food_factory', ar: 'مصنع أغذية ومشروبات', en: 'Food & beverage factory', group: 'manufacturing', biz: 'manufacturing' },
+  { key: 'textile_factory', ar: 'مصنع ملابس ومنسوجات', en: 'Clothing & textile factory', group: 'manufacturing', biz: 'manufacturing' },
+  { key: 'plastic_factory', ar: 'مصنع بلاستيك وتشكيل', en: 'Plastics factory', group: 'manufacturing', biz: 'manufacturing' },
+  { key: 'metal_factory', ar: 'مصنع تشكيل معادن', en: 'Metal fabrication factory', group: 'manufacturing', biz: 'manufacturing' },
+  { key: 'wood_factory', ar: 'مصنع أثاث ومنتجات خشبية', en: 'Furniture & wood products factory', group: 'manufacturing', biz: 'manufacturing' },
+  { key: 'packaging_factory', ar: 'مصنع تعبئة وتغليف', en: 'Packaging factory', group: 'manufacturing', biz: 'manufacturing' },
   { key: 'plumbing', ar: 'أدوات صحية وسباكة', en: 'Plumbing supplies', group: 'supplies', biz: 'retail' },
   { key: 'lighting', ar: 'محل أدوات كهرباء (أسلاك، مفاتيح، فيش، لمبات، قواطع)', en: 'Electrical supplies (wires, switches, sockets, bulbs, breakers)', group: 'supplies', biz: 'retail' },
   { key: 'building_mat', ar: 'مواد بناء (أسمنت، حديد، طوب، جبس)', en: 'Building materials', group: 'supplies', biz: 'retail' },
@@ -38,8 +45,8 @@ export const ACTIVITIES: Activity[] = [
   { key: 'juice_icecream', ar: 'عصائر وآيس كريم', en: 'Juice & ice cream', group: 'food', biz: 'restaurant' },
   { key: 'roastery', ar: 'محمصة بن ومكسرات وتسالي', en: 'Coffee & nuts roastery', group: 'food', biz: 'retail' },
   { key: 'event_hall', ar: 'قاعة أفراح ومناسبات وتنظيم حفلات', en: 'Event hall', group: 'tourism', biz: 'service' },
-  { key: 'physio', ar: 'علاج طبيعي وتأهيل', en: 'Physiotherapy', group: 'medical', biz: 'health' },
-  { key: 'beauty_center', ar: 'تجميل وليزر وعناية بالبشرة', en: 'Beauty & laser center', group: 'medical', biz: 'health' },
+  { key: 'physio', ar: 'علاج طبيعي وتأهيل', en: 'Physiotherapy', group: 'health', biz: 'health' },
+  { key: 'beauty_center', ar: 'تجميل وليزر وعناية بالبشرة', en: 'Beauty & laser center', group: 'health', biz: 'health' },
   { key: 'import_export', ar: 'استيراد وتصدير وتخليص جمركي', en: 'Import / export & customs', group: 'offices', biz: 'service' },
   { key: 'real_estate', ar: 'استثمار عقاري', en: 'Real estate', group: 'offices', biz: 'service' },
   { key: 'engineering_office', ar: 'استشارات هندسية وتصميم داخلي', en: 'Engineering & interior design', group: 'offices', biz: 'service' },
@@ -63,7 +70,7 @@ export const ACTIVITIES: Activity[] = [
   { key: 'school', ar: 'مدرسة خاصة أو دولية', en: 'School', group: 'education', biz: 'service' },
   { key: 'tutoring', ar: 'سنتر دروس وتقوية', en: 'Tutoring center', group: 'education', biz: 'service' },
   { key: 'academy', ar: 'أكاديمية تدريب وكورسات ولغات', en: 'Training academy', group: 'education', biz: 'service' },
-  { key: 'hospital', ar: 'مستشفى', en: 'Hospital', group: 'medical', biz: 'health' }, { key: 'clinic', ar: 'عيادة / مركز طبي', en: 'Clinic / medical center', group: 'medical', biz: 'health' }, { key: 'lab', ar: 'معمل تحاليل / أشعة', en: 'Lab / radiology', group: 'medical', biz: 'health' }, { key: 'dental', ar: 'عيادة أسنان', en: 'Dental clinic', group: 'medical', biz: 'health' },
+  { key: 'hospital', ar: 'مستشفى', en: 'Hospital', group: 'health', biz: 'health' }, { key: 'clinic', ar: 'عيادة / مركز طبي', en: 'Clinic / medical center', group: 'health', biz: 'health' }, { key: 'lab', ar: 'معمل تحاليل / أشعة', en: 'Lab / radiology', group: 'health', biz: 'health' }, { key: 'dental', ar: 'عيادة أسنان', en: 'Dental clinic', group: 'health', biz: 'health' },
   { key: 'travel_agency', ar: 'شركة سياحة وسفر', en: 'Travel agency', group: 'tourism', biz: 'tourism' }, { key: 'hotel', ar: 'فندق / منتجع / شقق فندقية', en: 'Hotel / resort', group: 'tourism', biz: 'tourism' }, { key: 'tour_guide', ar: 'رحلات ومرشدين', en: 'Tours & guides', group: 'tourism', biz: 'tourism' },
   { key: 'salon', ar: 'صالون / سبا / جيم', en: 'Salon / spa / gym', group: 'services', biz: 'service' }, { key: 'edu_center', ar: 'سنتر تعليمي / حضانة', en: 'Education center', group: 'services', biz: 'service' }, { key: 'car_service', ar: 'ورشة / غسيل سيارات', en: 'Car service', group: 'services', biz: 'service' }, { key: 'other_service', ar: 'خدمة أخرى', en: 'Other service', group: 'services', biz: 'service' },
   { key: 'car_showroom', ar: 'معرض سيارات', en: 'Car showroom', group: 'showrooms', biz: 'retail' },
@@ -72,7 +79,7 @@ export const ACTIVITIES: Activity[] = [
   { key: 'furniture_showroom', ar: 'معرض موبيليا وأثاث وأنتريهات وغرف نوم', en: 'Furniture showroom', group: 'showrooms', biz: 'retail' },
   { key: 'phone_repair', ar: 'صيانة موبايلات وأجهزة', en: 'Phone & device repair', group: 'workshops', biz: 'service' },
 ];
-const PRIORITY: BizType[] = ['restaurant', 'contracting', 'health', 'tourism', 'service', 'mall', 'pharmacy', 'supermarket', 'retail', 'other'];
+const PRIORITY: BizType[] = ['restaurant', 'contracting', 'manufacturing', 'health', 'tourism', 'service', 'mall', 'pharmacy', 'supermarket', 'retail', 'other'];
 /** النوع الأساسي للشركة من الأنشطة المختارة (الأعلى أولوية بيكسب؛ المطعم/المقاولات بيفتحوا شاشاتهم) */
 export const businessTypeFor = (keys: string[]): BizType => { const t = keys.map((k) => ACTIVITIES.find((a) => a.key === k)?.biz).filter(Boolean) as BizType[]; return t.length ? PRIORITY.find((p) => t.includes(p)) || 'retail' : 'other'; };
 export const activityName = (key: string, lang: 'ar' | 'en'): string => { const a = ACTIVITIES.find((x) => x.key === key); return a ? a[lang] : key; };
@@ -156,6 +163,8 @@ export const DIR_SECTIONS: DirSection[] = [
     { key: 'materials', ar: 'مواد بناء وسباكة وكهرباء وسيراميك', en: 'Building materials', icon: 'package', acts: ['building_mat', 'plumbing', 'lighting', 'ceramics', 'wood', 'glass'] },
     { key: 'industrial', ar: 'توريدات صناعية وزراعية', en: 'Industrial & agri', icon: 'package', acts: ['industrial', 'agri'] },
     { key: 'crafts', ar: 'ورش حدادة ونجارة', en: 'Workshops', icon: 'wrench', acts: ['metalwork', 'carpentry'] } ] },
+  { key: 'industry', ar: 'مصانع ومنتجون', en: 'Factories & producers', icon: 'package', tone: '#334155', subs: [
+    { key: 'small_factories', ar: 'مصانع صغيرة', en: 'Small factories', icon: 'package', acts: ['small_factory', 'food_factory', 'textile_factory', 'plastic_factory', 'metal_factory', 'wood_factory', 'packaging_factory'] } ] },
   { key: 'edu', ar: 'تعليم وتدريب', en: 'Education', icon: 'cap', tone: '#0369a1', subs: [
     { key: 'schools', ar: 'حضانات ومدارس', en: 'Nurseries & schools', icon: 'cap', acts: ['nursery', 'school', 'edu_center'] },
     { key: 'centers', ar: 'سناتر دروس وأكاديميات', en: 'Tutoring & academies', icon: 'book', acts: ['tutoring', 'academy'] } ] },

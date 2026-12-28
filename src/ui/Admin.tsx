@@ -5,10 +5,10 @@ import { fmt, CODE_RE, WEEKDAYS, ACTIVITY_GROUPS, ACTIVITIES } from '../core';
 type T = { sub_status?: string; trial_ends_at?: string | null; subscription_until?: string | null; activities?: string[]; planned_branches?: number; owner_email?: string | null; id: string; name: string; code: string | null; business_type: string; has_branches: boolean; is_active: boolean; settings: any; engines?: string[]; modules?: string[] | null; created_at?: string };
 type P = { user_id: string; tenant_id: string | null; full_name: string | null; role: string; is_active: boolean; email?: string | null; created_at?: string };
 type Visitor = { id: string; kind: 'store' | 'restaurant' | 'service'; name: string; email: string | null; phone: string; provider?: string | null; avatar_url?: string | null; tenant_id: string; tenant_name: string; business_type: string; created_at: string; order_count: number; total_spent: number; last_order_at: string | null };
-const TYPES: [string, string][] = [['contracting', 'مقاولات / معمار'], ['retail', 'محلات / تجزئة'], ['supermarket', 'سوبر ماركت'], ['pharmacy', 'صيدلية'], ['mall', 'مول'], ['restaurant', 'مطعم / كافيه'], ['other', 'أخرى']];
+const TYPES: [string, string][] = [['contracting', 'مقاولات / معمار'], ['retail', 'محلات / تجزئة'], ['supermarket', 'سوبر ماركت'], ['pharmacy', 'صيدلية'], ['mall', 'مول'], ['manufacturing', 'مصنع صغير'], ['restaurant', 'مطعم / كافيه'], ['other', 'أخرى']];
 const dateLabel = (s?: string | null) => s ? new Date(s).toLocaleDateString('ar-EG') : '—';
 const subLabel = (t: T) => t.sub_status === 'trial' ? 'تجربة' : t.sub_status === 'expired' ? 'منتهي' : 'مشترك';
-const OWNER_GROUP_FALLBACK: Record<string, string> = { mall: 'malls', pharmacy: 'health', health: 'medical', restaurant: 'food', supermarket: 'grocery', contracting: 'contracting', retail: 'other_retail', tourism: 'tourism', service: 'services', other: 'services' };
+const OWNER_GROUP_FALLBACK: Record<string, string> = { mall: 'malls', pharmacy: 'health', health: 'health', manufacturing: 'manufacturing', restaurant: 'food', supermarket: 'grocery', contracting: 'contracting', retail: 'other_retail', tourism: 'tourism', service: 'services', other: 'services' };
 const belongsToActivityGroup = (tenant: T, groupKey: string): boolean => {
   const selected = tenant.activities || [];
   if (selected.length) return selected.some((key) => ACTIVITIES.some((a) => a.key === key && a.group === groupKey));
@@ -130,6 +130,7 @@ export default function Admin({ initialSection = 'owners' }: { initialSection?: 
             <div className="admin-card-bottom"><span className={'chip ' + (t.sub_status === 'expired' ? 'cancelled' : t.sub_status === 'trial' ? 'new' : 'ready')}>{t.sub_status === 'trial' ? 'تجربة حتى ' + dateLabel(t.trial_ends_at) : t.sub_status === 'expired' ? 'الاشتراك منتهي' : 'حتى ' + dateLabel(t.subscription_until)}</span><button className="pay" onClick={() => loadSel(t)}>إدارة الحساب والتفاصيل</button></div>
           </article>;
         })}</div></>}
+        {ownerGroup && filteredOwners.length > 0 && !filteredOwners.some((t) => belongsToActivityGroup(t, ownerGroup)) && <div className="admin-empty">لا توجد حسابات في هذا التصنيف حسب البحث الحالي.</div>}
         {!filteredOwners.length && <div className="admin-empty">مفيش حسابات مطابقة للبحث.</div>}
       </div>
       <Billing />
