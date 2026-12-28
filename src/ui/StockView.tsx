@@ -28,7 +28,7 @@ export default function StockView({ ctx }: { ctx: Ctx }) {
   const cur = whs.find((w) => w.id === wh);
   const run = async () => {
     if (!act || !cur) return; const n = Number(aq); if (!(n > 0)) return setErr(t('اكتب كمية صحيحة')); const row = rows.find((r) => r.product_id === act.id); if (!row || n > row.qty) return setErr(t('الكمية أكبر من الرصيد'));
-    const dmg = whs.find((w) => w.kind === 'damaged' && (w.branch_id === cur.branch_id || !cur.branch_id)) || whs.find((w) => w.kind === 'damaged'); if (act.kind === 'damage' && !dmg) return setErr(t('مفيش مخزن هالك. ضيف مخزن من نوع «هالك» من شاشة المخازن.'));
+    const dmg = whs.find((w) => w.kind === 'damaged' && w.branch_id === cur.branch_id); if (act.kind === 'damage' && !dmg) return setErr(t('مفيش مخزن هالك. ضيف مخزن من نوع «هالك» من شاشة المخازن.'));
     setBusy(true); const base = { tenant_id: ctx.profile.tenant_id, product_id: act.id, kind: act.kind, created_by: ctx.profile.user_id, reason: ar.trim() || (act.kind === 'damage' ? 'نقل لهالك' : 'إعدام') };
     const mv = [{ ...base, id: crypto.randomUUID(), warehouse_id: wh, qty: -n }, ...(act.kind === 'damage' ? [{ ...base, id: crypto.randomUUID(), warehouse_id: dmg!.id, qty: n }] : [])];
     const { error } = await db().from('stock_movements').insert(mv); setBusy(false); if (error) return setErr(error.message); setAct(null); setAq(''); setAr(''); load();
