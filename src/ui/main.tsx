@@ -140,6 +140,12 @@ function App() {
     </Suspense>
     <AppShell name={ctx.profile.full_name || ''} sub={ctx.email} tabs={allTabs} tab={tab} setTab={setTab} extra={<><button type="button" onClick={() => { pushBack(() => setWork(true)); setWork(false); }}>{t('الدليل')}</button><LangBtn /><LogoutBtn onOut={async () => { await signOut(); setCtx(null); setWork(false); }} /></>} /></div>);
 }
+// Restore the saved Sahla color mode before the splash/login screen is painted.
+try {
+  const savedTheme = localStorage.getItem('sahla-theme') === 'dark' ? 'dark' : 'light';
+  document.documentElement.dataset.theme = savedTheme;
+  document.documentElement.style.colorScheme = savedTheme;
+} catch { /* storage may be disabled */ }
 startAutoTranslate();
 createRoot(document.getElementById('root')!).render(<StrictMode><App /></StrictMode>);
 
