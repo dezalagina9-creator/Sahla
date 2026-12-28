@@ -65,7 +65,7 @@ export default function StoreFront({ d, cfg, prods, svcs, more, busy, onMore, on
   const [transferReference, setTransferReference] = useState('');
   const [transferBusy, setTransferBusy] = useState(false);
   const selectedBranch = branches.find((b) => b.id === selectedBranchId) || null;
-  const transferBranchId = orderInfo?.branch_id || selectedBranchId;
+  const transferBranchId = checkout ? selectedBranchId : (orderInfo?.branch_id || selectedBranchId);
   const branchName=selectedBranch?.store_name||d.name; const branchDescription=selectedBranch?.description??d.description; const branchLogo=selectedBranch?.logo_url??d.logo_url; const branchCover=selectedBranch?.cover_url??d.cover_url; const branchPhone=selectedBranch?.phone??d.phone; const branchWhatsapp=selectedBranch?.whatsapp??d.whatsapp; const branchAddress=selectedBranch?.address??d.address; const branchLat=selectedBranch?.lat??d.lat; const branchLng=selectedBranch?.lng??d.lng; const branchHours=selectedBranch?.hours??d.hours; const tpl = TEMPLATES.find((t) => t.key === cfg.template)!; const wa = digits(branchWhatsapp) || digits(branchPhone); const tel = digits(branchPhone) || digits(branchWhatsapp);
   // Public branch prices and stock must never fall back to the tenant-wide catalog while branches load.
   const branchCatalogPending = !preview && (!branchesReady || branchesError || !selectedBranchId || branchCatalogId !== selectedBranchId);
@@ -167,7 +167,7 @@ export default function StoreFront({ d, cfg, prods, svcs, more, busy, onMore, on
         transferSetupError=error||null;
       }
       orderRequest.current=null;
-      setOrderTrack(track); lsSet('sahla-store-track-'+d.id,track); setCart({}); setCheckout(false); setOrderMsg(transferSetupError?'تم إنشاء الطلب، لكن تعذر تفعيل التحويل المباشر: '+storeAuthError(transferSetupError):'تم استلام طلبك. تابع حالة الطلب من نفس الصفحة.'); setCheckoutPayment('cod');
+      setOrderInfo(null); setOrderTrack(track); lsSet('sahla-store-track-'+d.id,track); setCart({}); setCheckout(false); setOrderMsg(transferSetupError?'تم إنشاء الطلب، لكن تعذر تفعيل التحويل المباشر: '+storeAuthError(transferSetupError):'تم استلام طلبك. تابع حالة الطلب من نفس الصفحة.'); setCheckoutPayment('cod');
       if (checkoutPayment==='kashier'||checkoutPayment==='paymob') {
         const returnUrl = location.origin + location.pathname + location.search;
         const {data,error}=await db().functions.invoke('create-store-checkout',{body:{track,gateway:checkoutPayment,return_url:returnUrl}});
