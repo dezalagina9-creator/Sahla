@@ -1,0 +1,5 @@
+create or replace function public.get_store_public_payment_methods(p_store_id uuid)
+returns jsonb language sql stable security definer set search_path=public as $$
+ select coalesce((select jsonb_build_object('is_prepaid_enabled',false,'escrow_enabled',s.escrow_enabled and s.escrow_provider_approved,'escrow_ready',false,'escrow_pending',s.is_prepaid_enabled and not (s.escrow_enabled and s.escrow_provider_approved),'paymob',false,'kashier',false,'manual_transfer',false,'instapay_address',null,'mobile_wallet_number',null)
+ from public.store_payment_settings s join public.tenants t on t.id=s.tenant_id where s.tenant_id=p_store_id and t.is_active and t.sub_status<>'expired'),jsonb_build_object('is_prepaid_enabled',false,'escrow_enabled',false,'escrow_ready',false,'paymob',false,'kashier',false,'manual_transfer',false))
+$$;
