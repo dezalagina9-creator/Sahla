@@ -113,6 +113,7 @@ export default function Pos({ ctx }: { ctx: Ctx }) {
       const id = crypto.randomUUID(); const seq = await nextSeq(shift!.id);
       if (isReturn && !returnInvoiceId) throw new Error('اختار الفاتورة الأصلية قبل إتمام المرتجع.');
       let sale = buildSale(priced, all2, { id, branchId, warehouseId, shiftId: shift!.id, device: await deviceId(), shiftSeq: shift!.seq, seq, uuid: () => crypto.randomUUID(), costs: Object.fromEntries(products.filter((p) => p.cost != null).map((p) => [p.id, p.cost!])) }, 0, { isReturn, refInvoiceId: isReturn ? returnInvoiceId : undefined });
+      if (!isReturn) sale = { ...sale, customer_id: custId || null };
       if (isReturn && sale.change_given !== 0) throw new Error('مبلغ رد المرتجع يجب أن يكون مضبوطًا بدون باقي.');
       if (isReturn) {
         const chosen=returnLines.map((x)=>{const qty=Number(returnQty[x.id]||0);if(!qty)return null;const discount=Math.round(x.discount*(x.returned_qty+qty)/x.qty)-x.returned_discount;const tax=Math.round(x.tax*(x.returned_qty+qty)/x.qty)-x.returned_tax;return {...x,return_qty:qty,return_discount:discount,return_tax:tax};}).filter(Boolean) as any[];
