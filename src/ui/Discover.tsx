@@ -78,6 +78,7 @@ function List({ cat, acts, q0, title, tone, pos, locMsg, locate, radius, setRadi
           {r.address && <div className="shopc-address"><GI k="pin" size={13} /> <span>{r.address}</span></div>}
           <div className="chips">
             {r.distance_km != null && <em className="distance"><GI k="pin" size={12} /> {fmtKm(r.distance_km)}</em>}
+            {sort === 'recommended' && r.recommendation_score != null && <em className="match">✦ {ar ? `ملاءمة ${Math.round(r.recommendation_score)}٪` : `${Math.round(r.recommendation_score)}% match`}</em>}
             {r.rating_count ? <em className="rating">★ {Number(r.rating_average || 0).toFixed(1)} <small>({r.rating_count})</small></em> : <em>{ar ? 'لسه مفيش تقييمات' : 'No reviews yet'}</em>}
             {r.visits_30d ? <em>{r.visits_30d} {ar ? 'زيارة / 30 يوم' : 'visits / 30d'}</em> : null}
             {r.orders_30d ? <em>{r.orders_30d} {ar ? 'طلب آخر 30 يوم' : 'orders / 30d'}</em> : null}
