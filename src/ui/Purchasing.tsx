@@ -56,7 +56,7 @@ export default function Purchasing({ ctx }: { ctx: Ctx }) {
     await load();
   };
   const receive = async (id: string) => { setBusy(true); const { error } = await db().rpc('nv_receive_po', { p_po: id }); setBusy(false); setMsg(error ? error.message : t('تم الاستلام وزاد رصيد المخزن.')); load(); };
-  const cancel = async (id: string) => { await db().from('purchase_orders').update({ status: 'cancelled' }).eq('tenant_id',tid).eq('id', id).eq('status', 'draft'); load(); };
+  const cancel = async (id: string) => { setBusy(true); const {error}=await db().rpc('nv_cancel_purchase_order',{p_po:id}); setBusy(false); setMsg(error?error.message:t('تم إلغاء أمر الشراء المسودة.')); await load(); };
   const st = (s: string) => s === 'draft' ? t('مسودة') : s === 'received' ? t('مستلم') : t('ملغي');
   const whName = (id: string) => {const w=allWhs.find(x=>x.id===id);return w ? w.name+(w.branch_id?' — '+(ctx.branches.find(b=>b.id===w.branch_id)?.name||'فرع'):'') : '';};
   const supName = (id: string | null) => sup.find((s) => s.id === id)?.name || '—';
