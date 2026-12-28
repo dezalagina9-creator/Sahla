@@ -85,6 +85,7 @@ export default function Admin() {
       <button className={section === 'visitors' ? 'on' : ''} onClick={() => { setSection('visitors'); setSearch(''); }}>الزوار <span>{visitorCount || '—'}</span></button>
     </div>
     {section === 'owners' && <>
+      {!sel && <>
       <div className="admin-stats">
         <div className="admin-stat"><small>إجمالي الأنشطة</small><b>{ownerCount}</b></div>
         <div className="admin-stat"><small>نشطة حاليًا</small><b>{activeCount}</b></div>
@@ -107,8 +108,10 @@ export default function Admin() {
       </div>
       <Billing />
       <div className="card"><h4>إضافة صاحب نشاط جديد</h4><div className="admin-form-grid"><input placeholder="اسم النشاط / الشركة" value={n} onChange={e => setN(e.target.value)} /><input dir="ltr" placeholder="كود النشاط (مثال: mall1)" value={code} onChange={e => setCode(e.target.value)} /><input dir="ltr" type="email" placeholder="البريد الإلكتروني لصاحب الحساب" value={oe} onChange={e => setOe(e.target.value)} /><label>عدد الفروع <input type="number" min="1" max="50" value={ob} onChange={e => setOb(e.target.value)} /></label><label>نوع الاشتراك <select value={os} onChange={e => setOs(e.target.value)}><option value="trial">تجربة 15 يوم</option><option value="active">مفعّل (مدفوع)</option></select></label></div><button className="pay" onClick={addTenant}>إضافة الحساب الرئيسي</button></div>
+      </>}
       {sel && <div className="card admin-detail">
-        <div className="admin-section-head"><div><h4>ملف النشاط: {sel.name}</h4><small>تفاصيل الحساب والإعدادات والتحكم في الاشتراك والفروع والفريق.</small></div><button onClick={() => setSel(null)}>إغلاق التفاصيل</button></div>
+        <div className="admin-section-head"><div><h4>ملف النشاط: {sel.name}</h4><small>تفاصيل الحساب والإعدادات والتحكم في الاشتراك والفروع والفريق.</small></div><button onClick={() => setSel(null)}>رجوع لقائمة أصحاب الأنشطة</button></div>
+        <div className="admin-owner-identity"><div><small>اسم صاحب الحساب</small><b>{ownerProfile(sel)?.full_name || 'لم يسجل الاسم بعد'}</b></div><div><small>البريد الإلكتروني</small><b dir="ltr">{ownerEmail(sel) || 'لم يسجل بعد'}</b></div><div><small>تاريخ إنشاء الحساب</small><b>{dateLabel(ownerProfile(sel)?.created_at || sel.created_at)}</b></div><div><small>حالة دخول صاحب الحساب</small><b>{ownerProfile(sel)?.is_active === false ? 'حساب المستخدم موقوف' : ownerProfile(sel) ? 'حساب المستخدم نشط' : 'بانتظار أول تسجيل دخول'}</b></div></div>
         <div className="admin-detail-grid">
           <label>اسم النشاط<input value={sel.name} onChange={e => setSel({ ...sel, name: e.target.value })} /></label>
           <label>البريد الإلكتروني للحساب الرئيسي<input dir="ltr" value={ownerEmail(sel) || '—'} readOnly /></label>
