@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 760" role="img" aria-labelledby="title desc">
+<title id="title">سهلة Sahla</title><desc id="desc">Sahla cashier and e-commerce</desc>
+<defs><linearGradient id="blue" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#2458df"/><stop offset="1" stop-color="#1646c2"/></linearGradient><linearGradient id="orange" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#ff8a18"/><stop offset="1" stop-color="#e86b08"/></linearGradient></defs>
+<g transform="translate(0 5)">
+<path d="M160 250V170c0-62 43-106 100-106s100 44 100 106v80" fill="none" stroke="url(#blue)" stroke-width="29" stroke-linecap="round"/>
+<path d="M260 64c56 0 100 44 100 106v80" fill="none" stroke="url(#orange)" stroke-width="24" stroke-linecap="round"/>
+<path d="M90 220Q96 190 132 190h256q42 0 48 43l43 256q8 51-43 51H104q-52 0-44-54z" fill="none" stroke="url(#blue)" stroke-width="31" stroke-linejoin="round"/>
+<path d="M420 222q42 8 34 48l-12 46q-11 37-51 54L111 477q-38 16-62-14-25-31-4-67 11-20 36-32l297-145q28-14 42 3z" fill="url(#orange)"/>
+<path d="M98 409l264-129q24-12 43 2l-9 34q-7 25-34 38L120 470q-30 13-50-7-18-19-6-40 9-14 34-14z" fill="#fff" opacity=".98"/>
+<text x="260" y="440" text-anchor="middle" font-family="Arial, sans-serif" font-size="176" font-weight="900" fill="url(#blue)">س</text>
+<path d="M98 408q-20 21-8 47 13 29 47 28l79-2q-47 5-67-33-13-24-2-47" fill="none" stroke="url(#blue)" stroke-width="20" stroke-linecap="round"/>
+</g>
+<text x="260" y="590" text-anchor="middle" font-family="Arial, sans-serif" font-size="88" font-weight="800" fill="#101827">سهلة</text>
+<text x="260" y="674" text-anchor="middle" font-family="Arial, sans-serif" font-size="88" font-weight="800" letter-spacing="1" fill="#101827">sahla</text>
+<text x="260" y="719" text-anchor="middle" font-family="Arial, sans-serif" font-size="25" font-weight="500" fill="#101827">CASHIER &amp; E-COMMERCE</text>
+<text x="260" y="752" text-anchor="middle" font-family="Arial, sans-serif" font-size="25" fill="#101827">كاشير ومتجر</text>
+</svg>
