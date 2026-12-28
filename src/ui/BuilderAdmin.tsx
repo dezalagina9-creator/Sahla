@@ -23,14 +23,16 @@ const PRESETS: Record<string, { name: string; base: number; groups: { name: stri
 
 /** مصمم «ابنِ طلبك»: المالك يحدد الخطوات (خبز/لحم/جبنة…) والإضافات وأسعارها، والعميل يركّب طلبه والسعر يتحسب في السيرفر */
 export default function BuilderAdmin({ ctx }: { ctx: Ctx }) {
-  const t = useT(); const tid = ctx.profile.tenant_id!; const [rows, setRows] = useState<Bld[]>([]); const [msg, setMsg] = useState(''); const [nm, setNm] = useState(''); const [bp, setBp] = useState('');
+  const t = useT(); const tid = ctx.profile.tenant_id!; const [rows, setRows] = useState<Bld[]>([]); const [msg, setMsg] = useState(''); const [nm, setNm] = useState(''); const [bp, setBp] = useState(''); const [branchId,setBranchId]=useState(ctx.branches[0]?.id||''); const [branchRules,setBranchRules]=useState<Record<string,{is_available:boolean;base_price:string}>>({}); const [branchSaving,setBranchSaving]=useState('');
   const load = async () => {
     const [b, g, o] = await Promise.all([db().from('menu_builders').select('*').order('sort').order('name'), db().from('menu_builder_groups').select('*').order('sort').order('name'), db().from('menu_builder_options').select('*').order('sort').order('name')]);
     setRows((b.data || []).map((x: any) => ({ ...x, groups: (g.data || []).filter((y: any) => y.builder_id === x.id).map((y: any) => ({ ...y, opts: (o.data || []).filter((z: any) => z.group_id === y.id) })) })));
   };
   useEffect(() => { load(); }, []);
+  useEffect(() => { if(!branchId||!rows.length)return;db().from('restaurant_branch_builders').select('builder_id,is_available,base_price').eq('tenant_id',tid).eq('branch_id',branchId).then(({data})=>{const saved=Object.fromEntries(((data||[]) as any[]).map(x=>[x.builder_id,{is_available:!!x.is_available,base_price:x.base_price==null?'':String(Number(x.base_price)/100)}]));const next:Record<string,{is_available:boolean;base_price:string}>={};rows.forEach(b=>next[b.id]=saved[b.id]||{is_available:true,base_price:''});setBranchRules(next);});},[branchId,rows,tid]);
   const ok = (r: { error: any }) => { if (r.error) setMsg(r.error.message); load(); };
   const addBuilder = async () => { if (!nm.trim()) return; const r = await db().from('menu_builders').insert({ tenant_id: tid, name: nm.trim(), base_price: toMinor(bp || 0) }); setNm(''); setBp(''); ok(r); };
+  const saveBranchRule=async(id:string)=>{const rule=branchRules[id];if(!rule||!branchId)return;setBranchSaving(id);const {error}=await db().from('restaurant_branch_builders').upsert({tenant_id:tid,branch_id:branchId,builder_id:id,is_available:rule.is_available,base_price:rule.base_price.trim()?toMinor(rule.base_price):null,updated_at:new Date().toISOString()},{onConflict:'tenant_id,branch_id,builder_id'});setBranchSaving('');setMsg(error?error.message:'تم حفظ إعداد الوجبة المركبة لهذا الفرع.');};
   const preset = async (k: string) => {
     const p = PRESETS[k]; const { data: b, error } = await db().from('menu_builders').insert({ tenant_id: tid, name: p.name, base_price: toMinor(p.base) }).select().single(); if (error) return setMsg(error.message);
     for (const [gi, g] of p.groups.entries()) { const { data: gr, error: e2 } = await db().from('menu_builder_groups').insert({ tenant_id: tid, builder_id: b.id, name: g.name, min_pick: g.min, max_pick: g.max, sort: gi }).select().single(); if (e2) return setMsg(e2.message);
@@ -41,6 +43,7 @@ export default function BuilderAdmin({ ctx }: { ctx: Ctx }) {
     {msg && <div className="msg" onClick={() => setMsg('')}>{msg}</div>}
     <div className="row"><button onClick={() => preset('burger')}>+ {t('قالب برجر')}</button><button onClick={() => preset('pizza')}>+ {t('قالب بيتزا')}</button></div>
     <div className="row"><input placeholder={t('اسم الصنف المركّب')} value={nm} onChange={(e) => setNm(e.target.value)} /><input dir="ltr" inputMode="decimal" style={{ width: 90 }} placeholder={t('السعر الأساسي')} value={bp} onChange={(e) => setBp(e.target.value)} /><button onClick={addBuilder}>{t('إضافة')}</button></div>
+    {ctx.branches.length>0&&<section className="card"><h4>الوجبات المركبة حسب الفرع</h4><select value={branchId} onChange={e=>setBranchId(e.target.value)}>{ctx.branches.map(b=><option key={b.id} value={b.id}>{b.name}</option>)}</select><table><thead><tr><th>الوجبة</th><th>متاحة</th><th>سعر أساسي خاص بالفرع</th><th /></tr></thead><tbody>{rows.map(b=>{const rule=branchRules[b.id]||{is_available:true,base_price:''};return <tr key={b.id}><td>{b.name}</td><td><input type="checkbox" checked={rule.is_available} onChange={e=>setBranchRules(v=>({...v,[b.id]:{...rule,is_available:e.target.checked}}))}/></td><td><input inputMode="decimal" placeholder={'السعر العام '+fmt(b.base_price,ctx.currency)} value={rule.base_price} onChange={e=>setBranchRules(v=>({...v,[b.id]:{...rule,base_price:e.target.value}}))}/></td><td><button type="button" disabled={branchSaving===b.id} onClick={()=>saveBranchRule(b.id)}>{branchSaving===b.id?'…':'حفظ'}</button></td></tr>})}</tbody></table></section>}
     {rows.map((b) => <Builder key={b.id} b={b} tid={tid} cur={ctx.currency} reload={load} say={setMsg} />)}</div>);
 }
 
