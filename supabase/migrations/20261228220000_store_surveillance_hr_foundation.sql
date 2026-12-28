@@ -16,32 +16,29 @@ do $$ declare t text; begin
 end $$;
 
 -- Store composition is branch-scoped and requires an assigned store-management screen.
-create policy store_composers_read on public.store_composers for select to authenticated
-using (tenant_id=cx_my_tenant() and (cx_my_role()='cfo' or cx_is_super() or cx_can_branch(branch_id)) and (cx_my_role()='cfo' or cx_is_super() or cx_has_screen('store_builder')));
 create policy store_composers_write on public.store_composers for all to authenticated
 using (tenant_id=cx_my_tenant() and (cx_my_role()='cfo' or cx_is_super() or cx_can_branch(branch_id)) and (cx_my_role()='cfo' or cx_is_super() or cx_has_screen('store_builder')))
 with check (tenant_id=cx_my_tenant() and (cx_my_role()='cfo' or cx_is_super() or cx_can_branch(branch_id)) and (cx_my_role()='cfo' or cx_is_super() or cx_has_screen('store_builder')));
-create policy store_composer_parts_read on public.store_composer_parts for select to authenticated
-using (tenant_id=cx_my_tenant() and (cx_my_role()='cfo' or cx_is_super() or cx_can_branch(branch_id)) and (cx_my_role()='cfo' or cx_is_super() or cx_has_screen('store_builder')));
 create policy store_composer_parts_write on public.store_composer_parts for all to authenticated
 using (tenant_id=cx_my_tenant() and (cx_my_role()='cfo' or cx_is_super() or cx_can_branch(branch_id)) and (cx_my_role()='cfo' or cx_is_super() or cx_has_screen('store_builder')))
 with check (tenant_id=cx_my_tenant() and (cx_my_role()='cfo' or cx_is_super() or cx_can_branch(branch_id)) and (cx_my_role()='cfo' or cx_is_super() or cx_has_screen('store_builder')));
 
 -- Camera administration is branch-scoped and requires explicit surveillance permission.
-create policy surveillance_cameras_read on public.surveillance_cameras for select to authenticated
-using (tenant_id=cx_my_tenant() and (cx_my_role()='cfo' or cx_is_super() or cx_can_branch(branch_id)) and (cx_my_role()='cfo' or cx_is_super() or cx_has_screen('surveillance')));
 create policy surveillance_cameras_write on public.surveillance_cameras for all to authenticated
 using (tenant_id=cx_my_tenant() and (cx_my_role()='cfo' or cx_is_super() or cx_can_branch(branch_id)) and (cx_my_role()='cfo' or cx_is_super() or cx_has_screen('surveillance')))
 with check (tenant_id=cx_my_tenant() and (cx_my_role()='cfo' or cx_is_super() or cx_can_branch(branch_id)) and (cx_my_role()='cfo' or cx_is_super() or cx_has_screen('surveillance')));
 
+-- Surveillance events can only be ingested by the trusted gateway/service.
+create policy surveillance_events_read on public.surveillance_events for select to authenticated
+using (tenant_id=cx_my_tenant() and (cx_my_role()='cfo' or cx_is_super() or cx_can_branch(branch_id)) and (cx_my_role()='cfo' or cx_is_super() or cx_has_screen('surveillance')));
+create policy surveillance_events_review on public.surveillance_events for update to authenticated
+using (tenant_id=cx_my_tenant() and (cx_my_role()='cfo' or cx_is_super() or cx_can_branch(branch_id)) and (cx_my_role()='cfo' or cx_is_super() or cx_has_screen('surveillance')))
+with check (tenant_id=cx_my_tenant() and (cx_my_role()='cfo' or cx_is_super() or cx_can_branch(branch_id)) and (cx_my_role()='cfo' or cx_is_super() or cx_has_screen('surveillance')));
+
 -- HR financial and leave records require the payroll/HR screen and branch authorization.
-create policy hr_financial_items_read on public.hr_financial_items for select to authenticated
-using (tenant_id=cx_my_tenant() and (cx_my_role()='cfo' or cx_is_super() or cx_can_branch(branch_id)) and (cx_my_role()='cfo' or cx_is_super() or cx_has_screen('hr_payroll')));
 create policy hr_financial_items_write on public.hr_financial_items for all to authenticated
 using (tenant_id=cx_my_tenant() and (cx_my_role()='cfo' or cx_is_super() or cx_can_branch(branch_id)) and (cx_my_role()='cfo' or cx_is_super() or cx_has_screen('hr_payroll')))
 with check (tenant_id=cx_my_tenant() and (cx_my_role()='cfo' or cx_is_super() or cx_can_branch(branch_id)) and (cx_my_role()='cfo' or cx_is_super() or cx_has_screen('hr_payroll')));
-create policy hr_leave_requests_read on public.hr_leave_requests for select to authenticated
-using (tenant_id=cx_my_tenant() and (cx_my_role()='cfo' or cx_is_super() or cx_can_branch(branch_id)) and (cx_my_role()='cfo' or cx_is_super() or cx_has_screen('hr_payroll')));
 create policy hr_leave_requests_write on public.hr_leave_requests for all to authenticated
 using (tenant_id=cx_my_tenant() and (cx_my_role()='cfo' or cx_is_super() or cx_can_branch(branch_id)) and (cx_my_role()='cfo' or cx_is_super() or cx_has_screen('hr_payroll')))
 with check (tenant_id=cx_my_tenant() and (cx_my_role()='cfo' or cx_is_super() or cx_can_branch(branch_id)) and (cx_my_role()='cfo' or cx_is_super() or cx_has_screen('hr_payroll')));
