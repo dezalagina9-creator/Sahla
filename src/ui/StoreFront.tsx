@@ -47,9 +47,9 @@ export default function StoreFront({ d, cfg, prods, svcs, more, busy, onMore, on
   const [transferMethod, setTransferMethod] = useState<'instapay'|'wallet'>('instapay');
   const [transferReference, setTransferReference] = useState('');
   const [transferBusy, setTransferBusy] = useState(false);
+  const selectedBranch = branches.find((b) => b.id === selectedBranchId) || null;
   const branchName=selectedBranch?.store_name||d.name; const branchDescription=selectedBranch?.description??d.description; const branchLogo=selectedBranch?.logo_url??d.logo_url; const branchCover=selectedBranch?.cover_url??d.cover_url; const branchPhone=selectedBranch?.phone??d.phone; const branchWhatsapp=selectedBranch?.whatsapp??d.whatsapp; const branchAddress=selectedBranch?.address??d.address; const branchLat=selectedBranch?.lat??d.lat; const branchLng=selectedBranch?.lng??d.lng; const branchHours=selectedBranch?.hours??d.hours; const tpl = TEMPLATES.find((t) => t.key === cfg.template)!; const wa = digits(branchWhatsapp) || digits(branchPhone); const tel = digits(branchPhone) || digits(branchWhatsapp);
   const activeProds = branchCatalogId === selectedBranchId && branchCatalog ? branchCatalog : prods;
-  const selectedBranch = branches.find((b) => b.id === selectedBranchId) || null;
   const branchLocked = !!initialBranchId;
   const cats = useMemo(() => [...new Set(activeProds.map((p) => p.category).filter(Boolean) as string[])], [activeProds]);
   const shown = activeProds.filter((p) => (!cat || p.category === cat) && (!q.trim() || p.name.includes(q.trim())));
@@ -200,7 +200,7 @@ function BookSheet({ d, cfg, form, svcs, first, onClose, wa }: { d: StoreData; c
     return (<label key={fl.k}>{fl.label}{fl.req ? ' *' : ''}{fl.type === 'area' ? <textarea maxLength={160} value={v} onChange={on} /> : fl.type === 'select' ? <select value={v} onChange={on}><option value="">—</option>{fl.opts!.map((o) => <option key={o}>{o}</option>)}</select> : <input type={fl.type === 'number' ? 'number' : fl.type === 'date' ? 'date' : 'text'} min={fl.type === 'date' ? (fl.k === 'checkout' ? x.checkin || today() : today()) : fl.type === 'number' ? 1 : undefined} inputMode={fl.type === 'number' ? 'numeric' : undefined} maxLength={fl.type === 'text' ? 120 : undefined} value={v} onChange={on} />}</label>); };
   return (<div className="modal-bg" role="dialog" aria-modal="true"><div className="modal-card" style={{ textAlign: 'start', maxWidth: 420, maxHeight: '92vh', overflowY: 'auto' }}>
     {track ? <BookingDone d={d} track={track} wa={wa} onClose={() => { lsDel(bkKey(d.id)); onClose(); }} /> : <>
-      <b>{form.title} في {branchName}</b>
+      <b>{form.title} في {d.name}</b>
       {svcs.length > 0 && <label>{form.svcLabel}<select value={f.svc} onChange={(e) => setF({ ...f, svc: e.target.value })}>{form.mode !== 'stay' && <option value="">أي خدمة / استفسار</option>}{svcs.map((s) => <option key={s.id} value={s.id}>{s.name}{s.price > 0 ? ` — ${fmt(s.price)}${form.mode === 'stay' ? ' / ليلة' : ''}` : ''}</option>)}</select></label>}
       <input placeholder="اسمك" value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} /><input dir="ltr" inputMode="tel" placeholder="رقم التليفون" value={f.phone} onChange={(e) => setF({ ...f, phone: e.target.value })} />
       {form.mode !== 'stay' && <label>الميعاد المناسب<input type="datetime-local" value={f.at} onChange={(e) => setF({ ...f, at: e.target.value })} /></label>}
@@ -237,7 +237,7 @@ function BookingDone({ d, track, wa, onClose }: { d: StoreData; track: string; w
     {!paid && due > 0 && gw && <button type="button" className="pay" disabled={busy} onClick={() => pay(gw)}>{busy ? '…' : 'ادفع العربون ' + fmt(due) + ' بالفيزا / المحفظة'}</button>}
     {!paid && due > 0 && !gw && <small>الدفع الأونلاين مش متاح عند النشاط دلوقتي. هيتواصل معاك لتأكيد الحجز.</small>}
     {err && <div className="msg">{err}</div>}
-    <small>{st.status === 'requested' ? branchName + ' هيراجع الطلب ويأكده معاك على التليفون. لو الحجز مش هيتأكد، العربون بيرجعلك من النشاط.' : st.status === 'booked' ? 'الحجز اتأكد.' : st.status === 'cancelled' ? 'الحجز اتلغى.' : st.status === 'done' ? 'تم إتمام الحجز.' : ''}</small>
+    <small>{st.status === 'requested' ? d.name + ' هيراجع الطلب ويأكده معاك على التليفون. لو الحجز مش هيتأكد، العربون بيرجعلك من النشاط.' : st.status === 'booked' ? 'الحجز اتأكد.' : st.status === 'cancelled' ? 'الحجز اتلغى.' : st.status === 'done' ? 'تم إتمام الحجز.' : ''}</small>
     {st.status === 'done' && <div className="card"><h4>قيّم تجربتك بعد إتمام الحجز</h4><p>التقييم مرتبط بالحجز ورقم الهاتف المستخدم، ولن يظهر للناس إلا بعد مراجعة النشاط.</p><input dir="ltr" inputMode="tel" placeholder="رقم الهاتف المستخدم في الحجز" value={reviewPhone} onChange={e => setReviewPhone(e.target.value)} /><div className="row">{[1,2,3,4,5].map(n => <button type="button" key={n} className={reviewRating===n?'on':''} onClick={() => setReviewRating(n)}>{n} ★</button>)}</div><textarea placeholder="اكتب رأيك (اختياري)" maxLength={1200} value={reviewBody} onChange={e => setReviewBody(e.target.value)} /><button type="button" className="pay" disabled={reviewBusy || reviewSent} onClick={submitReview}>{reviewBusy?'جاري الإرسال…':reviewSent?'تم إرسال التقييم':'إرسال التقييم'}</button>{reviewMsg&&<div className="msg">{reviewMsg}</div>}</div>}
     <div className="row">{wa && <a className="btnlink" href={'https://wa.me/' + wa + '?text=' + encodeURIComponent('السلام عليكم، بخصوص حجز رقم ' + track.slice(0, 8).toUpperCase())} target="_blank" rel="noreferrer">كلّمهم واتساب</a>}<button type="button" className="pay" onClick={onClose}>تمام</button></div></>);
 }
