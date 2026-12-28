@@ -48,7 +48,8 @@ export default function StockView({ ctx }: { ctx: Ctx }) {
     let productId=(data as any)?.product_id as string|undefined;
     if(error)return setErr(error.message);
     if(!productId){const hit=Object.values(prods).find(p=>p.sku===code);productId=hit?.id;}
-    const product=productId?prods[productId]:null;
+    if(!productId)return setErr('الباركود غير مسجل لصنف في هذا النشاط.');
+    const product=prods[productId];
     if(!product)return setErr('الباركود غير مسجل لصنف في هذا النشاط.');
     const row=rows.find(r=>r.product_id===productId);
     if(!row||row.qty<=0)return setErr('الصنف لا يملك رصيداً في المخزن المحدد.');
