@@ -47,7 +47,7 @@ function Billing() {
   const decide = async (id: string, ok: boolean) => { const { error } = await db().rpc('nv_decide_payment', { p_req: id, p_ok: ok }); setMsg(error ? error.message : ok ? 'اتفعّل الاشتراك' : 'اترفض'); load(); };
   return (<div className="card"><h4>الاشتراكات والدفع</h4>{msg && <div className="msg" onClick={() => setMsg('')}>{msg}</div>}
     <textarea rows={3} placeholder="بيانات الحساب البنكي اللي بتظهر للعملاء (اسم البنك، رقم الحساب/الآيبان، اسم المستفيد)" value={bank} onChange={(e) => setBank(e.target.value)} style={{ padding: 10, borderRadius: 8, border: '1px solid var(--line)', font: 'inherit' }} />
-    <input dir="ltr" placeholder="رقم واتساب الدعم بالصيغة الدولية (مثال: 201012345678)" value={wa} onChange={(e) => setWa(e.target.value)} />
+    <input dir="ltr" placeholder="رقم واتساب دعم منصة سهلة (بالكود الدولي، مثال: 201012345678)" value={wa} onChange={(e) => setWa(e.target.value)} />
     <div className="row"><label>سعر الفرع الأساسي في الشهر (بالجنيه) <input type="number" min="0" step="0.01" style={{ width: 120 }} value={price} onChange={(e) => setPrice(e.target.value)} /></label><button className="pay" onClick={save}>حفظ</button></div>
     <h4>خصومات عدد الفروع</h4><small>تُطبّق أعلى شريحة مستوفاة على الفروع التي تستخدم السعر الأساسي فقط. السعر المخصص للشركة أو للفرع يتغلب على السعر العام، وأسعار الفروع المخصصة لا تدخل في الخصم.</small>
     {tiers.map((x,i)=><div className="row" key={i} style={{flexWrap:'wrap',margin:'8px 0'}}>

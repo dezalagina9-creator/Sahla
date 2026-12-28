@@ -31,7 +31,7 @@ export default function PublicProfile({ ctx }: { ctx: Ctx }) {
     <input dir="ltr" placeholder="رابط اللوجو (https://…)" value={p.logo_url} onChange={(e) => set('logo_url', e.target.value)} />
     <input dir="ltr" placeholder="رابط صورة الغلاف (https://…)" value={p.cover_url} onChange={(e) => set('cover_url', e.target.value)} />
     <input dir="ltr" inputMode="tel" placeholder="تليفون" value={p.phone} onChange={(e) => set('phone', e.target.value)} />
-    <input dir="ltr" inputMode="tel" placeholder="واتساب (بالكود الدولي، مثال 2010…)" value={p.whatsapp} onChange={(e) => set('whatsapp', e.target.value)} />
+    <input dir="ltr" inputMode="tel" placeholder="واتساب النشاط لاستقبال بلاغات العملاء (بالكود الدولي)" value={p.whatsapp} onChange={(e) => set('whatsapp', e.target.value)} />
     <input placeholder="العنوان" value={p.address} onChange={(e) => set('address', e.target.value)} />
     <input placeholder="مواعيد العمل (مثال: يوميًا 10ص–12م)" value={p.hours} onChange={(e) => set('hours', e.target.value)} />
     <label><input type="checkbox" checked={p.delivers} onChange={(e) => set('delivers', e.target.checked)} /> فيه توصيل للمنزل</label>
