@@ -2,9 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { db } from './cloud';
 import './platform-dashboard.css';
 
-type MetricResult = { count: number | null; error: { message?: string } | null };
 type RecentTenant = { id: string; name: string; business_type: string; created_at: string; is_active: boolean; sub_status: string | null };
-
 const ranges = [{ days: 7, label: 'آخر 7 أيام' }, { days: 30, label: 'آخر 30 يوم' }, { days: 90, label: 'آخر 90 يوم' }];
 const dateText = (value?: string | null) => value ? new Date(value).toLocaleDateString('ar-EG', { day: 'numeric', month: 'short', year: 'numeric' }) : '—';
 const numberText = (value: number) => new Intl.NumberFormat('ar-EG').format(value);
@@ -13,66 +11,44 @@ export default function PlatformDashboard() {
   const [days, setDays] = useState(30);
   const [busy, setBusy] = useState(true);
   const [updatedAt, setUpdatedAt] = useState('');
-  const [metrics, setMetrics] = useState<Record<string, number | null>>({});
+  const [metrics, setMetrics] = useState<Record<string, number>>({});
   const [recent, setRecent] = useState<RecentTenant[]>([]);
   const [dailyEvents, setDailyEvents] = useState<{ day: string; count: number }[]>([]);
-  const [errors, setErrors] = useState<string[]>([]);
+  const [error, setError] = useState('');
 
   const load = async () => {
-    setBusy(true);
-    const from = new Date(Date.now() - days * 86400000).toISOString();
-    const count = (table: string, column = 'id') => db().from(table).select(column, { count: 'exact', head: true });
-    const results = await Promise.all([
-      count('tenants'),
-      db().from('tenants').select('id', { count: 'exact', head: true }).eq('is_active', true).neq('sub_status', 'expired'),
-      db().from('tenants').select('id', { count: 'exact', head: true }).eq('sub_status', 'trial'),
-      db().from('tenants').select('id', { count: 'exact', head: true }).eq('sub_status', 'expired'),
-      count('profiles'),
-      db().from('profiles').select('user_id', { count: 'exact', head: true }).eq('is_active', true),
-      count('store_customers'),
-      count('rest_customers'),
-      count('svc_clients'),
-      db().from('store_orders').select('id', { count: 'exact', head: true }).gte('created_at', from),
-      db().from('rest_orders').select('id', { count: 'exact', head: true }).gte('created_at', from),
-      db().from('svc_bookings').select('id', { count: 'exact', head: true }).gte('created_at', from),
-      db().from('store_events').select('id', { count: 'exact', head: true }).gte('created_at', from),
-      db().from('payment_requests').select('id', { count: 'exact', head: true }).eq('status', 'pending'),
-      db().from('tenants').select('id,name,business_type,created_at,is_active,sub_status').order('created_at', { ascending: false }).limit(6),
-      db().from('store_events').select('created_at').gte('created_at', new Date(Date.now() - 7 * 86400000).toISOString()).limit(10000),
-    ]);
-    const keys = ['businesses', 'activeBusinesses', 'trialBusinesses', 'expiredBusinesses', 'users', 'activeUsers', 'storeCustomers', 'restaurantCustomers', 'serviceCustomers', 'storeOrders', 'restaurantOrders', 'serviceBookings', 'storeEvents', 'pendingPayments'];
-    const failures: string[] = [];
-    const next: Record<string, number | null> = {};
-    results.slice(0, 14).forEach((r: any, i) => {
-      next[keys[i]] = r.count ?? null;
-      if (r.error) failures.push(keys[i] + ': ' + r.error.message);
-    });
-    const latest: any = results[14];
-    if (latest.error) failures.push('recent_businesses: ' + latest.error.message);
-    else setRecent((latest.data || []) as RecentTenant[]);
-    const eventRows: any = results[15];
-    if (eventRows.error) failures.push('event_chart: ' + eventRows.error.message);
-    const buckets = new Map<string, number>();
-    (eventRows.data || []).forEach((row: any) => {
-      const key = String(row.created_at || '').slice(0, 10);
-      if (key) buckets.set(key, (buckets.get(key) || 0) + 1);
-    });
-    const daysList = Array.from({ length: 7 }, (_, i) => {
-      const d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - (6 - i));
-      const key = d.toISOString().slice(0, 10);
-      return { day: d.toLocaleDateString('ar-EG', { weekday: 'short' }), count: buckets.get(key) || 0 };
-    });
-    setDailyEvents(daysList);
-    setMetrics(next);
-    setErrors(failures);
-    setUpdatedAt(new Date().toISOString());
-    setBusy(false);
+    setBusy(true); setError('');
+    try {
+      const { data, error: invokeError } = await db().functions.invoke('admin-directory', { body: { action: 'dashboard_summary', days } });
+      if (invokeError) {
+        let message = invokeError.message || 'تعذر تحميل مؤشرات المنصة';
+        try { const response = (invokeError as any).context; const payload = response?.clone ? await response.clone().json() : null; if (payload?.error) message = String(payload.error); } catch { /* keep SDK message */ }
+        throw new Error(message);
+      }
+      if (data?.error) throw new Error(String(data.error));
+      setMetrics(data?.metrics || {});
+      setRecent((data?.recent || []) as RecentTenant[]);
+      const buckets = new Map<string, number>();
+      (data?.dailyEvents || []).forEach((row: any) => {
+        const key = String(row.created_at || '').slice(0, 10);
+        if (key) buckets.set(key, (buckets.get(key) || 0) + 1);
+      });
+      setDailyEvents(Array.from({ length: 7 }, (_, i) => {
+        const d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - (6 - i));
+        const key = d.toISOString().slice(0, 10);
+        return { day: d.toLocaleDateString('ar-EG', { weekday: 'short' }), count: buckets.get(key) || 0 };
+      }));
+      setUpdatedAt(data?.generatedAt || new Date().toISOString());
+    } catch (e: any) {
+      setError(e?.message || 'تعذر تحميل مؤشرات المنصة');
+    } finally { setBusy(false); }
   };
 
   useEffect(() => { void load(); }, [days]);
   const totalCustomerRecords = (metrics.storeCustomers || 0) + (metrics.restaurantCustomers || 0) + (metrics.serviceCustomers || 0);
   const totalOrders = (metrics.storeOrders || 0) + (metrics.restaurantOrders || 0) + (metrics.serviceBookings || 0);
   const maxEvents = Math.max(1, ...dailyEvents.map(x => x.count));
+  const recentRows = useMemo(() => recent, [recent]);
   const cards = [
     { key: 'businesses', label: 'إجمالي الأنشطة', note: 'حسابات أصحاب الأنشطة', icon: '▦' },
     { key: 'activeBusinesses', label: 'أنشطة نشطة', note: 'نشطة وغير منتهية', icon: '✓' },
@@ -85,7 +61,6 @@ export default function PlatformDashboard() {
     { label: 'سجلات العملاء والزوار', value: totalCustomerRecords },
     { label: 'طلبات دفع معلقة', value: metrics.pendingPayments },
   ];
-  const recentRows = useMemo(() => recent, [recent]);
 
   return <div className="pos platform-dashboard">
     <header className="platform-head">
@@ -93,7 +68,7 @@ export default function PlatformDashboard() {
       <button type="button" className="platform-refresh" onClick={() => void load()} disabled={busy}>{busy ? 'جاري التحديث…' : '↻ تحديث البيانات'}</button>
     </header>
     <div className="platform-toolbar"><div className="platform-ranges">{ranges.map(x => <button key={x.days} type="button" className={days === x.days ? 'selected' : ''} onClick={() => setDays(x.days)}>{x.label}</button>)}</div><small>آخر تحديث: {dateText(updatedAt)}</small></div>
-    {errors.length > 0 && <div className="platform-warning"><b>بعض المؤشرات لم يتم تحميلها</b><small>{errors.join(' · ')}</small></div>}
+    {error && <div className="platform-warning"><b>تعذر تحميل بيانات لوحة المنصة</b><small>{error}</small><button type="button" onClick={() => void load()}>إعادة المحاولة</button></div>}
     <section className="platform-metric-grid">
       {cards.map(card => <article className="platform-metric" key={card.key}><div className="platform-metric-top"><span>{card.label}</span><i>{card.icon}</i></div><strong>{busy ? '—' : metrics[card.key] == null ? '—' : numberText(metrics[card.key]!)}</strong><small>{card.note}</small></article>)}
     </section>
