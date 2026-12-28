@@ -19,7 +19,7 @@ export const loadContext = async (email: string): Promise<Ctx> => {
     const { data: t } = await s.from('tenants').select('has_branches,currency,is_active,business_type,settings,code,engines,activities,modules').eq('id', p.tenant_id).single();
     if (t && t.is_active === false) throw new Error('الشركة موقوفة');
     hasBranches = !!t?.has_branches; currency = t?.currency || 'EGP'; businessType = t?.business_type || 'retail'; settings = t?.settings || {}; tenantCode = t?.code || null; engines = t?.engines || []; activities = t?.activities || []; modules = t?.modules ?? null; needsActivity = p.role === 'cfo' && !(t?.activities || []).length;
-    const { data: b } = await s.from('branches').select('id,name').eq('is_active', true).order('name'); branches = b || [];
+    const { data: b } = await s.from('branches').select('id,name').eq('tenant_id', p.tenant_id).eq('is_active', true).order('name'); branches = b || [];
     const mine = p.role === 'cashier' || p.role === 'branch_manager' ? (p.branch_ids?.[0] || branches[0]?.id) : null;
     if (mine) { const { data: w } = await s.from('warehouses').select('id').eq('branch_id', mine).eq('kind', 'branch').limit(1); warehouseId = w?.[0]?.id || null; }
   }
