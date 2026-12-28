@@ -83,7 +83,7 @@ function App() {
   if (splash) return <Splash onDone={() => { try { sessionStorage.setItem('nv_splash', '1'); } catch { /* بدون تخزين */ } setSplash(false); }} />;
   if (boot) return <div className="splash plain"><Mark size={96} /></div>;
   const directStoreId = new URLSearchParams(location.search).get('store');
-  if (directStoreId && cfg && !dcode) return <Discover initialStoreId={directStoreId} onBack={() => { const u = new URL(location.href); u.searchParams.delete('store'); history.replaceState(null, '', u.toString()); }} onOrder={openOrder} />;
+  if (directStoreId && cfg && !dcode) return <Discover initialStoreId={directStoreId} initialBranchId={new URLSearchParams(location.search).get('branch') || undefined} onBack={() => { const u = new URL(location.href); u.searchParams.delete('store'); u.searchParams.delete('branch'); history.replaceState(null, '', u.toString()); }} onOrder={openOrder} />;
   if (visit && !dcode && !ctx) return <Discover onBack={() => setVisit(false)} onOrder={openOrder} />;
   if (noInv && !dcode) return <Discover onOrder={openOrder} notice={<NoInvite />} top={<><LangBtn cls="" /><LogoutBtn onOut={async () => { await signOut(); setNoInv(false); }} /></>} />;
   if (!cfg) return <Setup done={() => setCfg(true)} />; if (boot) return <div className="card">{t('جاري التحميل…')}</div>;
