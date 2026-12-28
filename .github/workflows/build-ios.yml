@@ -8,6 +8,8 @@ on:
       - 'package.json'
       - 'capacitor.config.json'
       - 'resources/ios/**'
+      - 'public/sahla-mark.svg'
+      - 'scripts/generate-platform-icons.mjs'
       - '.github/workflows/build-ios.yml'
   workflow_dispatch:
 permissions:
@@ -32,6 +34,8 @@ jobs:
           test -n "$PROFILE" || (echo "::error::Missing APPLE_PROVISION_PROFILE_BASE64"; exit 1)
           test -n "$TEAM" || (echo "::error::Missing APPLE_TEAM_ID"; exit 1)
       - run: npm install --no-audit --no-fund
+      - run: npm install --no-save sharp
+      - run: node scripts/generate-platform-icons.mjs
       - run: npm test
       - run: npm run typecheck
       - name: Build native app assets
@@ -48,6 +52,9 @@ jobs:
           /usr/libexec/PlistBuddy -c "Add :ITSAppUsesNonExemptEncryption bool false" "$P"
           /usr/libexec/PlistBuddy -c "Set :CFBundleDisplayName Sahla" "$P"
           npx cap sync ios
+          ICONSET=$(find ios/App/App/Assets.xcassets -type d -name 'AppIcon.appiconset' -print -quit)
+          test -n "$ICONSET" || (echo 'AppIcon asset catalog not found' && exit 1)
+          cp resources/ios/AppIcon-512@2x.png "$ICONSET/AppIcon-512@2x.png"
       - name: Sign and export one IPA
         env:
           CERT: ${{ secrets.APPLE_CERT_P12_BASE64 }}
