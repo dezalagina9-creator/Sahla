@@ -44,7 +44,7 @@ begin
  tiers:=coalesce((select value::jsonb from public.platform_settings where key='branch_discount_tiers'),'[]'::jsonb);
  select coalesce(max((tier->>'discount_percent')::numeric),0)
  into discount_percent
- from jsonb_array_elements(tiers) as tier
+ from jsonb_array_elements(tiers) as x(tier)
  where coalesce((tier->>'min_branches')::integer,0)<=greatest(1,t.planned_branches)
    and coalesce((tier->>'discount_percent')::numeric,0) between 0 and 90
    and (nullif(tier->>'valid_from','') is null or (tier->>'valid_from')::date<=current_date)
