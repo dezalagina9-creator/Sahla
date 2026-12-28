@@ -1,4 +1,5 @@
 import BuilderAdmin from './BuilderAdmin';
+import { ORDER_URL } from './urls';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { fmt, toMinor, nextStatus, canCancel, distanceM, etaMinutes, validLatLng, menuUrl, guestCode, statusFlow, type OrderKind, type OrderStatus } from '../core';
 import { db } from './cloud';
@@ -6,7 +7,6 @@ import type { Ctx } from './session';
 import MapView, { type Pin } from './MapView';
 import Qr, { qrSvg } from './Qr';
 import { useT, ST_AR, KIND_AR } from './i18n';
-export const ORDER_URL = 'https://dezalagina9-creator.github.io/Nodeva-cacher/order.html';
 type Screen = 'rs_orders' | 'rs_menu' | 'rs_tables' | 'rs_delivery' | 'rs_driver';
 interface Item { id: string; name: string; qty: number; price: number; note: string | null }
 interface Order { id: string; order_no: number; branch_id?: string | null; kind: OrderKind; status: OrderStatus; table_id: string | null; customer_name: string | null; phone: string | null; address: string | null; lat: number | null; lng: number | null; notes: string | null; subtotal: number; delivery_fee: number; total: number; driver_id: string | null; created_at: string; rest_order_items: Item[]; invoice_id?: string | null; invoice_posting_status?: string; inventory_posting_status?: string; invoices?: { invoice_no: string } | null }
