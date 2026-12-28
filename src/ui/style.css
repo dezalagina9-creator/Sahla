@@ -258,3 +258,100 @@ body.has-nav{padding-bottom:calc(76px + env(safe-area-inset-bottom,0px))}
 @media print{body.print-store-delivery *{visibility:hidden!important}body.print-store-delivery .store-delivery-print,body.print-store-delivery .store-delivery-print *{visibility:visible!important}body.print-store-delivery .store-delivery-print{display:block!important;position:absolute!important;left:0!important;top:0!important;width:72mm!important;max-width:72mm!important;padding:3mm!important;background:#fff!important;color:#000!important;font:12px/1.5 Arial,sans-serif!important;box-sizing:border-box!important}body.print-store-delivery .store-delivery-print .row{display:flex!important;justify-content:space-between!important;gap:6px!important}}
 
 .drw-brand{display:flex;align-items:center;gap:9px;padding:14px 16px 8px;color:#172033}.drw-brand img{width:38px;height:38px;object-fit:contain}.drw-brand b{font-size:17px;font-weight:850}.drw-brand small{margin-inline-start:auto;color:#64748b;font-size:11px}
+
+
+/* ===== Sahla UI system: consistent controls, touch targets and outlined edges ===== */
+:root{
+  --control-height:44px;
+  --control-radius:11px;
+  --control-edge:#9aafd0;
+  --control-edge-strong:#5578b5;
+  --control-face:#ffffff;
+  --control-shadow:0 1px 2px rgba(20,48,90,.08),inset 0 1px 0 rgba(255,255,255,.9);
+  --primary-face:#2458df;
+  --primary-edge:#123eaa;
+  --primary-hover:#1646c2;
+  --focus-ring:0 0 0 3px rgba(36,88,223,.18);
+}
+button,input,select,textarea{font-family:inherit}
+button{
+  min-height:var(--control-height);
+  padding:9px 15px;
+  border:1.5px solid var(--control-edge);
+  border-radius:var(--control-radius);
+  background:var(--control-face);
+  color:var(--ink);
+  font-size:14px;
+  font-weight:700;
+  line-height:1.25;
+  box-shadow:var(--control-shadow);
+  transition:background-color .16s ease,border-color .16s ease,box-shadow .16s ease,transform .12s ease,filter .16s ease;
+}
+button:hover:not(:disabled){background:#f3f7ff;border-color:var(--control-edge-strong);box-shadow:0 2px 6px rgba(20,48,90,.10),inset 0 1px 0 #fff}
+button:active:not(:disabled){transform:translateY(1px)}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:0;box-shadow:var(--focus-ring)}
+button:disabled{opacity:.48;cursor:not-allowed;filter:grayscale(.12);box-shadow:none}
+input,select,textarea{
+  min-height:var(--control-height);
+  padding:10px 12px;
+  border:1.5px solid #c5d2e5;
+  border-radius:var(--control-radius);
+  background:#fff;
+  box-shadow:inset 0 1px 2px rgba(20,48,90,.035);
+  transition:border-color .16s ease,box-shadow .16s ease;
+}
+input:hover:not(:disabled),select:hover:not(:disabled),textarea:hover:not(:disabled){border-color:#91a9cf}
+input:focus,select:focus,textarea:focus{border-color:var(--petrol);box-shadow:var(--focus-ring);outline:0}
+button.on,button.pay,.pay,.btnlink,.sf-cta,.sf-add,.shopc .go,.btnlink,.filebtn,.btn-primary{
+  color:#fff;
+  background:var(--primary-face);
+  border:1.5px solid var(--primary-edge);
+  box-shadow:0 2px 0 var(--primary-edge),0 3px 8px rgba(36,88,223,.16),inset 0 1px 0 rgba(255,255,255,.22);
+}
+button.on:hover:not(:disabled),button.pay:hover:not(:disabled),.pay:hover:not(:disabled),.sf-cta:hover,.sf-add:hover,.shopc .go:hover,.btn-primary:hover{
+  color:#fff;background:var(--primary-hover);border-color:#0d348f;
+}
+button.amber,.amber,.btn-warning{
+  color:#382000;background:#ffbd59;border:1.5px solid #bd6a08;
+  box-shadow:0 2px 0 #bd6a08,inset 0 1px 0 #fff1d8;
+}
+button.danger,.danger,.btn-danger{
+  color:#a51f25;background:#fff5f4;border:1.5px solid #d88989;
+  box-shadow:0 1px 2px rgba(125,25,25,.08),inset 0 1px 0 #fff;
+}
+button.danger:hover:not(:disabled),.danger:hover:not(:disabled),.btn-danger:hover:not(:disabled){background:#ffe9e7;border-color:#bd565b}
+.btn-secondary{background:#fff;border:1.5px solid #9aafd0;color:#29446f}
+.link,.linkbtn{min-height:32px;box-shadow:none;border-color:transparent}
+.scan{border:2px solid #5279bd;box-shadow:inset 0 1px 2px #173d7a0d,0 0 0 2px #eaf0fb}
+.bigcard{border:1.5px solid #a9bbd7;box-shadow:0 2px 5px rgba(20,48,90,.06),inset 0 1px 0 #fff}
+.bigcard.on{border:2px solid var(--petrol);background:#eaf1ff;color:#173f9e;box-shadow:0 0 0 2px rgba(36,88,223,.12)}
+.gbtn{min-height:48px;border:1.5px solid #aab8cc;box-shadow:0 2px 0 #d6deea,0 3px 8px rgba(20,48,90,.06)}
+.sf-cta,.sf-add,.shopc .go{border-color:color-mix(in srgb,var(--ac,var(--primary-edge)) 75%,#111);box-shadow:0 2px 0 color-mix(in srgb,var(--ac,var(--primary-edge)) 78%,#111),inset 0 1px 0 #ffffff35}
+.sf-sec2{border:1.5px solid color-mix(in srgb,var(--ac) 72%,#153a35);background:#fff;box-shadow:0 1px 0 color-mix(in srgb,var(--ac) 28%,#fff)}
+.top button,.bnav button,.drw button,.dres button,.link,.linkbtn,.sf-cats button,.sf-arr,.sf-thumbs button,.gcard,.dcard,.ocard,.oall,.shopc .go{
+  box-shadow:none;
+}
+.top button,.bnav button,.drw button{border-color:transparent}
+.top button{min-height:36px}
+.bnav button{min-height:48px}
+.dright button{min-height:38px}
+.dback{min-width:40px;min-height:40px;border:1.5px solid #9aafd0;background:#fff;box-shadow:0 1px 2px #163d7a12}
+.drw-i{min-height:42px}
+.modal button{min-height:42px}
+.row{row-gap:9px}
+table{border:1px solid #d4deec;border-radius:12px}
+th{border-bottom:1.5px solid #c5d2e5}
+td{border-bottom:1px solid #e5ebf4}
+.card,.tile,.modal,.modal-card{border-color:#d3deed;box-shadow:0 2px 8px rgba(20,48,90,.045)}
+@media(max-width:640px){
+  :root{--control-height:46px}
+  button{padding:10px 13px;font-size:14px}
+  input,select,textarea{font-size:16px}
+  .row>button{flex:0 0 auto}
+  .row>input,.row>select{flex:1 1 150px}
+  .dright button{min-height:40px}
+}
+@media(prefers-reduced-motion:reduce){
+  button,input,select,textarea{transition:none}
+  button:active:not(:disabled){transform:none}
+}
