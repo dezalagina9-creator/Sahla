@@ -1,6 +1,7 @@
 // يولّد رابط دفع مباشر من حساب التاجر نفسه (Kashier أو Paymob). مفاتيح التاجر بتتقرا هنا في السيرفر بس.
 import { createClient } from 'jsr:@supabase/supabase-js@2';
-const cors = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type', 'Access-Control-Allow-Methods': 'POST, OPTIONS' };
+const APP_ORIGIN = 'https://dezalagina9-creator.github.io';
+const cors = { 'Access-Control-Allow-Origin': APP_ORIGIN, 'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type', 'Access-Control-Allow-Methods': 'POST, OPTIONS', 'Vary': 'Origin' };
 const json = (b: unknown, s = 200) => new Response(JSON.stringify(b), { status: s, headers: { ...cors, 'Content-Type': 'application/json' } });
 const hex = (b: ArrayBuffer) => [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, '0')).join('');
 const hmac256 = async (key: string, msg: string) => { const k = await crypto.subtle.importKey('raw', new TextEncoder().encode(key), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']); return hex(await crypto.subtle.sign('HMAC', k, new TextEncoder().encode(msg))); };
@@ -10,7 +11,11 @@ Deno.serve(async (req) => {
   try {
     const { track, gateway, return_url } = await req.json();
     if (typeof track !== 'string' || !/^[a-f0-9]{32}$/.test(track) || !['kashier', 'paymob'].includes(gateway)) return json({ error: 'bad_request' }, 400);
-    if (typeof return_url !== 'string' || !/^https?:\/\//i.test(return_url) || return_url.length > 500) return json({ error: 'bad_return_url' }, 400);
+    if (typeof return_url !== 'string' || return_url.length > 500) return json({ error: 'bad_return_url' }, 400);
+    const requestOrigin = req.headers.get('origin') || '';
+    let redirect: URL;
+    try { redirect = new URL(return_url); } catch { return json({ error: 'bad_return_url' }, 400); }
+    if (requestOrigin !== APP_ORIGIN || redirect.origin !== APP_ORIGIN || !(redirect.pathname === '/Sahla' || redirect.pathname.startsWith('/Sahla/'))) return json({ error: 'bad_return_url' }, 400);
     const base = Deno.env.get('SUPABASE_URL')!; const sb = createClient(base, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, { auth: { persistSession: false } });
     // يدعم طلب المتجر العام وطلبات المطاعم والحجوزات. بيانات مفاتيح التاجر لا تغادر السيرفر.
     let o: { id: string; tenant_id: string; total: number; payment_status: string; phone: string | null; customer_name: string | null; status?: string; payment_method?: string | null; payment_attempt_ref?: string | null } | null = null; let kind: 'order' | 'store_order' | 'booking' = 'order';
