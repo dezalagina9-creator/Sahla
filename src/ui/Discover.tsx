@@ -19,7 +19,7 @@ const NAV: { cat: string | null; sel: Sel | null; pick: string | null } = { cat:
 const secOfAct = (k: string): DirSection | undefined => DIR_SECTIONS.find((s) => s.subs.some((b) => b.acts.includes(k)));
 let navDir: 'fwd' | 'back' = 'fwd';
 /** دليل الزوّار: بيشتغل من غير حساب. بطاقات الأقسام ← بطاقات أنواع المحلات ← بطاقات الأنشطة بالأقرب ← صفحة المتجر. */
-export default function Discover({ onBack, onOrder, top, notice, initialStoreId }: { onBack?: () => void; onOrder: (code: string) => void; top?: ReactNode; notice?: ReactNode; initialStoreId?: string }) {
+export default function Discover({ onBack, onOrder, top, notice, initialStoreId, initialBranchId }: { onBack?: () => void; onOrder: (code: string) => void; top?: ReactNode; notice?: ReactNode; initialStoreId?: string; initialBranchId?: string }) {
   const l = useLang(); const [cat, setCatS] = useState<string | null>(NAV.cat); const [sel, setSelS] = useState<Sel | null>(NAV.sel); const [pick, setPickS] = useState<string | null>(initialStoreId || NAV.pick);
   const setCat = (v: string | null) => { NAV.cat = v; setCatS(v); }; const setSel = (v: Sel | null) => { NAV.sel = v; setSelS(v); }; const setPick = (v: string | null) => { NAV.pick = v; setPickS(v); };
   const [pos, setPos] = useState<{ lat: number; lng: number } | null>(null); const [locMsg, setLocMsg] = useState(''); const [radius, setRadiusS] = useState<number | null>(getRadius()); const [q, setQ] = useState('');
@@ -35,7 +35,7 @@ export default function Discover({ onBack, onOrder, top, notice, initialStoreId 
     <div className="dsearch"><span className="si"><GI k="search" size={18} /></span><input type="search" enterKeyHint="search" placeholder={ar ? 'ابحث: محل موبايل، حلاق، قطع غيار، صيدلية…' : 'Search: phone shop, barber, spare parts…'} value={q} onChange={(e) => setQ(e.target.value)} aria-label={ar ? 'بحث' : 'Search'} />
       {q.trim().length >= 2 && <div className="dres">{hits.map((h) => <button key={h.key} type="button" onClick={() => fwd(setSel)({ acts: [h.key], q: '', label: h[l], tone: secOfAct(h.key)?.tone })}><b>{h[l]}</b><small>{secOfAct(h.key)?.[l]}</small></button>)}
         <button type="button" className="all" onClick={() => fwd(setSel)({ acts: hits.length ? hits.map((h) => h.key) : null, q: q.trim(), label: q.trim() })}>{ar ? `كل نتائج «${q.trim()}»` : `All results for “${q.trim()}”`}</button></div>}</div>);
-  if (pick) return <Detail id={pick} onBack={back} onOrder={onOrder} pos={pos} />;
+  if (pick) return <Detail id={pick} onBack={back} onOrder={onOrder} pos={pos} initialBranchId={initialBranchId} />;
   if (sel) return <List cat={null} acts={sel.acts} q0={sel.q} title={sel.label} tone={sel.tone} pos={pos} locMsg={locMsg} locate={locate} radius={radius} setRadius={setRadius} onBack={back} onPick={fwd(setPick)} />;
   const sec = cat ? DIR_SECTIONS.find((x) => x.key === cat) : undefined;
   if (sec) return (<Shell title={sec[l]} onBack={back}>{search}<RadiusBar radius={radius} setRadius={setRadius} />
@@ -93,12 +93,12 @@ function List({ cat, acts, q0, title, tone, pos, locMsg, locate, radius, setRadi
     {more && <button type="button" disabled={busy} onClick={() => load(rows.length, false)}>{busy ? '…' : (ar ? 'عرض المزيد' : 'Show more')}</button>}
   </Shell>);
 }
-function Detail({ id, onBack, onOrder, pos }: { id: string; onBack: () => void; onOrder: (code: string) => void; pos: { lat: number; lng: number } | null }) {
+function Detail({ id, onBack, onOrder, pos, initialBranchId }: { id: string; onBack: () => void; onOrder: (code: string) => void; pos: { lat: number; lng: number } | null; initialBranchId?: string }) {
   const [p, setP] = useState<Prof | null | undefined>(undefined); const [prods, setProds] = useState<SProd[]>([]); const [svcs, setSvcs] = useState<SSvc[]>([]); const [more, setMore] = useState(false); const [busy, setBusy] = useState(false);
   const loadP = async (off: number) => { setBusy(true); const { data } = await db().rpc('pub_catalog', { p_id: id, p_limit: 30, p_offset: off }); setBusy(false); const d = (data as SProd[]) || []; setProds((x) => (off ? [...x, ...d] : d)); setMore(d.length === 30); };
   useEffect(() => { db().rpc('pub_profile', { p_id: id }).then(({ data }) => { setP((data as Prof) || null); if ((data as Prof)?.show_catalog) loadP(0); }); db().rpc('pub_services', { p_id: id }).then(({ data }) => setSvcs((data as SSvc[]) || [])); }, [id]);
   if (p === undefined) return <Shell title="…" onBack={onBack}><div className="skel"><i /><i /></div></Shell>;
   if (!p) return <Shell title="مش متاح" onBack={onBack}><div className="msg">النشاط ده مش متاح دلوقتي.</div></Shell>;
   const cfg = normalizeStore(p.store, p.activities || []);
-  return (<Shell title={p.name} onBack={onBack}><StoreFront d={{ ...p, id: p.id, description: p.description, show_catalog: p.show_catalog, activities: p.activities || [] }} cfg={cfg} prods={prods} svcs={svcs} more={more} busy={busy} onMore={() => loadP(prods.length)} onOrder={onOrder} pos={pos} /></Shell>);
+  return (<Shell title={p.name} onBack={onBack}><StoreFront d={{ ...p, id: p.id, description: p.description, show_catalog: p.show_catalog, activities: p.activities || [] }} cfg={cfg} prods={prods} svcs={svcs} more={more} busy={busy} onMore={() => loadP(prods.length)} onOrder={onOrder} pos={pos} initialBranchId={initialBranchId} /></Shell>);
 }
