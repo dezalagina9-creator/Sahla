@@ -43,6 +43,9 @@ begin
      nullif(v_email,''),v_avatar,v_provider)
    returning * into v_customer;
  else
+   if regexp_replace(coalesce(v_customer.phone,''),'[^0-9]','','g')<>v_phone then
+     raise exception 'phone_verification_required';
+   end if;
    select * into v_existing from public.store_customers
     where tenant_id=p_tenant_id and phone=v_phone and id<>v_customer.id limit 1;
    if found then raise exception 'phone_already_linked'; end if;
