@@ -112,3 +112,44 @@ returns jsonb language sql stable security definer set search_path=public as $$
  join public.branches b on b.id=o.branch_id and b.tenant_id=o.tenant_id
  left join public.invoices inv on inv.id=o.invoice_id where o.track_token=p_track
 $$;
+
+-- Public storefront composer: expose only enabled compositions and products
+-- that are currently sellable from this exact branch.
+create or replace function public.store_public_composers(p_tenant_id uuid,p_branch_id uuid)
+returns jsonb language sql stable security definer set search_path=public as $$
+ with catalog as (
+   select value item
+   from jsonb_array_elements(public.store_public_branch_catalog(p_tenant_id,p_branch_id))
+ ),
+ allowed_branch as (
+   select b.id
+   from public.branches b
+   join public.tenants t on t.id=b.tenant_id and t.is_active and t.sub_status<>'expired'
+   join public.public_profiles pp on pp.tenant_id=t.id and pp.listed and pp.show_catalog
+   left join public.store_branch_settings bs on bs.tenant_id=b.tenant_id and bs.branch_id=b.id
+   where b.id=p_branch_id and b.tenant_id=p_tenant_id and b.is_active and coalesce(bs.is_store_enabled,true)
+ )
+ select coalesce(jsonb_agg(jsonb_build_object(
+   'id',c.id,'name',c.name,'activity_type',c.activity_type,
+   'preview_model_url',c.preview_model_url,
+   'parts',coalesce((
+     select jsonb_agg(jsonb_build_object(
+       'id',part.id,'product_id',part.product_id,'group_key',part.group_key,
+       'display_name',part.display_name,'image_url',coalesce(nullif(part.image_url,''),cat.item->>'image_url'),
+       'unit_price',coalesce((cat.item->>'price')::bigint,part.unit_price),
+       'available_qty',least(part.max_quantity,greatest(0,coalesce((cat.item->>'available_qty')::integer,0))),
+       'max_quantity',least(part.max_quantity,greatest(0,coalesce((cat.item->>'available_qty')::integer,0)))
+     ) order by part.sort_order,part.display_name)
+     from public.store_composer_parts part
+     join catalog cat on cat.item->>'id'=part.product_id::text
+     where part.tenant_id=p_tenant_id and part.branch_id=p_branch_id
+       and part.composer_id=c.id and part.is_available
+       and coalesce((cat.item->>'is_available')::boolean,false)
+       and greatest(0,coalesce((cat.item->>'available_qty')::integer,0))>0
+   ),'[]'::jsonb)
+ ) order by c.created_at),'[]'::jsonb)
+ from public.store_composers c join allowed_branch b on b.id=c.branch_id
+ where c.tenant_id=p_tenant_id and c.branch_id=p_branch_id and c.is_active
+$$;
+revoke all on function public.store_public_composers(uuid,uuid) from public;
+grant execute on function public.store_public_composers(uuid,uuid) to anon,authenticated;
