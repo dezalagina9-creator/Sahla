@@ -7,7 +7,7 @@ import { googleSignIn, appleSignIn, listenNativeAuth } from './oauth'; import { 
 import AppShell from './AppShell';
 
 
-import { Mark, AnimatedLogo } from './Logo'; import Splash from './Splash'; import { GI } from './icons'; import Account from './Account'; import Activity from './Activity'; import OwnerSettings from './OwnerSettings'; import Projects from './Projects';
+import { Mark, AnimatedLogo } from './Logo'; import Splash from './Splash'; import { GI } from './icons';
 import Discover from './Discover';
 import { useT, useLang, setLang, startAutoTranslate } from './i18n';
 import { useAdmsBridge } from './bridge';
