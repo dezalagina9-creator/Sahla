@@ -126,7 +126,7 @@ function Payroll({ ctx }: { ctx: Ctx }) {
         for(let d=new Date(from+'T00:00:00Z'),end=new Date(to+'T00:00:00Z');d<=end;d.setUTCDate(d.getUTCDate()+1)){
           const date=d.toISOString().slice(0,10);
           const scheduled=!weekOff.includes(d.getUTCDay())&&!hol.includes(date);
-          if(scheduled&&!attended.has(date)){if(leave.leave_type==='unpaid')unpaidLeaveWeights.set(date,Math.max(unpaidLeaveWeights.get(date)||0,weight));else paidLeaveDates.add(date);}
+          if(scheduled){if(leave.leave_type==='unpaid'){if(!attended.has(date))unpaidLeaveWeights.set(date,Math.max(unpaidLeaveWeights.get(date)||0,weight));}else paidLeaveDates.add(date);}
           attended.add(date);
         }
       }
