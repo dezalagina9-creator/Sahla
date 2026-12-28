@@ -15,7 +15,7 @@ export const MODULES: ModuleDef[] = [
   { key: 'accounting', name: 'المحاسبة العامة', screens: [{ key: 'acc_accounts', name: 'شجرة الحسابات' }, { key: 'acc_journals', name: 'القيود اليومية' }, { key: 'acc_expenses', name: 'سندات المصروفات' }, { key: 'acc_transfers', name: 'تحويلات الخزينة والبنوك' }, { key: 'acc_trial_balance', name: 'ميزان المراجعة' }, { key: 'acc_profit_loss', name: 'قائمة الدخل' }, { key: 'acc_balance_sheet', name: 'الميزانية العمومية' }] },
   { key: 'services', name: 'الحجوزات والخدمات', screens: [{ key: 'svc_bookings', name: 'الحجوزات' }, { key: 'svc_clients', name: 'العملاء / المرضى' }, { key: 'svc_services', name: 'الخدمات والأسعار' }] },
   { key: 'surveillance', name: 'الرقابة الذكية', screens: [{ key: 'surveillance', name: 'الكاميرات والتنبيهات' }] },
-  { key: 'settings', name: 'الإعدادات', [{ key: 'hardware', name: 'الأجهزة والطابعات' }, { key: 'devices', name: 'ربط الأجهزة' }, { key: 'owner_settings', name: 'إعدادات النشاط' }, { key: 'public_profile', name: 'ملف النشاط العام' }, { key: 'store_designer', name: 'متجري' }, { key: 'pay_settings', name: 'إعدادات استقبال المدفوعات' }] },
+  { key: 'settings', name: 'الإعدادات', screens: [{ key: 'hardware', name: 'الأجهزة والطابعات' }, { key: 'devices', name: 'ربط الأجهزة' }, { key: 'owner_settings', name: 'إعدادات النشاط' }, { key: 'public_profile', name: 'ملف النشاط العام' }, { key: 'store_designer', name: 'متجري' }, { key: 'pay_settings', name: 'إعدادات استقبال المدفوعات' }] },
 ];
 export const ALL_SCREENS: string[] = MODULES.flatMap((m) => m.screens.map((s) => s.key));
 const pick = (...mods: string[]) => MODULES.filter((m) => mods.includes(m.key)).flatMap((m) => m.screens.map((s) => s.key));
