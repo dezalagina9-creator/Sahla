@@ -19,27 +19,34 @@ export default function Manufacturing({ ctx, screen }: { ctx: Ctx; screen: 'manu
   const [bomForm, setBomForm] = useState<BomForm>(blankBom);
   const [orderForm, setOrderForm] = useState<OrderForm>(() => blankOrder(ctx.branches[0]?.id || ''));
   const [completeOrder, setCompleteOrder] = useState<any>(null);
-  const [completeForm, setCompleteForm] = useState({ produced_qty: '1', labor_cost: '0', other_cost: '0' });
+  const [completeForm, setCompleteForm] = useState({ produced_qty: '1', labor_cost: '0', other_cost: '0', payment_account_id: '' });
+  const [completeMaterials, setCompleteMaterials] = useState<{ product_id: string; qty_used: string }[]>([]);
+  const [paymentAccounts, setPaymentAccounts] = useState<any[]>([]);
   const [msg, setMsg] = useState('');
   const [busy, setBusy] = useState('');
   const [editingBom, setEditingBom] = useState(false);
   const [mode, setMode] = useState<'orders' | 'boms'>(screen === 'manufacturing_bom' ? 'boms' : 'orders');
   const canManage = ['cfo', 'branch_manager'].includes(ctx.profile.role as string);
+  const profileScreens = ctx.profile.screens as string[] | null;
+  const canBoms = !profileScreens || profileScreens.includes('manufacturing_bom');
+  const canOrders = !profileScreens || profileScreens.includes('manufacturing');
 
   const load = async () => {
     setMsg('');
-    const [b, o, p, w] = await Promise.all([
-      db().rpc('mfg_list_boms'),
-      db().rpc('mfg_list_orders', { p_limit: 150 }),
+    const [b, o, pay, p, w] = await Promise.all([
+      (canBoms || canOrders) ? db().rpc('mfg_list_boms') : Promise.resolve({ data: [], error: null }),
+      canOrders ? db().rpc('mfg_list_orders', { p_limit: 150 }) : Promise.resolve({ data: [], error: null }),
+      canOrders ? db().rpc('mfg_list_payment_accounts') : Promise.resolve({ data: [], error: null }),
       db().from('products').select('id,name,sku,unit,cost').eq('tenant_id', tid).eq('is_active', true).order('name').limit(2000),
       db().from('warehouses').select('id,name,kind,branch_id').eq('tenant_id', tid).order('name')
     ]);
     if (b.error) setMsg('تعذر تحميل قوائم المواد: ' + b.error.message); else setBoms((b.data || []) as any[]);
     if (o.error) setMsg('تعذر تحميل أوامر الإنتاج: ' + o.error.message); else setOrders((o.data || []) as any[]);
+    if (pay.error) setMsg('تعذر تحميل حسابات السداد: ' + pay.error.message); else setPaymentAccounts((pay.data || []) as any[]);
     if (p.error) setMsg('تعذر تحميل الأصناف: ' + p.error.message); else setProducts((p.data || []) as any[]);
     if (w.error) setMsg('تعذر تحميل المخازن: ' + w.error.message); else setWarehouses((w.data || []) as any[]);
   };
-  useEffect(() => { void load(); }, [tid]);
+  useEffect(() => { void load(); }, [tid, canBoms, canOrders]);
 
   const activeBoms = useMemo(() => boms.filter(b => b.is_active), [boms]);
   const componentChoices = products.filter(p => p.id !== bomForm.finished_product_id);
@@ -54,6 +61,7 @@ export default function Manufacturing({ ctx, screen }: { ctx: Ctx; screen: 'manu
   const removeBomItem = (index: number) => setBomForm(v => ({ ...v, items: v.items.filter((_, i) => i !== index) }));
 
   const saveBom = async () => {
+    if (!canBoms) return setMsg('ليس لديك صلاحية تعديل قوائم المواد.');
     if (!bomForm.name.trim() || !bomForm.finished_product_id) return setMsg('اكتب اسم قائمة المواد واختر المنتج التام.');
     if (!bomForm.items.length || bomForm.items.some(i => !i.product_id || !(Number(i.qty_per_unit) > 0) || Number(i.scrap_pct) < 0 || Number(i.scrap_pct) > 100)) return setMsg('راجع الخامات والكميات ونسبة الهالك في كل سطر.');
     if (bomForm.items.some(i => i.product_id === bomForm.finished_product_id)) return setMsg('لا يمكن استخدام المنتج التام كخامة في نفس القائمة.');
@@ -70,10 +78,12 @@ export default function Manufacturing({ ctx, screen }: { ctx: Ctx; screen: 'manu
     setBomForm(blankBom()); setEditingBom(false); await load();
   };
   const editBom = (bom: any) => {
+    if (!canBoms) return;
     setBomForm({ id: bom.id, name: bom.name, finished_product_id: bom.finished_product_id, notes: bom.notes || '', items: (bom.items || []).map((i: any) => ({ product_id: i.product_id, qty_per_unit: String(i.qty_per_unit), scrap_pct: String(i.scrap_pct || 0) })) });
     setEditingBom(true); setMode('boms'); setMsg('تعديل القائمة ينشئ إصداراً جديداً؛ أوامر الإنتاج السابقة تحتفظ بنسخة الخامات.');
   };
   const deactivateBom = async (bom: any) => {
+    if (!canBoms) return;
     if (!window.confirm('إيقاف قائمة المواد؟ لن تظهر في أوامر الإنتاج الجديدة، ولن تتأثر الأوامر السابقة.')) return;
     setBusy(bom.id);
     const { error } = await db().rpc('mfg_save_bom', { p_bom_id: bom.id, p_name: bom.name, p_finished_product_id: bom.finished_product_id, p_items: (bom.items || []).map((i: any) => ({ product_id: i.product_id, qty_per_unit: Number(i.qty_per_unit), scrap_pct: Number(i.scrap_pct || 0) })), p_notes: bom.notes || null, p_is_active: false });
@@ -108,27 +118,36 @@ export default function Manufacturing({ ctx, screen }: { ctx: Ctx; screen: 'manu
     setMsg(action === 'approve' ? 'تم اعتماد أمر الإنتاج.' : action === 'start' ? 'بدأ الإنتاج وتم صرف الخامات من المخزن.' : 'تم إلغاء المسودة/الأمر المعتمد.');
     await load();
   };
+  const openComplete = (order: any) => {
+    setCompleteOrder(order);
+    setCompleteMaterials((order.items || []).map((i: any) => ({ product_id: i.product_id, qty_used: String(i.qty_issued || 0) })));
+    setCompleteForm({ produced_qty: String(order.planned_qty), labor_cost: '0', other_cost: '0', payment_account_id: paymentAccounts.find(a => a.code === '1110')?.id || paymentAccounts[0]?.id || '' });
+  };
   const finishOrder = async () => {
     if (!completeOrder || !(Number(completeForm.produced_qty) > 0) || Number(completeForm.produced_qty) > Number(completeOrder.planned_qty)) return setMsg('كمية المنتج التام يجب أن تكون أكبر من صفر ولا تتجاوز الكمية المخططة.');
+    if (completeMaterials.some(m => Number(m.qty_used) < 0)) return setMsg('كمية الخامات المستخدمة لا يمكن أن تكون سالبة.');
     setBusy(completeOrder.id);
     const { data, error } = await db().rpc('mfg_complete_order', {
-      p_order_id: completeOrder.id, p_produced_qty: Number(completeForm.produced_qty),
-      p_labor_cost: toMinor(completeForm.labor_cost || '0'), p_other_cost: toMinor(completeForm.other_cost || '0')
+      p_order_id: completeOrder.id,
+      p_material_actual: completeMaterials.map(m => ({ product_id: m.product_id, qty_used: Number(m.qty_used) })),
+      p_produced_qty: Number(completeForm.produced_qty),
+      p_labor_cost: toMinor(completeForm.labor_cost || '0'), p_other_cost: toMinor(completeForm.other_cost || '0'),
+      p_other_payment_account_id: completeForm.payment_account_id || null
     });
     setBusy('');
     if (error) return setMsg(error.message);
-    setMsg('اكتمل الإنتاج. التكلفة الإجمالية: ' + fmt(Number((data as any)?.total_cost || 0), ctx.currency) + '، وتكلفة الوحدة: ' + fmt(Number((data as any)?.unit_cost || 0), ctx.currency) + '.');
+    setMsg('اكتمل الإنتاج. التكلفة الإجمالية: ' + fmt(Number((data as any)?.total_cost || 0), ctx.currency) + '، وتكلفة الوحدة: ' + fmt(Number((data as any)?.unit_cost || 0), ctx.currency) + ((data as any)?.journal_id ? ' — تم ترحيل قيد المخزون والإنتاج تلقائياً.' : ' — لا توجد تكلفة لترحيلها.'));
     setCompleteOrder(null); await load();
   };
 
   if (!canManage) return <div className="card">ليس لديك صلاحية إدارة التصنيع.</div>;
   return <div className="pos">
     <div className="row"><h3>إدارة التصنيع والإنتاج</h3><span style={{ flex: 1 }} /><button type="button" onClick={() => void load()}>تحديث</button></div>
-    <p>قائمة المواد تحدد استهلاك الخامات لكل وحدة. عند بدء الأمر تُصرف الخامات فعلياً، وعند الإتمام يضاف المنتج التام للمخزون وتُحدّث تكلفة الصنف.</p>
+    <p>قائمة المواد تحدد استهلاك الخامات لكل وحدة. عند بدء الأمر تُصرف الخامات، وعند الإتمام تُسجل الكميات المستخدمة فعلياً وتُعاد الخامات غير المستخدمة، ويُضاف المنتج التام للمخزون مع قيد محاسبي للتكلفة.</p>
     {msg && <div className="msg" onClick={() => setMsg('')}>{msg}</div>}
-    <div className="row"><button type="button" className={mode === 'orders' ? 'pay' : ''} onClick={() => setMode('orders')}>أوامر الإنتاج ({orders.length})</button><button type="button" className={mode === 'boms' ? 'pay' : ''} onClick={() => setMode('boms')}>قوائم المواد ({boms.length})</button></div>
+    <div className="row">{canOrders && <button type="button" className={mode === 'orders' ? 'pay' : ''} onClick={() => setMode('orders')}>أوامر الإنتاج ({orders.length})</button>}{canBoms && <button type="button" className={mode === 'boms' ? 'pay' : ''} onClick={() => setMode('boms')}>قوائم المواد ({boms.length})</button>}</div>
 
-    {mode === 'boms' && <>
+    {mode === 'boms' && canBoms && <>
       <section className="card">
         <div className="row"><h4>{editingBom ? 'تعديل قائمة المواد' : 'قائمة مواد جديدة (BOM)'}</h4><span style={{ flex: 1 }} />{editingBom && <button type="button" onClick={() => { setBomForm(blankBom()); setEditingBom(false); }}>إلغاء التعديل</button>}</div>
         <label>اسم القائمة<input value={bomForm.name} onChange={e => setBomForm(v => ({ ...v, name: e.target.value }))} placeholder="مثال: تصنيع كرسي موديل A" /></label>
@@ -151,7 +170,7 @@ export default function Manufacturing({ ctx, screen }: { ctx: Ctx; screen: 'manu
       </div>)}</section>
     </>}
 
-    {mode === 'orders' && <>
+    {mode === 'orders' && canOrders && <>
       <section className="card">
         <h4>إنشاء أمر إنتاج</h4>
         <label>قائمة المواد<select value={orderForm.bom_id} onChange={e => setOrderForm(v => ({ ...v, bom_id: e.target.value }))}><option value="">اختر قائمة مواد نشطة</option>{activeBoms.map(b => <option key={b.id} value={b.id}>{b.name} — {b.finished_product_name}</option>)}</select></label>
@@ -167,18 +186,20 @@ export default function Manufacturing({ ctx, screen }: { ctx: Ctx; screen: 'manu
         <td>{branchLabel(o.branch_id)}<br /><small>خامات: {o.raw_warehouse_name} → تام: {o.finished_warehouse_name}</small></td>
         <td>{o.planned_qty} / {o.produced_qty} {o.finished_unit}</td>
         <td><span className="chip">{STATUS[o.status] || o.status}</span></td>
-        <td>{fmt(Number(o.total_cost || o.material_cost || 0), ctx.currency)}<br /><small>تكلفة الوحدة: {fmt(Number(o.unit_cost || 0), ctx.currency)}</small></td>
-        <td><div className="row">{o.status === 'draft' && <><button type="button" disabled={busy === o.id} onClick={() => void orderAction(o, 'approve')}>اعتماد</button><button type="button" disabled={busy === o.id} onClick={() => void orderAction(o, 'cancel')}>إلغاء</button></>}{o.status === 'approved' && <><button type="button" className="pay" disabled={busy === o.id} onClick={() => void orderAction(o, 'start')}>بدء وصرف الخامات</button><button type="button" disabled={busy === o.id} onClick={() => void orderAction(o, 'cancel')}>إلغاء</button></>}{o.status === 'in_progress' && <button type="button" className="pay" onClick={() => { setCompleteOrder(o); setCompleteForm({ produced_qty: String(o.planned_qty), labor_cost: '0', other_cost: '0' }); }}>تسجيل الإنتاج التام</button>}</div></td>
+        <td>{fmt(Number(o.total_cost || o.material_cost || 0), ctx.currency)}<br /><small>تكلفة الوحدة: {fmt(Number(o.unit_cost || 0), ctx.currency)}</small><br /><small>{o.entry_no ? 'قيد: ' + o.entry_no : 'لم يرحّل بعد'}</small></td>
+        <td><div className="row">{o.status === 'draft' && <><button type="button" disabled={busy === o.id} onClick={() => void orderAction(o, 'approve')}>اعتماد</button><button type="button" disabled={busy === o.id} onClick={() => void orderAction(o, 'cancel')}>إلغاء</button></>}{o.status === 'approved' && <><button type="button" className="pay" disabled={busy === o.id} onClick={() => void orderAction(o, 'start')}>بدء وصرف الخامات</button><button type="button" disabled={busy === o.id} onClick={() => void orderAction(o, 'cancel')}>إلغاء</button></>}{o.status === 'in_progress' && <button type="button" className="pay" onClick={() => openComplete(o)}>تسجيل الإنتاج التام</button>}</div></td>
       </tr>)}</tbody></table>}
       {orders.some(o => o.status === 'in_progress') && <div className="msg">بعد بدء صرف الخامات لا يمكن إلغاء الأمر من هذه الشاشة؛ سجّل كمية المنتج التام الفعلية حتى تظهر تكلفة الهالك ضمن تكلفة الوحدة.</div>}
       </section>
     </>}
 
-    {completeOrder && <div className="modal-bg" role="dialog" aria-modal="true"><div className="modal-card"><h3>إتمام أمر الإنتاج {completeOrder.order_no}</h3><p>سيتم إضافة المنتج التام إلى المخزن المحدد وتحديث متوسط تكلفة الصنف. أدخل الكمية الفعلية بعد الفحص.</p>
+    {completeOrder && <div className="modal-bg" role="dialog" aria-modal="true"><div className="modal-card"><h3>إتمام أمر الإنتاج {completeOrder.order_no}</h3><p>سجّل الاستهلاك الفعلي لكل خامة. سيتم إرجاع الفائض للمخزن، وصرف أي زيادة بعد فحص الرصيد، ثم ترحيل تكلفة المنتج التام محاسبياً.</p>
+      {completeMaterials.map(m => { const item = (completeOrder.items || []).find((i: any) => i.product_id === m.product_id); return <div className="row" key={m.product_id}><span>{item?.product_name || 'خامة'} · المصروف {item?.qty_issued || 0}</span><label>المستخدم فعلياً<input type="number" min="0" step="0.0001" value={m.qty_used} onChange={e => setCompleteMaterials(v => v.map(x => x.product_id === m.product_id ? { ...x, qty_used: e.target.value } : x))} /></label></div>; })}
       <label>الكمية المنتجة<input type="number" min="0.0001" max={completeOrder.planned_qty} step="0.0001" value={completeForm.produced_qty} onChange={e => setCompleteForm(v => ({ ...v, produced_qty: e.target.value }))} /></label>
       <label>تكلفة العمالة<input type="number" min="0" step="0.01" value={completeForm.labor_cost} onChange={e => setCompleteForm(v => ({ ...v, labor_cost: e.target.value }))} /></label>
       <label>مصروفات تشغيل أخرى<input type="number" min="0" step="0.01" value={completeForm.other_cost} onChange={e => setCompleteForm(v => ({ ...v, other_cost: e.target.value }))} /></label>
-      <div className="row"><button type="button" onClick={() => setCompleteOrder(null)}>رجوع</button><button type="button" className="pay" disabled={busy === completeOrder.id} onClick={() => void finishOrder()}>{busy === completeOrder.id ? 'جاري الإتمام…' : 'إتمام وإضافة للمخزون'}</button></div>
+      <label>حساب دفع المصروفات الأخرى<select value={completeForm.payment_account_id} onChange={e => setCompleteForm(v => ({ ...v, payment_account_id: e.target.value }))}>{paymentAccounts.map(a => <option key={a.id} value={a.id}>{a.code} — {a.name}</option>)}</select></label>
+      <div className="row"><button type="button" onClick={() => setCompleteOrder(null)}>رجوع</button><button type="button" className="pay" disabled={busy === completeOrder.id} onClick={() => void finishOrder()}>{busy === completeOrder.id ? 'جاري الإتمام والترحيل…' : 'إتمام وترحيل التكلفة'}</button></div>
     </div></div>}
   </div>;
 }
