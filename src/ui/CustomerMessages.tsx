@@ -44,6 +44,11 @@ export default function CustomerMessages({ ctx }: { ctx: Ctx }) {
     if (selectedId) void loadThread(selectedId);
     else setThread(null);
   }, [selectedId, loadThread]);
+  useEffect(() => {
+    if (!selectedId) return;
+    const timer = window.setInterval(() => { void loadThread(selectedId); }, 8000);
+    return () => window.clearInterval(timer);
+  }, [selectedId, loadThread]);
 
   const sendReply = async () => {
     if (!selectedId || !draft.trim()) return;
