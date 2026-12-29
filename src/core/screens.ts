@@ -11,7 +11,7 @@ export const MODULES: ModuleDef[] = [
   { key: 'messaging', name: 'المراسلات', screens: [{ key: 'customer_messages', name: 'رسائل العملاء' }] },
   { key: 'reports', name: 'التقارير', screens: [{ key: 'dashboard', name: 'لوحة المؤشرات' }, { key: 'rep_sales', name: 'تقرير المبيعات' }, { key: 'rep_returns', name: 'تقرير المرتجعات' }, { key: 'rep_damage', name: 'تقرير الهالك' }, { key: 'rep_stock', name: 'تقرير المخزون' }, { key: 'rep_shifts', name: 'تقرير الورديات' }] },
   { key: 'hr', name: 'الموظفين والحضور', screens: [{ key: 'hr_employees', name: 'الموظفين' }, { key: 'hr_devices', name: 'أجهزة البصمة' }, { key: 'hr_attendance', name: 'سجل الحضور والانصراف' }, { key: 'hr_payroll', name: 'الرواتب' }, { key: 'hr_benefits', name: 'السلف والمكافآت والخصومات' }, { key: 'hr_leaves', name: 'الإجازات' }] },
-  { key: 'store', name: 'المتجر والطلبات', screens: [{ key: 'store_orders', name: 'طلبات المتجر' }, { key: 'store_driver', name: 'توصيل المتجر' }, { key: 'store_builder', name: 'محرك المتاجر التفاعلية' }] },
+  { key: 'store', name: 'المتجر والطلبات', screens: [{ key: 'store_dashboard', name: 'لوحة المتجر' }, { key: 'store_orders', name: 'طلبات المتجر' }, { key: 'store_driver', name: 'توصيل المتجر' }, { key: 'store_builder', name: 'محرك المتاجر التفاعلية' }] },
   { key: 'restaurant', name: 'المطعم', screens: [{ key: 'rs_orders', name: 'الطلبات والمطبخ' }, { key: 'rs_menu', name: 'المنيو' }, { key: 'rs_tables', name: 'الطاولات و QR' }, { key: 'rs_delivery', name: 'التوصيل والخريطة' }, { key: 'rs_driver', name: 'شاشة الطيار' }] },
   { key: 'contracting', name: 'المقاولات', screens: [{ key: 'ct_projects', name: 'المشاريع والتكاليف' }] },
   { key: 'finance', name: 'الديون', screens: [{ key: 'debts', name: 'الديون (الآجل)' }] },
