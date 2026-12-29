@@ -571,7 +571,7 @@ button.on:hover:not(:disabled),button.pay:hover:not(:disabled),.pay:hover:not(:d
 .hs>img,.hs-it{position:absolute;height:auto;pointer-events:none}
 .hs img{display:block;width:100%;height:auto;-webkit-user-drag:none}
 .hs-it{display:block}
-.hs-it img{filter:drop-shadow(0 0 calc(var(--u)*2.5) #fff) drop-shadow(0 calc(var(--u)*3) calc(var(--u)*5) rgba(19,32,63,.22))}
+.hs-it img{filter:none}.hs.play .hs-it img{filter:drop-shadow(0 calc(var(--u)*4) calc(var(--u)*5) rgba(23,42,70,.22))}
 .hs-pulse{position:absolute;left:50%;top:25.8%;width:calc(var(--u)*150);height:calc(var(--u)*150);margin:calc(var(--u)*-75) 0 0 calc(var(--u)*-75);border-radius:50%;border:calc(var(--u)*5) solid #ff6b4a;opacity:0;pointer-events:none}
 .hs-pulse.b{border-color:#14b2d6}.hs-pulse.c{border-color:#ff6b4a;width:calc(var(--u)*220);height:calc(var(--u)*220);margin:calc(var(--u)*-110) 0 0 calc(var(--u)*-110);border-width:calc(var(--u)*3)}
 .hs.still .hs-box{transform:translate(calc(var(--u)*-215),calc(var(--u)*-35))}
@@ -652,3 +652,6 @@ button.on:hover:not(:disabled),button.pay:hover:not(:disabled),.pay:hover:not(:d
 :root:not([data-theme="dark"]) table{border-color:var(--line)}
 :root:not([data-theme="dark"]) th{border-bottom:1px solid var(--line)}
 .drw-h{background:var(--nav)}
+
+/* زر «زائر» جوه البطاقة في السطر الأول (من غير ما يغطي الحقول) */
+.login .box .visit-pill{position:static;align-self:flex-start;inset:auto;margin:-4px 0 2px}

@@ -1,4 +1,4 @@
-const CACHE_NAME = 'sahla-shell-v2';
+const CACHE_NAME = 'sahla-shell-v3';
 const SHELL = ['./', './manifest.webmanifest', './sahla-mark.svg', './sahla-logo.svg'];
 
 self.addEventListener('install', (event) => {
