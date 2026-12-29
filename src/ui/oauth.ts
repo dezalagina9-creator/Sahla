@@ -15,15 +15,24 @@ export const oauthSignIn = async (provider: 'google' | 'apple'): Promise<void> =
 export const googleSignIn = (): Promise<void> => oauthSignIn('google');
 export const appleSignIn = (): Promise<void> => oauthSignIn('apple');
 /** أندرويد/آيفون: لما الرابط العميق يرجّع للتطبيق، نكمّل الجلسة */
-export const listenNativeAuth = (done: () => void): (() => void) => {
+export const listenNativeAuth = (done: () => void, onError: (message: string) => void = () => {}): (() => void) => {
   if (!isNative()) return () => {}; let off: (() => void) | null = null; let dead = false;
   import('@capacitor/app').then(async ({ App }) => {
     const h = await App.addListener('appUrlOpen', async ({ url }) => {
-      if (!url.startsWith(NATIVE_REDIRECT)) return; try { const { Browser } = await import('@capacitor/browser'); await Browser.close(); } catch { /* ignore */ }
-      const u = new URL(url.replace('com.nodeva.one://', 'https://x/')); const code = u.searchParams.get('code');
-      if (code) { const r = await db().auth.exchangeCodeForSession(code); if (!r.error) done(); }
+      if (!url.startsWith(NATIVE_REDIRECT)) return;
+      try { const { Browser } = await import('@capacitor/browser'); await Browser.close(); } catch { /* ignore */ }
+      try {
+        const u = new URL(url.replace('com.nodeva.one://', 'https://x/'));
+        const providerError = u.searchParams.get('error_description') || u.searchParams.get('error');
+        if (providerError) { onError(providerError); return; }
+        const code = u.searchParams.get('code');
+        if (!code) { onError('جوجل رجّع التطبيق من غير رمز تسجيل دخول. جرّب مرة تانية.'); return; }
+        const result = await db().auth.exchangeCodeForSession(code);
+        if (result.error) { onError(result.error.message); return; }
+        done();
+      } catch (error: any) { onError(error?.message || 'تعذر إكمال تسجيل الدخول بجوجل.'); }
     });
     if (dead) h.remove(); else off = () => h.remove();
-  });
+  }).catch((error: any) => onError(error?.message || 'تعذر تهيئة استقبال تسجيل الدخول بجوجل.'));
   return () => { dead = true; off?.(); };
 };

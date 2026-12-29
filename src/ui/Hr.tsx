@@ -10,10 +10,10 @@ const ymd = (d: Date) => d.toISOString().slice(0, 10);
 export default function Hr({ ctx, screen }: { ctx: Ctx; screen: 'hr_employees' | 'hr_devices' | 'hr_attendance' | 'hr_payroll' }) {
   return screen === 'hr_employees' ? <Employees ctx={ctx} /> : screen === 'hr_devices' ? <Devices ctx={ctx} /> : screen === 'hr_attendance' ? <Attendance ctx={ctx} /> : <Payroll ctx={ctx} />;
 }
-const useEmps = () => { const [emps, setEmps] = useState<Emp[]>([]); const load = async () => { const { data } = await db().from('employees').select('*').order('name'); setEmps(data || []); }; useEffect(() => { load(); }, []); return { emps, load }; };
+const useEmps = (ctx:Ctx) => { const [emps, setEmps] = useState<Emp[]>([]); const load = async () => { let q=db().from('employees').select('*').eq('tenant_id',ctx.profile.tenant_id).order('name'); const branchIds=ctx.profile.branch_ids||[]; if(ctx.profile.role!=='cfo'&&ctx.profile.role!=='super_admin'&&branchIds.length)q=q.in('branch_id',branchIds); const { data,error } = await q; if(!error)setEmps(data || []); }; useEffect(() => { load(); }, [ctx.profile.tenant_id,(ctx.profile.branch_ids||[]).join(','),ctx.profile.role]); return { emps, load }; };
 
 function Employees({ ctx }: { ctx: Ctx }) {
-  const { emps, load } = useEmps(); const [f, setF] = useState({ name: '', code: '', job: '', salary: '', pin: '', hire: '', branch: ctx.profile.branch_ids?.[0] || ctx.branches[0]?.id || '' }); const [msg, setMsg] = useState('');
+  const { emps, load } = useEmps(ctx); const [f, setF] = useState({ name: '', code: '', job: '', salary: '', pin: '', hire: '', branch: ctx.profile.branch_ids?.[0] || ctx.branches[0]?.id || '' }); const [msg, setMsg] = useState('');
   const add = async () => { if (!f.name.trim()) return setMsg('اكتب الاسم'); const { error } = await db().from('employees').insert({ tenant_id: ctx.profile.tenant_id, branch_id: f.branch || null, name: f.name.trim(), code: f.code || null, job_title: f.job || null, salary: toMinor(f.salary || 0), fingerprint_pin: f.pin.trim() || null, hire_date: f.hire || null }); if (error) return setMsg(error.message.includes('emp_pin_uq') ? 'رقم البصمة مستخدم لموظف تاني' : error.message); setF({ ...f, name: '', code: '', job: '', salary: '', pin: '', hire: '' }); setMsg('اتضاف الموظف'); load(); };
   const toggle = async (e: Emp) => { await db().from('employees').update({ is_active: !e.is_active }).eq('id', e.id); load(); };
   const k = (key: keyof typeof f, ph: string, t = 'text') => <input type={t} placeholder={ph} value={f[key]} onChange={(e) => setF({ ...f, [key]: e.target.value })} />;
@@ -65,7 +65,7 @@ function DeviceSetup() {
 }
 
 function Attendance({ ctx }: { ctx: Ctx }) {
-  const { emps } = useEmps(); const [from, setFrom] = useState(ymd(new Date(Date.now() - 6 * 864e5))); const [to, setTo] = useState(ymd(new Date())); const [emp, setEmp] = useState(''); const [rows, setRows] = useState<any[]>([]); const [msg, setMsg] = useState('');
+  const { emps } = useEmps(ctx); const [from, setFrom] = useState(ymd(new Date(Date.now() - 6 * 864e5))); const [to, setTo] = useState(ymd(new Date())); const [emp, setEmp] = useState(''); const [rows, setRows] = useState<any[]>([]); const [msg, setMsg] = useState('');
   const load = async () => { let q = db().from('att_logs').select('employee_id,pin,ts').gte('ts', from + ' 00:00:00').lt('ts', ymd(new Date(new Date(to).getTime() + 864e5)) + ' 00:00:00').order('ts').limit(20000); if (emp) q = q.eq('employee_id', emp); const { data, error } = await q; if (error) setMsg(error.message); setRows(data || []); }; useEffect(() => { load(); }, [from, to, emp]);
   const view = useMemo(() => { const by = new Map<string, string[]>(); rows.forEach((r) => { const k = r.employee_id || 'pin:' + r.pin; by.set(k, [...(by.get(k) || []), String(r.ts).replace('T', ' ')]); });
     return [...by.entries()].flatMap(([k, ts]) => { const e = emps.find((x) => x.id === k); return dailyPunches(ts).map((d) => ({ name: e?.name || 'غير مربوط (بصمة ' + k.replace('pin:', '') + ')', ...d, wd: WEEKDAYS[new Date(d.date + 'T00:00:00Z').getUTCDay()] })); }).sort((a, b) => (a.date < b.date ? 1 : -1)); }, [rows, emps]);
@@ -82,30 +82,80 @@ function Attendance({ ctx }: { ctx: Ctx }) {
 }
 
 function Payroll({ ctx }: { ctx: Ctx }) {
-  const { emps } = useEmps(); const now = new Date(); const [ym, setYm] = useState(`${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`); const [empId, setEmpId] = useState('');
+  const { emps } = useEmps(ctx); const now = new Date(); const [ym, setYm] = useState(`${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`); const [empId, setEmpId] = useState(''); const [branchId,setBranchId]=useState(ctx.profile.branch_ids?.[0]||ctx.branches[0]?.id||'');
   const [basis, setBasis] = useState<SalaryBasis>('thirty'); const [weekOff, setWeekOff] = useState<number[]>([5]); const [holidays, setHolidays] = useState(''); const [showPresent, setShowPresent] = useState(false); const [showAbsent, setShowAbsent] = useState(true);
   const [bonus, setBonus] = useState(''); const [other, setOther] = useState(''); const [res, setRes] = useState<any[]>([]); const [msg, setMsg] = useState('');
   useEffect(() => { db().from('tenants').select('settings').eq('id', ctx.profile.tenant_id!).single().then(({ data }) => { const s = data?.settings as any; if (s?.weekly_off) setWeekOff(s.weekly_off); if (s?.salary_basis) setBasis(s.salary_basis); }); }, []);
   const run = async () => {
-    const [y, m] = ym.split('-').map(Number); const list = emps.filter((e) => e.is_active && (!empId || e.id === empId)); const first = `${ym}-01 00:00:00`; const next = ymd(new Date(Date.UTC(y, m, 1))) + ' 00:00:00';
-    const { data, error } = await db().from('att_logs').select('employee_id,ts').gte('ts', first).lt('ts', next).limit(50000); if (error) return setMsg(error.message);
+    const [y, m] = ym.split('-').map(Number); const list = emps.filter((e) => e.is_active && (!branchId || e.branch_id===branchId) && (!empId || e.id === empId)); const first = `${ym}-01 00:00:00`; const next = ymd(new Date(Date.UTC(y, m, 1))) + ' 00:00:00';
+    let attendanceQuery=db().from('att_logs').select('employee_id,ts').gte('ts', first).lt('ts', next).limit(50000); if(branchId) attendanceQuery=attendanceQuery.eq('branch_id',branchId); const { data, error } = await attendanceQuery; if (error) return setMsg(error.message);
+    let adjustments:any[]=[]; let loans:any[]=[]; let leaves:any[]=[];
+    if(list.length){
+      let adjustmentQuery=db().from('hr_financial_items').select('employee_id,item_type,amount').eq('status','active').in('employee_id',list.map(e=>e.id)).gte('effective_date',first.slice(0,10)).lt('effective_date',next.slice(0,10)).in('item_type',['bonus','penalty','absence_deduction','late_deduction','other_deduction']);
+      if(branchId) adjustmentQuery=adjustmentQuery.eq('branch_id',branchId);
+      const {data:adjustmentRows,error:adjustmentError}=await adjustmentQuery;
+      if(adjustmentError)return setMsg('تعذر تحميل مكافآت وخصومات الموارد البشرية: '+adjustmentError.message);
+      adjustments=adjustmentRows||[];
+      let loanQuery=db().from('hr_financial_items').select('employee_id,amount,remaining_amount,installments').eq('status','active').in('employee_id',list.map(e=>e.id)).in('item_type',['advance','loan']).lt('effective_date',next.slice(0,10)).gt('remaining_amount',0);
+      if(branchId) loanQuery=loanQuery.eq('branch_id',branchId);
+      const {data:loanRows,error:loanError}=await loanQuery;
+      if(loanError)return setMsg('تعذر تحميل أقساط السلف والقروض: '+loanError.message);
+      loans=loanRows||[];
+      let leaveQuery=db().from('hr_leave_requests').select('employee_id,leave_type,start_date,end_date,days').eq('status','approved').in('employee_id',list.map(e=>e.id)).lt('start_date',next.slice(0,10)).gte('end_date',first.slice(0,10));
+      if(branchId) leaveQuery=leaveQuery.eq('branch_id',branchId);
+      const {data:leaveRows,error:leaveError}=await leaveQuery;
+      if(leaveError)return setMsg('تعذر تحميل الإجازات المعتمدة: '+leaveError.message);
+      leaves=leaveRows||[];
+    }
     const hol = holidays.split(/[\s,]+/).filter((x) => /^\d{4}-\d{2}-\d{2}$/.test(x)); const today = ymd(new Date()); const out: any[] = [];
-    for (const e of list) { const days = new Set((data || []).filter((r: any) => r.employee_id === e.id).map((r: any) => String(r.ts).slice(0, 10))); const st: MonthStats = monthStats(y, m, weekOff, hol, days, today, e.hire_date || undefined); out.push({ e, st, slip: payroll(Number(e.salary), st, basis, toMinor(bonus || 0), toMinor(other || 0)) }); }
+    const monthStart=ym+'-01'; const monthEnd=ymd(new Date(Date.UTC(y,m,0)));
+    const scheduledInRange=(from:string,to:string)=>{let count=0;const d=new Date(from+'T00:00:00Z');const end=new Date(to+'T00:00:00Z');while(d<=end){const date=d.toISOString().slice(0,10);if(!weekOff.includes(d.getUTCDay())&&!hol.includes(date))count++;d.setUTCDate(d.getUTCDate()+1);}return count;};
+    for (const e of list) {
+      const attended=new Set((data || []).filter((r: any) => r.employee_id === e.id).map((r: any) => String(r.ts).slice(0, 10)));
+      const employeeLeaves=leaves.filter((l:any)=>l.employee_id===e.id);
+      const unpaidLeaveWeights=new Map<string,number>(); const paidLeaveDates=new Set<string>();
+      for(const leave of employeeLeaves){
+        const from=leave.start_date>monthStart?leave.start_date:monthStart;
+        const to=leave.end_date<monthEnd?leave.end_date:monthEnd;
+        if(from>to)continue;
+        const fullScheduled=scheduledInRange(leave.start_date,leave.end_date);
+        const monthScheduled=scheduledInRange(from,to);
+        const requested=Number(leave.days)||fullScheduled;
+        const monthDays=fullScheduled>0?requested*monthScheduled/fullScheduled:0;
+        const weight=Math.min(1,monthDays/Math.max(1,monthScheduled));
+        for(let d=new Date(from+'T00:00:00Z'),end=new Date(to+'T00:00:00Z');d<=end;d.setUTCDate(d.getUTCDate()+1)){
+          const date=d.toISOString().slice(0,10);
+          const scheduled=!weekOff.includes(d.getUTCDay())&&!hol.includes(date);
+          if(scheduled){if(leave.leave_type==='unpaid'){if(!attended.has(date))unpaidLeaveWeights.set(date,Math.max(unpaidLeaveWeights.get(date)||0,weight));}else paidLeaveDates.add(date);}
+          attended.add(date);
+        }
+      }
+      for(const date of paidLeaveDates)unpaidLeaveWeights.delete(date);
+      const unpaidLeaveDays=Array.from(unpaidLeaveWeights.values()).reduce((sum,n)=>sum+n,0);
+      const st: MonthStats = monthStats(y, m, weekOff, hol, attended, today, e.hire_date || undefined);
+      const dailyRate=basis==='thirty'?Number(e.salary)/30:Number(e.salary)/Math.max(1,st.scheduledDays);
+      const unpaidLeaveDeduction=Math.round(dailyRate*unpaidLeaveDays);
+      const employeeItems=adjustments.filter((a:any)=>a.employee_id===e.id);
+      const recordedBonus=employeeItems.filter((a:any)=>a.item_type==='bonus').reduce((sum:number,a:any)=>sum+Number(a.amount||0),0);
+      const recordedDeduction=employeeItems.filter((a:any)=>a.item_type!=='bonus').reduce((sum:number,a:any)=>sum+Number(a.amount||0),0);
+      const loanInstallment=loans.filter((a:any)=>a.employee_id===e.id).reduce((sum:number,a:any)=>sum+Math.min(Number(a.remaining_amount||0),Math.ceil(Number(a.amount||0)/Math.max(1,Number(a.installments)||1))),0);
+      out.push({e,st,recordedBonus,recordedDeduction,loanInstallment,unpaidLeaveDays,unpaidLeaveDeduction,slip:payroll(Number(e.salary),st,basis,toMinor(bonus||0)+recordedBonus,toMinor(other||0)+recordedDeduction+loanInstallment+unpaidLeaveDeduction)});
+    }
     setRes(out); setMsg(out.length ? '' : 'مفيش موظفين');
   };
   const slipHtml = (r: any) => `<div style="width:80mm;padding:4mm;font-size:12px;line-height:1.6"><div style="text-align:center;font-weight:700;font-size:15px">قسيمة راتب</div><div style="text-align:center">${ym}</div><hr>
-    <div>الموظف: ${r.e.name}</div><div>الوظيفة: ${r.e.job_title || ''}</div><hr><div>الراتب الأساسي: ${fmt(r.slip.salary, ctx.currency)}</div><div>أيام الحضور: ${r.st.presentDays} من ${r.st.scheduledDays}</div><div>أيام الغياب: ${r.slip.absentDays}</div><div>أجر اليوم: ${fmt(r.slip.dailyRate, ctx.currency)}</div><div>خصم الغياب: ${fmt(r.slip.deduction, ctx.currency)}</div>${r.slip.bonus ? `<div>علاوة: ${fmt(r.slip.bonus, ctx.currency)}</div>` : ''}${r.slip.otherDeduction ? `<div>خصومات أخرى: ${fmt(r.slip.otherDeduction, ctx.currency)}</div>` : ''}<div style="font-weight:700;font-size:14px">صافي الراتب: ${fmt(r.slip.net, ctx.currency)}</div>
+    <div>الموظف: ${r.e.name}</div><div>الوظيفة: ${r.e.job_title || ''}</div><hr><div>الراتب الأساسي: ${fmt(r.slip.salary, ctx.currency)}</div><div>أيام الحضور: ${r.st.presentDays} من ${r.st.scheduledDays}</div><div>أيام الغياب: ${r.slip.absentDays}</div><div>أجر اليوم: ${fmt(r.slip.dailyRate, ctx.currency)}</div><div>خصم الغياب التلقائي: ${fmt(r.slip.deduction, ctx.currency)}</div>${r.recordedBonus ? `<div>مكافآت مسجلة في HR: ${fmt(r.recordedBonus, ctx.currency)}</div>` : ''}${r.recordedDeduction ? `<div>جزاءات وخصومات مسجلة في HR: ${fmt(r.recordedDeduction, ctx.currency)}</div>` : ''}${r.loanInstallment ? `<div>قسط سلفة/قرض متوقع: ${fmt(r.loanInstallment,ctx.currency)}</div>` : ''}${r.unpaidLeaveDays ? `<div>إجازة بدون أجر: ${r.unpaidLeaveDays.toFixed(2)} يوم — ${fmt(r.unpaidLeaveDeduction,ctx.currency)}</div>` : ''}${r.slip.bonus-r.recordedBonus ? `<div>علاوة إضافية: ${fmt(r.slip.bonus-r.recordedBonus, ctx.currency)}</div>` : ''}${r.slip.otherDeduction-r.recordedDeduction-r.loanInstallment ? `<div>خصومات أخرى: ${fmt(r.slip.otherDeduction-r.recordedDeduction-r.loanInstallment, ctx.currency)}</div>` : ''}<div style="font-weight:700;font-size:14px">صافي الراتب: ${fmt(r.slip.net, ctx.currency)}</div>
     ${showAbsent && r.st.absentDates.length ? `<hr><div style="font-weight:700">أيام الغياب</div>${r.st.absentDates.map((a: any) => `<div>${a.date} — ${a.weekday}</div>`).join('')}` : ''}
     ${showPresent && r.st.presentDates.length ? `<hr><div style="font-weight:700">أيام الحضور</div>${r.st.presentDates.map((d: string) => `<div>${d} — ${WEEKDAYS[new Date(d + 'T00:00:00Z').getUTCDay()]}</div>`).join('')}` : ''}</div>`;
   const total = res.reduce((s, r) => s + r.slip.net, 0);
-  return (<div className="pos"><h3>الرواتب</h3>{msg && <div className="msg">{msg}</div>}
-    <div className="card"><div className="row"><label>الشهر <input type="month" value={ym} onChange={(e) => setYm(e.target.value)} /></label><select value={empId} onChange={(e) => setEmpId(e.target.value)}><option value="">كل الموظفين</option>{emps.map((e) => <option key={e.id} value={e.id}>{e.name}</option>)}</select></div>
+  return (<div className="pos"><h3>الرواتب</h3><small>المعاينة تراعي الإجازات المعتمدة (الإجازة بدون أجر تُخصم منفصلة)، وتشمل مكافآت وخصومات الشهر، وتقدّر قسط السلفة/القرض من الرصيد المتبقي. خصم الغياب اليدوي يضاف إلى الخصم التلقائي. لا يتم اعتماد المسير أو صرفه أو إنشاء قيد محاسبي من هذه الشاشة حتى الآن.</small>{msg && <div className="msg">{msg}</div>}
+    <div className="card"><div className="row">{ctx.branches.length>0&&<label>الفرع <select value={branchId} onChange={e=>{setBranchId(e.target.value);setEmpId('');setRes([]);}}>{ctx.branches.map(b=><option key={b.id} value={b.id}>{b.name}</option>)}</select></label>}<label>الشهر <input type="month" value={ym} onChange={(e) => setYm(e.target.value)} /></label><select value={empId} onChange={(e) => setEmpId(e.target.value)}><option value="">كل الموظفين</option>{emps.map((e) => <option key={e.id} value={e.id}>{e.name}</option>)}</select></div>
       <div className="row"><label>أجر اليوم <select value={basis} onChange={(e) => setBasis(e.target.value as SalaryBasis)}><option value="thirty">الراتب ÷ 30</option><option value="scheduled">الراتب ÷ أيام العمل الفعلية</option></select></label></div>
       <div className="row">الإجازة الأسبوعية: {WEEKDAYS.map((n, i) => <label key={i}><input type="checkbox" checked={weekOff.includes(i)} onChange={(e) => setWeekOff(e.target.checked ? [...weekOff, i] : weekOff.filter((x) => x !== i))} />{n}</label>)}</div>
       <input dir="ltr" placeholder="عطلات رسمية: 2026-11-10, 2026-11-11" value={holidays} onChange={(e) => setHolidays(e.target.value)} />
       <div className="row"><input inputMode="decimal" placeholder="علاوة" value={bonus} onChange={(e) => setBonus(e.target.value)} /><input inputMode="decimal" placeholder="خصومات أخرى" value={other} onChange={(e) => setOther(e.target.value)} /></div>
       <div className="row"><label><input type="checkbox" checked={showAbsent} onChange={(e) => setShowAbsent(e.target.checked)} /> اطبع أيام الغياب (التاريخ واليوم)</label><label><input type="checkbox" checked={showPresent} onChange={(e) => setShowPresent(e.target.checked)} /> اطبع أيام الحضور</label></div>
       <button className="pay" onClick={run}>احسب الرواتب</button></div>
-    {res.length > 0 && <><div className="card total">إجمالي الرواتب: {fmt(total, ctx.currency)}</div><table><thead><tr><th>الموظف</th><th>الأساسي</th><th>حضور</th><th>غياب</th><th>الخصم</th><th>الصافي</th><th></th></tr></thead><tbody>{res.map((r) => <tr key={r.e.id}><td>{r.e.name}</td><td>{fmt(r.slip.salary, ctx.currency)}</td><td>{r.st.presentDays}</td><td>{r.slip.absentDays}</td><td>{fmt(r.slip.deduction, ctx.currency)}</td><td><b>{fmt(r.slip.net, ctx.currency)}</b></td><td><button onClick={() => printHtml(slipHtml(r), 'size:80mm auto;margin:0')}>طباعة القسيمة</button></td></tr>)}</tbody></table></>}</div>);
+    {res.length > 0 && <><div className="card total">إجمالي الرواتب: {fmt(total, ctx.currency)}</div><table><thead><tr><th>الموظف</th><th>الأساسي</th><th>حضور</th><th>غياب</th><th>خصم الغياب</th><th>إجازة بدون أجر</th><th>مكافآت/خصومات HR</th><th>الصافي</th><th></th></tr></thead><tbody>{res.map((r) => <tr key={r.e.id}><td>{r.e.name}</td><td>{fmt(r.slip.salary, ctx.currency)}</td><td>{r.st.presentDays}</td><td>{r.slip.absentDays}</td><td>{fmt(r.slip.deduction, ctx.currency)}</td><td>{fmt(r.unpaidLeaveDeduction,ctx.currency)}</td><td>{fmt(r.recordedBonus-r.recordedDeduction-r.loanInstallment,ctx.currency)}</td><td><b>{fmt(r.slip.net, ctx.currency)}</b></td><td><button onClick={() => printHtml(slipHtml(r), 'size:80mm auto;margin:0')}>طباعة القسيمة</button></td></tr>)}</tbody></table></>}</div>);
 }
 export { hasScreen };

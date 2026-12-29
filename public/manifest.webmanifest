@@ -1,0 +1,15 @@
+{
+  "name": "Sahla | سهلة",
+  "short_name": "Sahla",
+  "description": "كاشير ومتجر إلكتروني",
+  "lang": "ar",
+  "dir": "rtl",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#f3f5f9",
+  "theme_color": "#f3f5f9",
+  "icons": [
+    { "src": "./sahla-pwa-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
+    { "src": "./sahla-pwa-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}

@@ -20,15 +20,23 @@ const P: Record<string, string> = {
   globe: 'M12 21a9 9 0 100-18 9 9 0 000 18z M3 12h18 M12 3c3 3 3 15 0 18 M12 3c-3 3-3 15 0 18',
 };
 export const Ico = ({ k, size = 22 }: { k: string; size?: number }) => (<svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={P[k] || P.store} /></svg>);
-const MOD_ICON: Record<string, string> = { sales: 'cart', inventory: 'box', purchasing: 'store', reports: 'chart', hr: 'users', restaurant: 'fork', contracting: 'building', finance: 'coin', accounting: 'chart', services: 'calendar', settings: 'gear' };
-const SCREEN_ICON: Record<string, string> = { pos: 'cart', dashboard: 'dash', rep_sales: 'chart', stock: 'box', account: 'user', public_profile: 'globe', store_designer: 'store', owner_settings: 'gear', debts: 'coin', acc_accounts: 'building', acc_journals: 'coin', acc_expenses: 'wallet', acc_transfers: 'arrow-left-right', acc_trial_balance: 'chart', acc_profit_loss: 'chart', acc_balance_sheet: 'building' };
+const MOD_ICON: Record<string, string> = { sales: 'cart', inventory: 'box', purchasing: 'store', manufacturing: 'building', maintenance: 'wrench', messaging: 'message-circle', reports: 'chart', hr: 'users', restaurant: 'fork', contracting: 'building', finance: 'coin', accounting: 'chart', services: 'calendar', settings: 'gear' };
+const SCREEN_ICON: Record<string, string> = { admin_dashboard: 'dash', admin_owners: 'users', admin_visitors: 'user', pos: 'cart', dashboard: 'dash', rep_sales: 'chart', stock: 'box', account: 'user', public_profile: 'globe', store_designer: 'store', owner_settings: 'gear', debts: 'coin', acc_accounts: 'building', acc_journals: 'coin', acc_expenses: 'wallet', acc_transfers: 'arrow-left-right', acc_trial_balance: 'chart', acc_profit_loss: 'chart', acc_balance_sheet: 'building' };
 const icoFor = (screen: string, mod?: string) => SCREEN_ICON[screen] || MOD_ICON[mod || ''] || 'store';
-const SLOTS: { right: string[][]; left: string[][] } = { right: [['pos', 'rs_orders', 'svc_bookings', 'ct_projects'], ['stock', 'products', 'invoices', 'rs_menu', 'svc_services']], left: [['dashboard', 'rep_sales', 'debts'], []] };
+const SLOTS: { right: string[][]; left: string[][] } = { right: [['admin_dashboard', 'pos', 'rs_orders', 'svc_bookings', 'ct_projects'], ['admin_owners', 'stock', 'invoices', 'rs_menu', 'svc_services']], left: [['admin_visitors', 'dashboard', 'rep_sales', 'debts'], []] };
 
 interface Props { name: string; sub?: string; tabs: [string, string][]; tab: string; setTab: (k: string) => void; extra: ReactNode }
 /** الهيكل الجديد: شريط سفلي (المستخدم في النص زي الآيفون) + قائمة جانبية مرتبة بالمديولات */
 export default function AppShell({ name, sub, tabs, tab, setTab, extra }: Props) {
   const t = useT(); const [open, setOpen] = useState(false);
+  const [theme, setTheme] = useState<'light' | 'dark'>(() => {
+    try { return localStorage.getItem('sahla-theme') === 'dark' ? 'dark' : 'light'; } catch { return 'light'; }
+  });
+  useEffect(() => {
+    document.documentElement.dataset.theme = theme;
+    document.documentElement.style.colorScheme = theme;
+    try { localStorage.setItem('sahla-theme', theme); } catch { /* storage may be disabled */ }
+  }, [theme]);
   useEffect(() => { document.body.classList.add('has-nav'); return () => document.body.classList.remove('has-nav'); }, []);
   useEffect(() => { setOpen(false); }, [tab]);
   const keys = tabs.map((x) => x[0]); const title = (k: string) => t(tabs.find((x) => x[0] === k)?.[1] || k);
@@ -37,18 +45,20 @@ export default function AppShell({ name, sub, tabs, tab, setTab, extra }: Props)
   const slot = (c: string[]) => { const k = pick(c.filter((x) => !used.has(x))); if (k) used.add(k); return k; };
   const r1 = slot(SLOTS.right[0]), r2 = slot(SLOTS.right[1]), l1 = slot(SLOTS.left[0]);
   const bar = [r1, r2].filter(Boolean) as string[]; const barL = [l1].filter(Boolean) as string[];
-  const groups = [...MODULES.map((m) => ({ key: m.key, name: m.name, items: m.screens.filter((s) => keys.includes(s.key)).map((s) => s.key) })).filter((g) => g.items.length), ...(keys.includes('account') ? [{ key: 'me', name: 'حسابي', items: ['account'] }] : [])];
-  const known = new Set(groups.flatMap((g) => g.items)); const rest = keys.filter((k) => !known.has(k)); if (rest.length) groups.push({ key: 'settings', name: 'أخرى', items: rest });
+  const platformItems = keys.filter((k) => k.startsWith('admin_'));
+  const groups = [...MODULES.map((m) => ({ key: m.key, name: m.name, items: m.screens.filter((s) => (s.key !== 'products' || !keys.includes('warehouses')) && keys.includes(s.key)).map((s) => s.key) })).filter((g) => g.items.length), ...(platformItems.length ? [{ key: 'platform', name: 'إدارة المنصة', items: platformItems }] : []), ...(keys.includes('account') ? [{ key: 'me', name: 'حسابي', items: ['account'] }] : [])];
+  const known = new Set([...groups.flatMap((g) => g.items), ...(keys.includes('products') && keys.includes('warehouses') ? ['products'] : [])]); const rest = keys.filter((k) => !known.has(k)); if (rest.length) groups.push({ key: 'settings', name: 'أخرى', items: rest });
   const item = (k: string) => (<button key={k} type="button" className={'nav-i' + (tab === k ? ' on' : '')} onClick={() => setTab(k)} aria-label={title(k)}><Ico k={icoFor(k, groups.find((g) => g.items.includes(k))?.key)} /><span>{title(k)}</span></button>);
   return (<>
     <nav className="bnav" aria-label={t('التنقل')}>
       {bar.map(item)}
-      <button type="button" className={'nav-c' + (tab === 'account' ? ' on' : '')} onClick={() => setTab('account')} aria-label={t('حسابي')}><span className="av">{(name || '؟').trim().slice(0, 1).toUpperCase()}</span><span>{t('أنا')}</span></button>
+      {keys.includes('account') && <button type="button" className={'nav-c' + (tab === 'account' ? ' on' : '')} onClick={() => setTab('account')} aria-label={t('حسابي')}><span className="av">{(name || '؟').trim().slice(0, 1).toUpperCase()}</span><span>{t('أنا')}</span></button>}
       {barL.map(item)}
       <button type="button" className={'nav-i' + (open ? ' on' : '')} onClick={() => setOpen(true)} aria-label={t('القائمة')}><Ico k="menu" /><span>{t('القائمة')}</span></button>
     </nav>
     {open && <div className="drw-bg" onClick={() => setOpen(false)} />}
     <aside className={'drw' + (open ? ' open' : '')} aria-hidden={!open}>
+      <div className="drw-brand"><img src="./sahla-mark.svg" alt="" /><b>سهلة Sahla</b><button type="button" className="theme-toggle" onClick={() => setTheme(v => v === 'light' ? 'dark' : 'light')} aria-label={theme === 'light' ? 'تفعيل الوضع الليلي' : 'تفعيل وضع النهار'} title={theme === 'light' ? 'الوضع الليلي' : 'وضع النهار'}><span aria-hidden="true">{theme === 'light' ? '☾' : '☀'}</span><small>{theme === 'light' ? 'ليلي' : 'نهاري'}</small></button></div>
       <div className="drw-h"><span className="av lg">{(name || '؟').trim().slice(0, 1).toUpperCase()}</span><div><b>{name}</b>{sub && <small>{sub}</small>}</div><button type="button" className="drw-x" onClick={() => setOpen(false)} aria-label={t('إغلاق')}>×</button></div>
       <div className="drw-b">{groups.map((g) => (<section key={g.key}><h5>{t(g.name)}</h5>{g.items.map((k) => (<button key={k} type="button" className={'drw-i' + (tab === k ? ' on' : '')} onClick={() => setTab(k)}><Ico k={icoFor(k, g.key)} size={20} /><span>{title(k)}</span></button>))}</section>))}</div>
       <div className="drw-f">{extra}</div>

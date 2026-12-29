@@ -1,14 +1,33 @@
 import { useRef, useState } from 'react';
 import { db } from './cloud';
-/** رفع صورة لمتجر النشاط: بتتصغّر على الجهاز (حد أقصى 1280px، JPEG) وبتتخزن في مجلد شركتك بس. بترجّع الرابط العام. */
-export const uploadImage = async (file: File, tenantId: string, folder: string, max = 1280): Promise<string> => {
+/** ضغط الصور محلياً قبل الرفع: WebP مع الحفاظ على الأبعاد حتى 4096px ما لم يطلب المستدعي مقاساً أصغر. إعادة الترميز تزيل بيانات EXIF، واسم الملف يعتمد على بصمة المحتوى لتجنب إنشاء نسخ مكررة. */
+export const uploadImage = async (file: File, tenantId: string, folder: string, max = 0): Promise<string> => {
   if (!/^image\/(jpeg|png|webp)$/.test(file.type)) throw new Error('الصورة لازم تكون JPG أو PNG أو WebP');
-  const bmp = await createImageBitmap(file); const k = Math.min(1, max / Math.max(bmp.width, bmp.height));
-  const cv = document.createElement('canvas'); cv.width = Math.round(bmp.width * k); cv.height = Math.round(bmp.height * k);
-  const g = cv.getContext('2d'); if (!g) throw new Error('الجهاز مش بيدعم معالجة الصور'); g.drawImage(bmp, 0, 0, cv.width, cv.height); bmp.close?.();
-  const blob: Blob = await new Promise((res, rej) => cv.toBlob((b) => (b ? res(b) : rej(new Error('تعذّر تجهيز الصورة'))), 'image/jpeg', max <= 720 ? 0.7 : 0.8));
-  const path = `${tenantId}/${folder}/${crypto.randomUUID()}.jpg`;
-  const { error } = await db().storage.from('store-media').upload(path, blob, { contentType: 'image/jpeg', upsert: false });
+  if (file.size > 25 * 1024 * 1024) throw new Error('حجم الصورة أكبر من 25 ميجابايت. قلّل الحجم أو اختر صورة أصغر.');
+  const bmp = await createImageBitmap(file);
+  const cap = max > 0 ? Math.min(max, 4096) : 4096;
+  const scale = Math.min(1, cap / Math.max(bmp.width, bmp.height));
+  const width = Math.max(1, Math.round(bmp.width * scale));
+  const height = Math.max(1, Math.round(bmp.height * scale));
+  const cv = document.createElement('canvas'); cv.width = width; cv.height = height;
+  const g = cv.getContext('2d');
+  if (!g) { bmp.close?.(); throw new Error('الجهاز مش بيدعم معالجة الصور'); }
+  g.drawImage(bmp, 0, 0, width, height); bmp.close?.();
+  const encode = (type: string, quality: number) => new Promise<Blob>((resolve, reject) => {
+    cv.toBlob(blob => blob ? resolve(blob) : reject(new Error('تعذّر تجهيز الصورة')), type, quality);
+  });
+  let blob = await encode('image/webp', 0.84);
+  if (blob.type !== 'image/webp') blob = await encode('image/jpeg', 0.88);
+  const ext = blob.type === 'image/webp' ? 'webp' : 'jpg';
+  let hash = '';
+  try {
+    const digest = await crypto.subtle.digest('SHA-256', await blob.arrayBuffer());
+    hash = Array.from(new Uint8Array(digest)).map(x => x.toString(16).padStart(2, '0')).join('');
+  } catch {
+    hash = crypto.randomUUID();
+  }
+  const path = `${tenantId}/${folder}/${hash}.${ext}`;
+  const { error } = await db().storage.from('store-media').upload(path, blob, { contentType: blob.type, upsert: true });
   if (error) throw new Error(error.message.includes('row-level') ? 'مفيش صلاحية رفع (لصاحب الحساب الرئيسي بس)' : error.message);
   return db().storage.from('store-media').getPublicUrl(path).data.publicUrl;
 };

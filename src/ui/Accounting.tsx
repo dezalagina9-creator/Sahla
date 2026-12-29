@@ -28,6 +28,7 @@ export default function Accounting({ ctx, screen, allowed }: { ctx: Ctx; screen:
   const [balances, setBalances] = useState<Balance[]>([]);
   const [expenses, setExpenses] = useState<any[]>([]);
   const [transfers, setTransfers] = useState<any[]>([]);
+  const [dailyCosts,setDailyCosts]=useState<any[]>([]);
   const [transferDate, setTransferDate] = useState(today());
   const [fromAccountId, setFromAccountId] = useState('');
   const [toAccountId, setToAccountId] = useState('');
@@ -60,12 +61,14 @@ export default function Accounting({ ctx, screen, allowed }: { ctx: Ctx; screen:
     const expenseQuery = db().from('finance_expenses').select('id,expense_no,expense_date,description,amount,expense_account_id,payment_account_id,branch_id,receipt_url,journal_id').gte('expense_date', from || '1900-01-01').lte('expense_date', to || today()).order('expense_date', { ascending: false }).limit(100);
     const transferQuery = db().from('finance_cash_transfers').select('id,transfer_no,transfer_date,from_account_id,to_account_id,amount,description,branch_id,journal_id').gte('transfer_date', from || '1900-01-01').lte('transfer_date', to || today()).order('transfer_date', { ascending: false }).limit(100);
     if (branch) { journalQuery.eq('branch_id', branch); expenseQuery.eq('branch_id', branch); transferQuery.eq('branch_id', branch); }
-    const [a, j, b, e, tr] = await Promise.all([
+    const dailyQuery = section === 'acc_profit_loss' ? db().rpc('finance_daily_cost_report',{p_from:from||null,p_to:to||today(),p_branch_id:branch||null}) : Promise.resolve({data:[],error:null});
+    const [a, j, b, e, tr, dr] = await Promise.all([
       db().from('finance_accounts').select('id,parent_id,code,name,name_en,account_type,normal_balance,is_group,is_active,allow_manual_entry').order('code'),
       journalQuery,
       db().rpc('finance_trial_balance', { p_from: section === 'acc_profit_loss' ? (from || null) : null, p_to: to || today(), p_branch_id: branch || null }),
       expenseQuery,
       transferQuery,
+      dailyQuery,
     ]);
     setBusy(false);
     if (a.error) return setMsg(a.error.message);
@@ -73,11 +76,13 @@ export default function Accounting({ ctx, screen, allowed }: { ctx: Ctx; screen:
     if (b.error) return setMsg(b.error.message);
     if (e.error) return setMsg(e.error.message);
     if (tr.error) return setMsg(tr.error.message);
+    if (dr.error) return setMsg(dr.error.message);
     setAccounts((a.data || []) as Account[]);
     setJournals((j.data || []) as any[]);
     setBalances((b.data || []) as Balance[]);
     setExpenses((e.data || []) as any[]);
     setTransfers((tr.data || []) as any[]);
+    setDailyCosts((dr.data || []) as any[]);
   };
   useEffect(() => { void load(); }, [section, from, to, branch]);
 
@@ -221,6 +226,7 @@ export default function Accounting({ ctx, screen, allowed }: { ctx: Ctx; screen:
     {section === 'acc_profit_loss' && <div className="card"><b>قائمة الدخل</b><p>الفترة: {from || 'من البداية'} — {to}</p>
       <div className="row"><span>صافي الإيرادات</span><b>{fmt(revenue, ctx.currency)}</b></div><div className="row"><span>التكاليف والمصروفات</span><b>{fmt(expense, ctx.currency)}</b></div><hr /><div className="row"><b>صافي الربح / (الخسارة)</b><b>{fmt(net, ctx.currency)}</b></div>
       <table><thead><tr><th>الحساب</th><th>التصنيف</th><th>الرصيد</th></tr></thead><tbody>{balances.filter((b) => b.account_type === 'revenue' || b.account_type === 'expense').map((b) => <tr key={b.account_id}><td>{b.code} · {b.name}</td><td>{TYPE[b.account_type]}</td><td>{fmt(b.account_type === 'revenue' ? b.credit_balance - b.debit_balance : b.debit_balance - b.credit_balance, ctx.currency)}</td></tr>)}</tbody></table>
+      <div className="card"><b>التكلفة اليومية</b><p>تكلفة اليوم تشمل تكلفة البضاعة المباعة والمصروفات المرحلة. المشتريات ومدفوعات الموردين ظاهرة منفصلة ولا تُضاف مرة ثانية إلى التكلفة؛ لأن المشتريات تدخل المخزون أولاً.</p><table><thead><tr><th>اليوم</th><th>الإيرادات</th><th>تكلفة المبيعات</th><th>الصيانة</th><th>مصروفات أخرى</th><th>إجمالي التكلفة</th><th>المشتريات (مخزون)</th><th>ديون العملاء الجديدة</th><th>تحصيلات العملاء</th><th>مستحقات الموردين الجديدة</th><th>سداد الموردين</th></tr></thead><tbody>{dailyCosts.map((d:any)=><tr key={d.date}><td>{d.date}</td><td>{fmt(d.sales_revenue,ctx.currency)}</td><td>{fmt(d.cost_of_goods_sold,ctx.currency)}</td><td>{fmt(d.maintenance_expenses,ctx.currency)}</td><td>{fmt(d.other_operating_expenses,ctx.currency)}</td><td><b>{fmt(d.total_cost,ctx.currency)}</b></td><td>{fmt(d.inventory_purchases,ctx.currency)}</td><td>{fmt(d.customer_debt_added,ctx.currency)}</td><td>{fmt(d.customer_collections,ctx.currency)}</td><td>{fmt(d.supplier_debt_added,ctx.currency)}</td><td>{fmt(d.supplier_payments,ctx.currency)}</td></tr>)}</tbody></table>{!dailyCosts.length&&<small>لا توجد قيود مالية مرحلة في الفترة المحددة.</small>}</div>
     </div>}
     {section === 'acc_balance_sheet' && <div className="card"><b>الميزانية العمومية</b><p>كما في {to}، مع نتيجة الأعمال المتراكمة حتى التاريخ المحدد.</p>
       <div className="row"><span>إجمالي الأصول</span><b>{fmt(assets, ctx.currency)}</b></div><div className="row"><span>إجمالي الالتزامات</span><b>{fmt(liabilities, ctx.currency)}</b></div><div className="row"><span>حقوق الملكية قبل نتيجة الفترة</span><b>{fmt(equity, ctx.currency)}</b></div><div className="row"><span>الأرباح / (الخسائر) المتراكمة</span><b>{fmt(net, ctx.currency)}</b></div><hr /><div className="row"><b>الالتزامات وحقوق الملكية</b><b>{fmt(liabilities + equity + net, ctx.currency)}</b></div><div className="row"><b>فرق التوازن</b><b>{fmt(assets - liabilities - equity - net, ctx.currency)}</b></div>

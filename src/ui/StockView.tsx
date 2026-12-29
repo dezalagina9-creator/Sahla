@@ -14,10 +14,21 @@ export default function StockView({ ctx }: { ctx: Ctx }) {
   const [whs, setWhs] = useState<Wh[]>([]); const [wh, setWh] = useState(''); const [prods, setProds] = useState<Record<string, Pr>>({}); const [rows, setRows] = useState<Row[]>([]); const [locs, setLocs] = useState<Record<string, string>>({});
   const [q, setQ] = useState(''); const [low, setLow] = useState(false); const [err, setErr] = useState(''); const [showAudit,setShowAudit]=useState(false); const [auditRows,setAuditRows]=useState<any[]>([]); const [act, setAct] = useState<{ id: string; kind: 'damage' | 'destroy'; barcode?: string } | null>(null); const [aq, setAq] = useState(''); const [ar, setAr] = useState(''); const [busy, setBusy] = useState(false); const [scanCode,setScanCode]=useState(''); const [scanCam,setScanCam]=useState(false);
   const [transfers,setTransfers]=useState<any[]>([]);const [sourceBranch,setSourceBranch]=useState(ctx.branches[0]?.id||'');const [destinationBranch,setDestinationBranch]=useState(ctx.branches[1]?.id||'');const [transferProduct,setTransferProduct]=useState('');const [transferQty,setTransferQty]=useState('1');const [transferLines,setTransferLines]=useState<Array<{product_id:string;qty:number}>>([]);const [transferNote,setTransferNote]=useState('');const [transferBusy,setTransferBusy]=useState(false);
-  useEffect(() => { (async () => {
-    const w = ((await db().from('warehouses').select('id,name,kind,branch_id').order('name')).data as Wh[]) || []; setWhs(w); const first = w.find((x) => x.id === ctx.warehouseId) || w.find((x) => x.kind !== 'damaged') || w[0]; if (first) setWh(first.id);
-    const p = ((await db().from('products').select('id,name,unit,sku,reorder_level').limit(10000)).data as any[]) || []; setProds(Object.fromEntries(p.map((x) => [x.id, { ...x, reorder_level: Number(x.reorder_level || 0) }])));
-  })(); }, []);
+  useEffect(() => { let live=true; (async () => {
+    const [wr,pr] = await Promise.all([
+      db().from('warehouses').select('id,name,kind,branch_id').eq('tenant_id',ctx.profile.tenant_id).order('name'),
+      db().from('products').select('id,name,unit,sku,reorder_level').eq('tenant_id',ctx.profile.tenant_id).limit(10000)
+    ]);
+    if(!live)return;
+    if(wr.error){setErr('تعذر تحميل المخازن: '+wr.error.message);setWhs([]);} else {
+      const w=(wr.data||[]) as Wh[];setWhs(w);
+      const first=w.find(x=>x.id===ctx.warehouseId)||w.find(x=>x.kind!=='damaged')||w[0];
+      setWh(current=>w.some(x=>x.id===current)?current:first?.id||'');
+    }
+    if(pr.error){setErr('تعذر تحميل الأصناف: '+pr.error.message);setProds({});} else {
+      const p=(pr.data||[]) as any[];setProds(Object.fromEntries(p.map(x=>[x.id,{...x,reorder_level:Number(x.reorder_level||0)}])));
+    }
+  })(); return()=>{live=false;}; }, [ctx.profile.tenant_id,ctx.warehouseId]);
   const loadTransfers=async()=>{if(ctx.branches.length<2)return;const {data,error}=await db().rpc('nv_stock_transfers',{p_limit:50});if(error)setErr(error.message);else setTransfers((data||[]) as any[]);};
   useEffect(()=>{void loadTransfers();},[ctx.profile.tenant_id,ctx.branches.length]);
   const addTransferLine=()=>{const qty=Number(transferQty);if(!transferProduct||!(qty>0))return setErr('اختار الصنف واكتب كمية صحيحة.');setTransferLines(v=>{const old=v.find(x=>x.product_id===transferProduct);return old?v.map(x=>x.product_id===transferProduct?{...x,qty:x.qty+qty}:x):[...v,{product_id:transferProduct,qty}];});setTransferProduct('');setTransferQty('1');};
@@ -26,8 +37,14 @@ export default function StockView({ ctx }: { ctx: Ctx }) {
   const loadAudit=async()=>{const {data,error}=await db().from('stock_disposal_events').select('id,event_type,source_warehouse_id,damaged_warehouse_id,quantity,barcode,reason,product_snapshot,created_at').eq('tenant_id',ctx.profile.tenant_id).order('created_at',{ascending:false}).limit(500);if(error)setErr(error.message);else setAuditRows((data||[]) as any[]);};
   useEffect(()=>{if(showAudit)void loadAudit();},[showAudit,ctx.profile.tenant_id]);
   const whName=(id:string|null)=>whs.find(w=>w.id===id)?.name||'—';
-  const load = async () => { if (!wh) return; setErr(''); const a = await db().from('warehouse_stock').select('product_id,qty').eq('warehouse_id', wh).limit(5000); if (a.error) setErr(a.error.message); setRows(((a.data as any[]) || []).map((r) => ({ product_id: r.product_id, qty: Number(r.qty) })));
-    const b = await db().from('product_locations').select('product_id,warehouse_locations(code)').eq('warehouse_id', wh).limit(5000); setLocs(Object.fromEntries(((b.data as any[]) || []).map((r) => [r.product_id, r.warehouse_locations?.code || '']))); };
+  const load = async () => { if (!wh) {setRows([]);setLocs({});return;} setErr('');
+    const [a,b]=await Promise.all([
+      db().from('warehouse_stock').select('product_id,qty').eq('tenant_id',ctx.profile.tenant_id).eq('warehouse_id',wh).limit(5000),
+      db().from('product_locations').select('product_id,warehouse_locations(code)').eq('tenant_id',ctx.profile.tenant_id).eq('warehouse_id',wh).limit(5000)
+    ]);
+    if(a.error){setErr('تعذر تحميل رصيد المخزن: '+a.error.message);setRows([]);}else setRows(((a.data as any[])||[]).map(r=>({product_id:r.product_id,qty:Number(r.qty)})));
+    if(b.error){setErr('تعذر تحميل مواقع الأصناف: '+b.error.message);setLocs({});}else setLocs(Object.fromEntries(((b.data as any[])||[]).map(r=>[r.product_id,r.warehouse_locations?.code||''])));
+  };
   useEffect(() => { load(); }, [wh]);
   const list = useMemo(() => rows.map((r) => ({ ...r, p: prods[r.product_id] })).filter((r) => r.p && (!q || r.p.name.includes(q) || r.p.sku.includes(q) || (locs[r.product_id] || '').includes(q)) && (!low || (r.p.reorder_level > 0 && r.qty <= r.p.reorder_level))).sort((a, b) => a.p.name.localeCompare(b.p.name, 'ar')), [rows, prods, q, low, locs]);
   const cur = whs.find((w) => w.id === wh);
