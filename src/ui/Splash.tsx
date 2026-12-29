@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { HandshakeLogo } from './Logo';
 /** الافتتاح شغّال؟ (شاشة الدخول بتقراه عشان تستلم اللوجو ثابت من غير ما تعيد الأنيميشن) */
 export const introState = { active: false };
-const PLAY_MS = 4700; const MORPH_MS = 900; const WAIT_CAP = 7000;
+const PLAY_MS = 5300; const MORPH_MS = 900; const WAIT_CAP = 7000;
 const SIZE = Math.round(Math.min(340, Math.max(230, (typeof window !== 'undefined' ? window.innerWidth : 390) * 0.84))); const SIZE_H = Math.round((SIZE * 600) / 564);
 /**
  * افتتاح سهلة: لوجو المصافحة (الحلقة تتقفل، الصندوق والفلوس يتبادلوا، السكوتر يمشي يمين ويختفي).
