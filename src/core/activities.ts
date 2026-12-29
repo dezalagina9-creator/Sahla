@@ -115,12 +115,12 @@ export const shopCards = (): { group: { key: string; ar: string; en: string }; a
 export interface DirSub { key: string; ar: string; en: string; icon: string; acts: string[] }
 export interface DirSection { key: string; ar: string; en: string; icon: string; tone: string; subs: DirSub[] }
 export const DIR_SECTIONS: DirSection[] = [
-  { key: 'food', ar: 'مطاعم وأكل', en: 'Food & dining', icon: 'utensils', tone: '#c2410c', subs: [
+  { key: 'food', ar: 'مطاعم وأكل', en: 'Food & dining', icon: 'utensils', tone: '#b3562f', subs: [
     { key: 'restaurants', ar: 'مطاعم', en: 'Restaurants', icon: 'utensils', acts: ['restaurant', 'oriental_grill', 'koshary', 'seafood_rest', 'fast_food', 'cloud_kitchen'] },
     { key: 'cafes', ar: 'كافيهات وعصائر وآيس كريم', en: 'Cafés & juice', icon: 'coffee', acts: ['cafe', 'juice_icecream'] },
     { key: 'bakery', ar: 'مخابز وحلويات ومحمصات', en: 'Bakeries & sweets', icon: 'cake', acts: ['bakery', 'roastery'] },
     { key: 'meat', ar: 'لحوم وأسماك', en: 'Meat & fish', icon: 'fish', acts: ['butcher', 'fishmonger'] } ] },
-  { key: 'shopping', ar: 'تسوق', en: 'Shopping', icon: 'bag', tone: '#6d28d9', subs: [
+  { key: 'shopping', ar: 'تسوق', en: 'Shopping', icon: 'bag', tone: '#6a5aa6', subs: [
     { key: 'fashion', ar: 'ملابس وأحذية', en: 'Fashion', icon: 'shirt', acts: ['clothes', 'shoes', 'clothes_shoes', 'kids_wear'] },
     { key: 'accessories', ar: 'شنط وساعات ومجوهرات وهدايا', en: 'Accessories & gifts', icon: 'gem', acts: ['bags_acc', 'jewelry', 'watches', 'gifts_toys'] },
     { key: 'tech', ar: 'موبايلات وإلكترونيات وكمبيوتر', en: 'Phones & electronics', icon: 'phone', acts: ['mobiles', 'electronics', 'computers'] },
@@ -128,44 +128,44 @@ export const DIR_SECTIONS: DirSection[] = [
     { key: 'grocery', ar: 'سوبر ماركت وبقالة وخضار', en: 'Grocery', icon: 'basket', acts: ['supermarket', 'grocery', 'greengrocer', 'spices', 'wholesale'] },
     { key: 'cosmetics', ar: 'مستحضرات تجميل وعطور', en: 'Cosmetics', icon: 'heart', acts: ['cosmetics'] },
     { key: 'other', ar: 'مكتبات وحيوانات أليفة ومحلات متنوعة', en: 'Books, pets & more', icon: 'book', acts: ['books', 'pets', 'general_shop'] } ] },
-  { key: 'medical', ar: 'طبي وصحة', en: 'Medical', icon: 'steth', tone: '#0f766e', subs: [
+  { key: 'medical', ar: 'طبي وصحة', en: 'Medical', icon: 'steth', tone: '#2f7a78', subs: [
     { key: 'pharmacy', ar: 'صيدليات', en: 'Pharmacies', icon: 'pill', acts: ['pharmacy'] },
     { key: 'clinics', ar: 'مستشفيات وعيادات وأسنان', en: 'Hospitals & clinics', icon: 'hospital', acts: ['hospital', 'clinic', 'dental'] },
     { key: 'labs', ar: 'معامل تحاليل وأشعة', en: 'Labs & imaging', icon: 'flask', acts: ['lab'] },
     { key: 'physio', ar: 'علاج طبيعي وتأهيل', en: 'Physiotherapy', icon: 'heart', acts: ['physio'] },
     { key: 'optics', ar: 'نظارات ومستلزمات طبية', en: 'Optics & supplies', icon: 'glasses', acts: ['optics', 'medical_supplies'] } ] },
-  { key: 'beauty', ar: 'عناية وجمال', en: 'Beauty & care', icon: 'scissors', tone: '#be185d', subs: [
+  { key: 'beauty', ar: 'عناية وجمال', en: 'Beauty & care', icon: 'scissors', tone: '#a8466b', subs: [
     { key: 'salons', ar: 'حلاقة وكوافير وسبا', en: 'Salons & spa', icon: 'scissors', acts: ['barber', 'salon'] },
     { key: 'beautycenter', ar: 'مراكز تجميل وليزر', en: 'Beauty centers', icon: 'heart', acts: ['beauty_center'] } ] },
-  { key: 'travel', ar: 'سياحة وسفر', en: 'Travel & tourism', icon: 'plane', tone: '#1d4ed8', subs: [
+  { key: 'travel', ar: 'سياحة وسفر', en: 'Travel & tourism', icon: 'plane', tone: '#3a5fa8', subs: [
     { key: 'hotels', ar: 'فنادق ومنتجعات وشقق', en: 'Hotels & resorts', icon: 'bed', acts: ['hotel'] },
     { key: 'agencies', ar: 'شركات سياحة ورحلات', en: 'Travel agencies & tours', icon: 'plane', acts: ['travel_agency', 'tour_guide'] } ] },
-  { key: 'fun', ar: 'ترفيه ومناسبات', en: 'Fun & events', icon: 'calendar', tone: '#7e22ce', subs: [
+  { key: 'fun', ar: 'ترفيه ومناسبات', en: 'Fun & events', icon: 'calendar', tone: '#6a5aa6', subs: [
     { key: 'halls', ar: 'قاعات أفراح ومناسبات', en: 'Event halls', icon: 'calendar', acts: ['event_hall'] },
     { key: 'sport', ar: 'جيم ونوادي رياضية', en: 'Gyms & clubs', icon: 'dumbbell', acts: ['gym'] },
     { key: 'photo', ar: 'استوديو تصوير', en: 'Photo studios', icon: 'camera', acts: ['photo_studio'] } ] },
-  { key: 'cars', ar: 'سيارات', en: 'Cars', icon: 'car', tone: '#334155', subs: [
+  { key: 'cars', ar: 'سيارات', en: 'Cars', icon: 'car', tone: '#3d4c63', subs: [
     { key: 'carshow', ar: 'معارض سيارات وموتوسيكلات', en: 'Car & bike showrooms', icon: 'car', acts: ['car_showroom', 'motorcycles'] },
     { key: 'parts', ar: 'قطع غيار وكاوتش وزيوت', en: 'Parts & tires', icon: 'wrench', acts: ['auto_parts', 'tires_oils'] },
     { key: 'carfix', ar: 'صيانة وغسيل سيارات', en: 'Repair & wash', icon: 'wrench', acts: ['car_repair', 'car_wash', 'car_service'] } ] },
-  { key: 'malls', ar: 'مولات ومعارض', en: 'Malls & showrooms', icon: 'building', tone: '#0e7490', subs: [
+  { key: 'malls', ar: 'مولات ومعارض', en: 'Malls & showrooms', icon: 'building', tone: '#2f7c93', subs: [
     { key: 'mall', ar: 'مولات', en: 'Malls', icon: 'building', acts: ['mall'] },
     { key: 'showrooms', ar: 'معارض موبيليا ومطابخ', en: 'Furniture showrooms', icon: 'sofa', acts: ['furniture_showroom', 'kitchen_showroom'] } ] },
-  { key: 'build', ar: 'بناء ومقاولات', en: 'Construction', icon: 'hardhat', tone: '#b45309', subs: [
+  { key: 'build', ar: 'بناء ومقاولات', en: 'Construction', icon: 'hardhat', tone: '#a8691f', subs: [
     { key: 'contracting', ar: 'شركات مقاولات', en: 'Contractors', icon: 'hardhat', acts: ['contracting'] },
     { key: 'materials', ar: 'مواد بناء وسباكة وكهرباء وسيراميك', en: 'Building materials', icon: 'package', acts: ['building_mat', 'plumbing', 'lighting', 'ceramics', 'wood', 'glass'] },
     { key: 'industrial', ar: 'توريدات صناعية وزراعية', en: 'Industrial & agri', icon: 'package', acts: ['industrial', 'agri'] },
     { key: 'crafts', ar: 'ورش حدادة ونجارة', en: 'Workshops', icon: 'wrench', acts: ['metalwork', 'carpentry'] } ] },
-  { key: 'edu', ar: 'تعليم وتدريب', en: 'Education', icon: 'cap', tone: '#0369a1', subs: [
+  { key: 'edu', ar: 'تعليم وتدريب', en: 'Education', icon: 'cap', tone: '#2f6f9f', subs: [
     { key: 'schools', ar: 'حضانات ومدارس', en: 'Nurseries & schools', icon: 'cap', acts: ['nursery', 'school', 'edu_center'] },
     { key: 'centers', ar: 'سناتر دروس وأكاديميات', en: 'Tutoring & academies', icon: 'book', acts: ['tutoring', 'academy'] } ] },
-  { key: 'services', ar: 'خدمات', en: 'Services', icon: 'wrench', tone: '#475569', subs: [
+  { key: 'services', ar: 'خدمات', en: 'Services', icon: 'wrench', tone: '#51647a', subs: [
     { key: 'phonefix', ar: 'صيانة موبايلات وأجهزة', en: 'Device repair', icon: 'phone', acts: ['phone_repair'] },
     { key: 'laundry', ar: 'مغاسل ملابس', en: 'Laundry', icon: 'shirt', acts: ['dry_clean'] },
     { key: 'print', ar: 'مطابع وتصوير مستندات', en: 'Printing', icon: 'printer', acts: ['print_shop'] },
     { key: 'ship', ar: 'شحن وتوصيل', en: 'Shipping', icon: 'truck', acts: ['shipping'] },
     { key: 'other', ar: 'خدمات أخرى', en: 'Other services', icon: 'grid', acts: ['other_service'] } ] },
-  { key: 'offices', ar: 'شركات ومكاتب', en: 'Companies & offices', icon: 'briefcase', tone: '#1e293b', subs: [
+  { key: 'offices', ar: 'شركات ومكاتب', en: 'Companies & offices', icon: 'briefcase', tone: '#2a3b55', subs: [
     { key: 'legal', ar: 'محاماة ومحاسبة وتأمينات', en: 'Legal & accounting', icon: 'scale', acts: ['law_office', 'accounting_office', 'insurance'] },
     { key: 'eng', ar: 'هندسة وعقارات', en: 'Engineering & property', icon: 'home', acts: ['engineering_office', 'real_estate'] },
     { key: 'tech', ar: 'برمجة وتسويق وإعلان', en: 'Software & marketing', icon: 'code', acts: ['software', 'advertising'] },
