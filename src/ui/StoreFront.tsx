@@ -1,3 +1,4 @@
+import type React from 'react';
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { TEMPLATES, CTA_LABEL, SECTION_LABEL, fmt, bookingForm, nightsBetween, type StoreConfig, type SectionKey, type BookForm } from '../core';
 import { GI } from './icons';
@@ -225,24 +226,7 @@ export default function StoreFront({ d, cfg, prods, svcs, more, busy, onMore, on
             <h4 style={{marginTop:0}}>كوّن طلبك بنفسك</h4>
             <p>اختار المكونات وشاهد شكل التكوين وسعره قبل إضافته لسلة الفرع المختار.</p>
             {storeComposers.length>1 && <select aria-label="اختيار شكل التكوين" value={activeComposerId} onChange={e=>{setActiveComposerId(e.target.value);setCompositionQty({});}}>{storeComposers.map(x=><option key={x.id} value={x.id}>{x.name}</option>)}</select>}
-            {activePublicComposer && <>
-              <div style={{display:'grid',gridTemplateColumns:'minmax(130px,0.8fr) minmax(180px,1.2fr)',gap:12,alignItems:'center',margin:'12px 0'}}>
-                <div style={{minHeight:190,display:'flex',alignItems:'center',justifyContent:'center',flexWrap:'wrap',gap:7,padding:12,background:'#f7f2eb',border:'1px solid #e8dccb',borderRadius:18}}>
-                  <div style={{width:'100%',minHeight:150,display:'flex',alignItems:'center',justifyContent:'center',flexWrap:'wrap',gap:7,padding:10,background:'#fff',border:'10px solid #c59a66',borderRadius:activePublicComposer.activity_type==='flowers'?'48% 48% 16% 16%':activePublicComposer.activity_type==='restaurant'?'50%':'20px'}}>
-                    {compositionLines.length?compositionLines.flatMap(p=>Array.from({length:Math.min(8,compositionQty[p.id]||0)},(_,i)=><div key={p.id+'-'+i} style={{width:42,height:42,borderRadius:'50%',overflow:'hidden',border:'2px solid #fff',boxShadow:'0 1px 5px #0002',background:'#eee',display:'grid',placeItems:'center'}}>{safeImg(p.image_url)?<img src={safeImg(p.image_url)} alt="" style={{width:'100%',height:'100%',objectFit:'cover'}}/>:p.display_name.slice(0,1)}</div>)):<small>اختار المكونات لعرضها هنا</small>}
-                  </div>
-                </div>
-                <div><b>{activePublicComposer.name}</b><p style={{margin:'6px 0',fontSize:13}}>كل مكوّن وسعره وتوفره محسوب من مخزون الفرع المختار فقط.</p>{compositionLines.map(p=><div key={p.id} style={{display:'flex',justifyContent:'space-between',gap:8,fontSize:13}}><span>{p.display_name} × {compositionQty[p.id]}</span><b>{fmt(Number(p.unit_price||0)*compositionQty[p.id])}</b></div>)}<b style={{display:'block',marginTop:8}}>إجمالي التكوين: {fmt(compositionTotal)}</b></div>
-              </div>
-              {composerGroups.map(group=><div key={group} style={{marginTop:10}}><b>{group}</b><div style={{display:'grid',gridTemplateColumns:'repeat(auto-fill,minmax(135px,1fr))',gap:8,marginTop:8}}>
-                {composerParts.filter(p=>(p.group_key||'مكونات')===group).map(p=><div key={p.id} style={{border:'1px solid var(--line,#ddd)',borderRadius:12,padding:8}}>
-                  <div style={{display:'flex',alignItems:'center',gap:7}}>{safeImg(p.image_url)?<img src={safeImg(p.image_url)} alt="" style={{width:42,height:42,objectFit:'cover',borderRadius:'50%'}}/>:<span className="sf-logo">{String(p.display_name||'؟').slice(0,1)}</span>}<span style={{fontSize:13,flex:1}}>{p.display_name}</span></div>
-                  <small>{fmt(Number(p.unit_price||0))} · المتاح {p.available_qty}</small>
-                  <div className="row" style={{justifyContent:'space-between',alignItems:'center'}}><button type="button" disabled={!(compositionQty[p.id]||0)} onClick={()=>setCompositionQty(v=>({...v,[p.id]:Math.max(0,(v[p.id]||0)-1)}))}>−</button><b>{compositionQty[p.id]||0}</b><button type="button" disabled={(compositionQty[p.id]||0)>=p.max_quantity} onClick={()=>setCompositionQty(v=>({...v,[p.id]:Math.min(p.max_quantity,(v[p.id]||0)+1)}))}>+</button></div>
-                </div>)}
-              </div></div>)}
-              <button type="button" className="sf-cta" style={{marginTop:12,width:'100%'}} disabled={!compositionLines.length} onClick={addCompositionToCart}>أضف التكوين للسلة · {fmt(compositionTotal)}</button>
-            </>}
+            {activePublicComposer && <CompBuilder comp={activePublicComposer} parts={composerParts} groups={composerGroups} qty={compositionQty} setQty={setCompositionQty} lines={compositionLines} total={compositionTotal} onAdd={addCompositionToCart} />}
           </div>}
           {tiles ? <div className="sf-tiles">
             <button type="button" className="sf-tile all" onClick={() => setCat('__all')}><span className="sf-tile-img"><GI k="grid" size={34} duo /></span><b>كل المنتجات</b><small>{activeProds.length} منتج</small></button>
@@ -373,16 +357,44 @@ function BookingDone({ d, track, wa, onClose }: { d: StoreData; track: string; w
 
 /** معرض العرض: سهمين يقلّبوا بين المنتجات على المسرح الكبير، شريط مصغّرات، وحقيبة تتبعت طلب واتساب */
 function Showroom({ list, wa, name, preview }: { list: SProd[]; wa: string; name: string; preview: boolean }) {
-  const [i, setI] = useState(0); const [bag, setBag] = useState<Record<string, number>>({}); const n = list.length; const cur = list[Math.min(i, Math.max(0, n - 1))];
+  const [i, setI] = useState(0); const [bag, setBag] = useState<Record<string, number>>({}); const n = list.length; const idx = Math.min(i, Math.max(0, n - 1)); const cur = list[idx];
+  const sx = useRef<number | null>(null);
   const items = list.filter((p) => bag[p.id] > 0); const total = items.reduce((a, p) => a + p.price * bag[p.id], 0);
-  if (!cur) return null; const img = safeImg(cur.image_url); const go = (d: number) => setI((x) => (x + d + n) % n);
+  if (!cur) return null; const go = (d: number) => setI((x) => (x + d + n) % n);
   const text = `السلام عليكم، عايز أطلب من ${name}:\n${items.map((p) => `- ${p.name} × ${bag[p.id]}`).join('\n')}\nالإجمالي: ${fmt(total)}`;
-  return (<div className="sf-show"><div className="sf-stage" onKeyDown={(e) => { if (e.key === 'ArrowRight') go(-1); if (e.key === 'ArrowLeft') go(1); }} tabIndex={0}>
-    <button type="button" className="sf-arr" aria-label="السابق" onClick={() => go(1)}>›</button>
-    {img ? <img src={img} alt={cur.name} /> : <span className="sf-ph big">{cur.name.slice(0, 1)}</span>}
-    <button type="button" className="sf-arr" aria-label="التالي" onClick={() => go(-1)}>‹</button></div>
-    <div className="sf-info"><b>{cur.name}</b><span><em>{fmt(cur.price)}</em><small> / {cur.unit}</small></span>
-      {!preview && <button type="button" className="sf-cta" onClick={() => setBag({ ...bag, [cur.id]: (bag[cur.id] || 0) + 1 })}>أضف للحقيبة{bag[cur.id] ? ` (${bag[cur.id]})` : ''}</button>}</div>
-    <div className="sf-thumbs">{list.map((p, k) => { const t = safeImg(p.image_url); return <button type="button" key={p.id} className={k === i ? 'on' : ''} onClick={() => setI(k)} aria-label={p.name}>{t ? <img src={t} alt="" loading="lazy" /> : p.name.slice(0, 1)}</button>; })}</div>
+  const win = [-2, -1, 0, 1, 2].filter((o) => n > 1 || o === 0).map((o) => ({ o, k: ((idx + o) % n + n) % n })).filter((x, j, arr) => arr.findIndex((y) => y.k === x.k) === j);
+  return (<div className="sf-show"><div className="sf-cf" tabIndex={0} aria-roledescription="carousel" aria-label="تقليب المنتجات"
+    onKeyDown={(e) => { if (e.key === 'ArrowRight') go(-1); if (e.key === 'ArrowLeft') go(1); }}
+    onPointerDown={(e) => { sx.current = e.clientX; }} onPointerUp={(e) => { if (sx.current == null) return; const dx = e.clientX - sx.current; sx.current = null; if (Math.abs(dx) > 40) go(dx < 0 ? -1 : 1); }} onPointerCancel={() => { sx.current = null; }}>
+    {win.map(({ o, k }) => { const p = list[k]; const im = safeImg(p.image_url); return (<button type="button" key={p.id} className={`sf-cf-i${o === 0 ? ' cur' : ''}`} style={{ ['--o' as any]: o }} onClick={() => (o === 0 ? undefined : setI(k))} aria-label={p.name} aria-current={o === 0}>
+      {im ? <img src={im} alt="" draggable={false} decoding="async" /> : <span className="sf-ph big">{p.name.slice(0, 1)}</span>}{o !== 0 && <span className="sf-cf-tag"><b>{p.name}</b><small>{fmt(p.price)}</small></span>}</button>); })}
+    {n > 1 && <><button type="button" className="sf-arr l" aria-label="السابق" onClick={() => go(-1)}>›</button><button type="button" className="sf-arr r" aria-label="التالي" onClick={() => go(1)}>‹</button></>}
+    <div className="sf-cf-bar"><div><b>{cur.name}</b><small>{fmt(cur.price)} / {cur.unit}</small></div>
+      {!preview && <button type="button" className="sf-cta" onClick={() => setBag({ ...bag, [cur.id]: (bag[cur.id] || 0) + 1 })}>أضف للحقيبة{bag[cur.id] ? ` (${bag[cur.id]})` : ''}</button>}</div></div>
+    <div className="sf-cf-dots" aria-hidden="true">{list.slice(0, 12).map((p, k) => <i key={p.id} className={k === idx ? 'on' : ''} />)}</div>
     {items.length > 0 && wa && <div className="sf-bar"><b>{items.reduce((a, p) => a + bag[p.id], 0)} · {fmt(total)}</b><a className="sf-cta" href={`https://wa.me/${wa}?text=${encodeURIComponent(text)}`} target="_blank" rel="noreferrer">اطلب الحقيبة على واتساب</a></div>}</div>);
+}
+
+/** تركيب الطلب خطوة بخطوة (بيتزا، باقة ورد، طبق…): الصحن بيتملي قدام الزائر مع كل إضافة والإجمالي لايف */
+export function CompBuilder({ comp, parts, groups, qty, setQty, lines, total, onAdd }: { comp: any; parts: any[]; groups: string[]; qty: Record<string, number>; setQty: React.Dispatch<React.SetStateAction<Record<string, number>>>; lines: any[]; total: number; onAdd: () => void }) {
+  const kind = comp.activity_type === 'flowers' ? 'flowers' : comp.activity_type === 'restaurant' ? 'pizza' : 'box';
+  const dots = lines.flatMap((p) => Array.from({ length: Math.min(8, qty[p.id] || 0) }, (_, i) => ({ p, i })));
+  const place = (n: number) => { const ang = (n * 137.5 * Math.PI) / 180; const r = 12 + ((n * 11) % 30); return { left: `${50 + Math.cos(ang) * r}%`, top: `${50 + Math.sin(ang) * r}%` }; };
+  const add = (p: any) => setQty((v) => ({ ...v, [p.id]: Math.min(p.max_quantity, (v[p.id] || 0) + 1) }));
+  const sub = (p: any) => setQty((v) => ({ ...v, [p.id]: Math.max(0, (v[p.id] || 0) - 1) }));
+  return (<div className="sf-cb">
+    <div className="sf-cb-head"><h4>{comp.name}</h4><small>اضغط على أي مكوّن عشان يتضاف. الإجمالي بيتحسب وانت بتختار.</small></div>
+    <div className={`sf-cb-plate ${kind}`} aria-label="شكل تكوينك"><div className="sf-cb-inner">
+      {dots.length === 0 && <span className="sf-cb-empty">اختار أول مكوّن</span>}
+      {dots.map(({ p, i }, n) => (<span key={p.id + '-' + i} className="sf-cb-dot" style={place(n)}>{safeImg(p.image_url) ? <img src={safeImg(p.image_url)} alt="" /> : <em>{String(p.display_name || '؟').slice(0, 1)}</em>}</span>))}</div></div>
+    {groups.map((g, gi) => (<div key={g} className="sf-cb-step"><h5><i>{gi + 1}</i>{g}</h5><div className="sf-cb-opts">
+      {parts.filter((p) => (p.group_key || 'مكونات') === g).map((p) => { const n = qty[p.id] || 0; const out = Number(p.available_qty) <= 0;
+        return (<div key={p.id} className={`sf-cb-opt${n ? ' on' : ''}${out ? ' out' : ''}`}>
+          <button type="button" className="sf-cb-pick" disabled={out || n >= p.max_quantity} onClick={() => add(p)} aria-label={`أضف ${p.display_name}`}>
+            <span className="sf-cb-img">{safeImg(p.image_url) ? <img src={safeImg(p.image_url)} alt="" loading="lazy" /> : <em>{String(p.display_name || '؟').slice(0, 1)}</em>}</span>
+            <b>{p.display_name}</b><small>{out ? 'خلص' : fmt(Number(p.unit_price || 0))}</small></button>
+          {n > 0 && <><span className="sf-cb-n">{n}</span><button type="button" className="sf-cb-minus" onClick={() => sub(p)} aria-label={`شيل ${p.display_name}`}>−</button></>}
+        </div>); })}</div></div>))}
+    <div className="sf-cb-bar"><div><small>{lines.reduce((a, p) => a + (qty[p.id] || 0), 0)} مكوّن</small><b>{fmt(total)}</b></div><button type="button" className="sf-cta" disabled={!lines.length} onClick={onAdd}>أضف للطلب</button></div>
+  </div>);
 }
