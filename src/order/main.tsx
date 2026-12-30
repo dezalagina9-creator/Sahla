@@ -101,6 +101,7 @@ export function CustomerApp({ code, table, onExit, startedMs, branchId }: { code
   };
   const openItem = openId ? menu.items.find((x) => x.id === openId) || null : null;
   const ipUnit = openItem ? Math.floor((openItem.price * (100 - (openItem.discount_pct || 0))) / 100) : 0;
+  const ipMatch = openItem ? (menu.builders || []).find((b) => b.name.trim() === openItem.name.trim() || (!!b.name_en && b.name_en.trim() === (openItem.name_en || '').trim())) || null : null;
   const ipRel = openItem ? menu.items.filter((x) => x.id !== openItem.id && x.category_id === openItem.category_id).slice(0, 8) : [];
   const shown = menu.items.filter((i) => !cat || i.category_id === cat);
   return (<div className="o-wrap"><header className="o-head"><Mark size={34} /><div><b>{menu.tenant.name}</b>{menu.table && <div><small>{tx('table')} {menu.table.label}</small></div>}</div><span className="sp" />
@@ -117,7 +118,8 @@ export function CustomerApp({ code, table, onExit, startedMs, branchId }: { code
         <div className="ip-body"><h2>{nm(l, openItem)}</h2>
           <div className="ip-price">{(openItem.discount_pct || 0) > 0 && <><span className="sale">{tx('sale')} {openItem.discount_pct}%</span> <s>{fmt(openItem.price, cur)}</s> </>}<b>{fmt(ipUnit, cur)}</b></div>
           {openItem.description && <p className="ip-desc">{openItem.description}</p>}
-          {!!menu.builders?.length && <div className="ip-bld"><h4>{tx('build')}</h4><div className="ip-bld-row">{menu.builders.map((b) => <button key={b.id} type="button" className="bld-card" disabled={!menu.tenant.accepting} onClick={() => { setOpenId(null); setBsel(b); setView('build'); }}>{b.image_url ? <img src={b.image_url} alt="" /> : <span className="bld-ph">{nm(l, b).slice(0, 1)}</span>}<b>{nm(l, b)}</b><small>{tx('from')} {fmt(b.base_price, cur)}</small></button>)}</div></div>}
+          {ipMatch && <button type="button" className="pay ip-custom" disabled={!menu.tenant.accepting} onClick={() => { setOpenId(null); setBsel(ipMatch); setView('build'); }}>{l === 'ar' ? 'خصّص طلبك: الحجم والإضافات' : 'Customize: size & extras'}</button>}
+          {!!menu.builders?.filter((b) => b !== ipMatch).length && <div className="ip-bld"><h4>{tx('build')}</h4><div className="ip-bld-row">{menu.builders.filter((b) => b !== ipMatch).map((b) => <button key={b.id} type="button" className="bld-card" disabled={!menu.tenant.accepting} onClick={() => { setOpenId(null); setBsel(b); setView('build'); }}>{b.image_url ? <img src={b.image_url} alt="" /> : <span className="bld-ph">{nm(l, b).slice(0, 1)}</span>}<b>{nm(l, b)}</b><small>{tx('from')} {fmt(b.base_price, cur)}</small></button>)}</div></div>}
           {ipRel.length > 0 && <div className="ip-rel"><h4>{l === 'ar' ? 'من نفس القسم' : 'More from this section'}</h4><div className="ip-rel-row">{ipRel.map((r) => <button key={r.id} type="button" onClick={() => { setOpenId(r.id); setIpQty(1); }}>{r.image_url ? <img src={r.image_url} alt="" loading="lazy" /> : <span className="item-ph">{nm(l, r).slice(0, 1)}</span>}<b>{nm(l, r)}</b><small>{fmt(Math.floor((r.price * (100 - (r.discount_pct || 0))) / 100), cur)}</small></button>)}</div></div>}
         </div>
         <div className="ip-bar"><span className="qty"><button type="button" aria-label="-" onClick={() => setIpQty(Math.max(1, ipQty - 1))}>−</button><b>{ipQty}</b><button type="button" aria-label="+" onClick={() => setIpQty(Math.min(50, ipQty + 1))}>+</button></span>

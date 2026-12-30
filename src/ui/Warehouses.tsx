@@ -8,7 +8,7 @@ import { useT } from './i18n';
 import type { Ctx } from './session';
 interface Wh { id: string; name: string; kind: string; branch_id: string | null }
 interface Loc { id: string; warehouse_id: string; code: string; label: string | null }
-const KINDS: [string, string][] = [['main', 'مخزن رئيسي'], ['branch', 'مخزن فرع'], ['returns', 'مرتجعات'], ['transit', 'تحت النقل'], ['damaged', 'هالك']];
+const KINDS: [string, string][] = [['main', 'مخزن رئيسي'], ['sales', 'مخزن بيع (اللي بيتعرض في المتجر والكاشير)'], ['raw', 'مخزن خامات (مطاعم / مصانع)'], ['maintenance', 'مخزن صيانة (الأجهزة والمعدات)'], ['maint_supplies', 'مخزن مستلزمات الصيانة'], ['branch', 'مخزن فرع'], ['returns', 'مرتجعات'], ['transit', 'تحت النقل'], ['damaged', 'هالك']];
 /** المخازن: صاحب النشاط يسمّي كل مخزن زي ما يحب (ثلاجة، مخزن خامات…)، وينظّمه بأرفف وخانات، ويحدد مكان كل صنف بالمسح. */
 export default function Warehouses({ ctx, onOpenProducts }: { ctx: Ctx; onOpenProducts?: () => void }) {
   const t = useT(); const owner = ctx.profile.role === 'cfo'; const tid = ctx.profile.tenant_id!;

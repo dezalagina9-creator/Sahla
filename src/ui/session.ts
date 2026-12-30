@@ -21,7 +21,7 @@ export const loadContext = async (email: string): Promise<Ctx> => {
     hasBranches = !!t?.has_branches; currency = t?.currency || 'EGP'; businessType = t?.business_type || 'retail'; settings = t?.settings || {}; tenantCode = t?.code || null; engines = t?.engines || []; activities = t?.activities || []; modules = t?.modules ?? null; needsActivity = p.role === 'cfo' && !(t?.activities || []).length;
     const { data: b } = await s.from('branches').select('id,name').eq('tenant_id', p.tenant_id).eq('is_active', true).order('name'); branches = (b || []).filter((x:any) => !hasBranches || p.role === 'cfo' || (p.branch_ids || []).includes(x.id));
     const mine = p.role === 'cashier' || p.role === 'branch_manager' ? (p.branch_ids?.[0] || branches[0]?.id) : null;
-    if (mine) { const { data: w } = await s.from('warehouses').select('id').eq('branch_id', mine).eq('kind', 'branch').limit(1); warehouseId = w?.[0]?.id || null; }
+    if (mine) { const { data: w } = await s.from('warehouses').select('id').eq('branch_id', mine).in('kind', ['sales', 'branch']).order('kind', { ascending: false }).limit(1); warehouseId = w?.[0]?.id || null; }
   }
   if (sub) sub.base_state = sub.state;
   const ctx: Ctx = refreshSub({ profile: p as Profile, email, hasBranches, businessType, settings, tenantCode, branches, warehouseId, currency, offline: false, sub, engines, needsActivity, activities, modules });
