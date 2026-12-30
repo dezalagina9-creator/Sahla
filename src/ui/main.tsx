@@ -7,7 +7,7 @@ import { googleSignIn, appleSignIn, listenNativeAuth } from './oauth'; import { 
 import AppShell from './AppShell';
 
 
-import { HandshakeLogo } from './Logo'; import Intro from './Splash'; import { HeroArt } from './Hero'; import { GI } from './icons';
+import { HandshakeLogo } from './Logo'; import Intro from './Splash'; import { RoleChoice } from './Activity'; import { HeroArt } from './Hero'; import { GI } from './icons';
 import Discover from './Discover';
 import { useT, useLang, setLang, startAutoTranslate } from './i18n';
 import { useAdmsBridge } from './bridge';
@@ -98,7 +98,7 @@ function Login({ onCtx, reset, onVisit, onNoInvite, initialMessage = '' }: { onC
   const goGoogle = async (apple = false) => { setMsg(''); setBusy(true); try { await (apple ? appleSignIn() : googleSignIn()); const { data } = await db().auth.getSession(); if (data.session?.user.email) onCtx(await loadContext(data.session.user.email)); } catch (e: any) { fail(e); } finally { setBusy(false); } };
   const goPw = async () => { setMsg(''); setBusy(true); try { onCtx(off ? await offlineLogin(email.trim(), pw) : await signIn(email.trim(), pw)); } catch (e: any) { fail(e); } finally { setBusy(false); } };
   if (forgot) return <Suspense fallback={<div className="card">جاري تحميل استعادة كلمة السر…</div>}><Forgot onBack={() => setForgot(false)} onCtx={onCtx} /></Suspense>;
-  return (<div className="login"><div className="login-top"><button type="button" className="visit-pill" onClick={onVisit}><GI k="eye" size={16} /><span>{t('زائر')}</span></button><span className="login-top-sp" /><LangBtn cls="" /><button type="button" className="langm-btn theme-ic" onClick={() => setTheme(v => v === 'light' ? 'dark' : 'light')} aria-label={theme === 'light' ? 'تفعيل الوضع الليلي' : 'تفعيل وضع النهار'}><span aria-hidden="true">{theme === 'light' ? '☾' : '☀'}</span></button></div><div className="login-hero"><HeroArt /></div><h1 className="login-h">{t('أهلاً بيك تاني')}</h1><p className="login-sub">{t('سجّل دخولك وكمّل شغلك')}</p><form className="box flat" onSubmit={(e) => { e.preventDefault(); goPw(); }}>
+  return (<div className="login"><div className="login-top"><span className="login-top-sp" /><LangBtn cls="" /><button type="button" className="langm-btn theme-ic" onClick={() => setTheme(v => v === 'light' ? 'dark' : 'light')} aria-label={theme === 'light' ? 'تفعيل الوضع الليلي' : 'تفعيل وضع النهار'}><span aria-hidden="true">{theme === 'light' ? '☾' : '☀'}</span></button></div><div className="login-hero"><HeroArt /></div><h1 className="login-h">{t('أهلاً بيك تاني')}</h1><p className="login-sub">{t('سجّل دخولك وكمّل شغلك')}</p><form className="box flat" onSubmit={(e) => { e.preventDefault(); goPw(); }}>
     <input dir="ltr" autoComplete="username" autoCapitalize="none" autoCorrect="off" placeholder={t('اسم المستخدم أو البريد الإلكتروني')} value={email} onChange={(e) => setEmail(e.target.value)} />
     <input type="password" autoComplete="current-password" placeholder={t('كلمة السر')} value={pw} onChange={(e) => setPw(e.target.value)} />
     <button className="pay" type="submit" disabled={busy || !email || !pw}>{busy ? '…' : t('تسجيل الدخول')}</button>
@@ -117,13 +117,13 @@ function LogoutBtn({ onOut, cls }: { onOut: () => void; cls?: string }) {
 }
 function AppInner({ onReady }: { onReady: () => void }) {
   const t = useT(); useLang();
-  const [cfg, setCfg] = useState(!!loadCfg()); const [ctx, setCtx] = useState<Ctx | null>(null); const [tab, setTab] = useState(''); const [boot, setBoot] = useState(true); const [authIssue, setAuthIssue] = useState(''); const [guest, setGuest] = useState<Guest | null>(null); const [gScan, setGScan] = useState(false); const [noInv, setNoInv] = useState(false); const [view, setView] = useState<'login' | 'delivery'>('login'); const [dcode, setDcode] = useState<string | null>(() => new URLSearchParams(location.search).get('order')); const [visit, setVisit] = useState(false); const [work, setWork] = useState(false);
+  const [cfg, setCfg] = useState(!!loadCfg()); const [ctx, setCtx] = useState<Ctx | null>(null); const [tab, setTab] = useState(''); const [boot, setBoot] = useState(true); const [authIssue, setAuthIssue] = useState(''); const [guest, setGuest] = useState<Guest | null>(null); const [gScan, setGScan] = useState(false); const [noInv, setNoInv] = useState(false); const [view, setView] = useState<'login' | 'delivery'>('login'); const [dcode, setDcode] = useState<string | null>(() => new URLSearchParams(location.search).get('order')); const [visit, setVisit] = useState(false); const [roleTick, setRoleTick] = useState(0); const [work, setWork] = useState(false);
   const openOrder = (c: string) => { pushBack(() => { setDcode(null); const u = new URL(location.href); u.searchParams.delete('order'); history.replaceState(null, '', u.toString()); }); const u = new URL(location.href); u.searchParams.set('order', c); history.replaceState(null, '', u.toString()); setDcode(c); };
   // أحداث عامة من القائمة الجانبية: «ادخل» و«الدليل» من أي صفحة
   useEffect(() => {
     const clearUrl = () => { const u = new URL(location.href); ['store', 'branch', 'order', 'payment_return'].forEach((k) => u.searchParams.delete(k)); history.replaceState(null, '', u.toString()); };
     const login = () => { clearBack(); clearUrl(); setDcode(null); setGuest(null); setGScan(false); setNoInv(false); setVisit(false); setView('login'); if (ctx) setWork(true); };
-    const home = () => { clearBack(); clearUrl(); setDcode(null); setGuest(null); setGScan(false); setWork(false); if (!ctx) setVisit(true); };
+    const home = () => { clearBack(); clearUrl(); setDcode(null); setGuest(null); setGScan(false); setWork(false); };
     window.addEventListener('sahla:login', login); window.addEventListener('sahla:home', home);
     return () => { window.removeEventListener('sahla:login', login); window.removeEventListener('sahla:home', home); };
   }, [ctx]);
@@ -143,15 +143,17 @@ function AppInner({ onReady }: { onReady: () => void }) {
   useEffect(() => { if (ctx && !allTabs.find((x) => x[0] === tab)) setTab(allTabs[0]?.[0] || ''); }, [ctx]);
   useEffect(() => { if (!boot) onReady(); }, [boot]);
   if (boot) return <div className="splash plain" />;
+  const roleKey = ctx ? 'sahla-role:' + ctx.email : ''; void roleTick; const roleSel = roleKey ? (() => { try { return localStorage.getItem(roleKey); } catch { return null; } })() : null; const setRole = (v: string | null) => { try { if (v) localStorage.setItem(roleKey, v); else localStorage.removeItem(roleKey); } catch { /* storage may be disabled */ } setRoleTick((x) => x + 1); }; const buyer = roleSel === 'buyer';
   const directStoreId = new URLSearchParams(location.search).get('store');
-  if (directStoreId && cfg && !dcode) return <Discover initialStoreId={directStoreId} initialBranchId={new URLSearchParams(location.search).get('branch') || undefined} onBack={() => { const u = new URL(location.href); u.searchParams.delete('store'); u.searchParams.delete('branch'); history.replaceState(null, '', u.toString()); }} onOrder={openOrder} />;
-  if (visit && !dcode && !ctx) return <Discover onBack={() => setVisit(false)} onOrder={openOrder} />;
+  if (directStoreId && cfg && !dcode && ctx) return <Discover initialStoreId={directStoreId} initialBranchId={new URLSearchParams(location.search).get('branch') || undefined} onBack={() => { const u = new URL(location.href); u.searchParams.delete('store'); u.searchParams.delete('branch'); history.replaceState(null, '', u.toString()); }} onOrder={openOrder} />;
+  
   if (noInv && !dcode) return <Discover onOrder={openOrder} notice={<NoInvite />} top={<><LangBtn cls="" /><LogoutBtn onOut={async () => { await signOut(); setNoInv(false); }} /></>} />;
   if (!cfg) return <Setup done={() => setCfg(true)} />; if (boot) return <div className="card">{t('جاري التحميل…')}</div>;
-  if (dcode) return <Suspense fallback={<div className="card">{t('جاري التحميل…')}</div>}><CustomerApp code={dcode} table={null} branchId={new URLSearchParams(location.search).get('branch') || undefined} onExit={() => goBack(() => { setDcode(null); const u = new URL(location.href); u.searchParams.delete('order'); u.searchParams.delete('payment_return'); history.replaceState(null, '', u.toString()); })} /></Suspense>;
+  if (dcode && ctx) return <Suspense fallback={<div className="card">{t('جاري التحميل…')}</div>}><CustomerApp code={dcode} table={null} branchId={new URLSearchParams(location.search).get('branch') || undefined} onExit={() => goBack(() => { setDcode(null); const u = new URL(location.href); u.searchParams.delete('order'); u.searchParams.delete('payment_return'); history.replaceState(null, '', u.toString()); })} /></Suspense>;
   if (!ctx && view === 'delivery') return <DeliveryEntry onPick={setDcode} onBack={() => setView('login')} />;
-  if (ctx && !work && !ctx.offline && ctx.profile.role !== 'super_admin' && !ctx.needsActivity) return <Discover onOrder={openOrder} top={<><button type="button" className="pay" onClick={() => { pushBack(() => setWork(false)); setWork(true); }}>{t('شغلي')}</button><LangBtn cls="" /><LogoutBtn onOut={async () => { await signOut(); clearBack(); setCtx(null); }} /></>} />;
-  if (ctx && ctx.needsActivity && !ctx.offline) return <Activity name={ctx.profile.full_name || ''} onDone={async () => setCtx(await loadContext(ctx.email))} onOut={async () => { await signOut(); clearBack(); setCtx(null); }} />;
+  if (ctx && ctx.needsActivity && !ctx.offline && !roleSel) return <RoleChoice name={ctx.profile.full_name || ''} onPick={setRole} onOut={async () => { await signOut(); clearBack(); setCtx(null); }} />;
+  if (ctx && !work && !ctx.offline && ctx.profile.role !== 'super_admin' && (!ctx.needsActivity || buyer)) return <Discover onOrder={openOrder} top={<><button type="button" className="pay" onClick={() => { if (ctx.needsActivity) setRole(null); else { pushBack(() => setWork(false)); setWork(true); } }}>{ctx.needsActivity ? t('عندي نشاط') : t('شغلي')}</button><LangBtn cls="" /><LogoutBtn onOut={async () => { await signOut(); clearBack(); setCtx(null); }} /></>} />;
+  if (ctx && ctx.needsActivity && !ctx.offline && !buyer) return <Activity name={ctx.profile.full_name || ''} onDone={async () => setCtx(await loadContext(ctx.email))} onOut={async () => { await signOut(); clearBack(); setCtx(null); }} />;
   if (guest) return <Suspense fallback={<div className="card">{t('جاري التحميل…')}</div>}><CustomerApp code={guest.code} table={guest.table} startedMs={guest.at} onExit={() => setGuest(null)} /></Suspense>;
   if (!ctx && gScan) return <GuestEntry onGuest={(g) => { setGuest(g); setGScan(false); }} onBack={() => setGScan(false)} />;
   if (!ctx) return <Login onVisit={() => { pushBack(() => setVisit(false)); setVisit(true); }} onNoInvite={() => setNoInv(true)} onCtx={setCtx} initialMessage={authIssue} reset={() => { clearCfg(); resetClient(); setCfg(false); }} />;

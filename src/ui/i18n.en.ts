@@ -738,6 +738,7 @@ export const EN_MORE: Record<string, string> = {
 "تسجيل الدخول": "Sign in",
 "تسجيل الدخول بجوجل": "Sign in with Google",
 "أهلاً بيك تاني": "Welcome back",
+"عندي نشاط": "I own a business",
 "سجّل دخولك وكمّل شغلك": "Sign in to pick up where you left off",
 "تسجيل الدخول بـ Apple": "Sign in with Apple",
 "تسجيل الخروج": "Sign out",

@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { ACTIVITIES, ACTIVITY_GROUPS, businessTypeFor, recommendedModules } from '../core';
 import ModulePicker from './ModulePicker';
 import { db } from './cloud';
-import { AnimatedLogo } from './Logo';
+import { AnimatedLogo } from './Logo'; import { HeroArt } from './Hero';
 import { useLang } from './i18n';
 /** أول دخول للمالك: يختار نوع النشاط (مرة واحدة). تغييره بعد كده بيتم من الدعم وبيمسح البيانات القديمة. */
 export default function Activity({ name, onDone, onOut }: { name: string; onDone: () => void; onOut: () => void }) {
@@ -21,4 +21,13 @@ export default function Activity({ name, onDone, onOut }: { name: string; onDone
     {ACTIVITY_GROUPS.map((g) => <div key={g.key}><b>{l === 'ar' ? g.ar : g.en}</b><div className="row" style={{ marginTop: 4 }}>{ACTIVITIES.filter((a) => a.group === g.key).map((a) => <button type="button" key={a.key} className={acts.includes(a.key) ? 'on' : ''} onClick={() => toggle(a.key)}>{l === 'ar' ? a.ar : a.en}</button>)}</div></div>)}
     {msg && <div className="msg">{msg}</div>}
     <button className="pay" disabled={!acts.length} onClick={next}>{l === 'ar' ? 'التالي' : 'Next'}</button><button type="button" onClick={onOut}>خروج</button></div></div>);
+}
+
+/** أول دخول: أنا صاحب نشاط ولا مشتري؟ الاختيار بيتحفظ وما بيظهرش تاني */
+export function RoleChoice({ name, onPick, onOut }: { name: string; onPick: (r: 'owner' | 'buyer') => void; onOut: () => void }) {
+  const ar = useLang() === 'ar';
+  return (<div className="login"><div className="login-hero"><HeroArt /></div><h1 className="login-h">{ar ? `أهلاً ${name || ''}` : `Welcome ${name || ''}`}</h1><p className="login-sub">{ar ? 'هتستخدم سهلة إزاي؟' : 'How will you use Sahla?'}</p>
+    <div className="box flat role-opts"><button type="button" className="role-card" onClick={() => onPick('owner')}><b>{ar ? 'صاحب نشاط' : 'Business owner'}</b><small>{ar ? 'كاشير ومخازن ومتجر لنشاطي' : 'POS, stock and a store for my business'}</small></button>
+      <button type="button" className="role-card" onClick={() => onPick('buyer')}><b>{ar ? 'مشتري / زائر' : 'Buyer / visitor'}</b><small>{ar ? 'أتصفح المتاجر وأطلب' : 'Browse stores and order'}</small></button>
+      <button type="button" className="linkbtn" onClick={onOut}>{ar ? 'خروج' : 'Sign out'}</button></div></div>);
 }

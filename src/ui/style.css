@@ -920,3 +920,7 @@ input:focus,select:focus,textarea:focus{background:#fff;border-color:transparent
 .bld-top img{width:100%;height:100%;object-fit:cover}
 @keyframes bldPop{from{transform:scale(0)}to{transform:scale(1)}}
 @media (prefers-reduced-motion:reduce){.bld-top{animation:none}}
+.role-opts{display:flex;flex-direction:column;gap:12px}
+.role-card{display:flex;flex-direction:column;align-items:flex-start;gap:4px;text-align:start;min-height:76px;padding:14px 16px;border-radius:18px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
+.role-card b{font-size:18px}.role-card small{color:var(--ink2)}
+.role-card:active{background:var(--soft)}
