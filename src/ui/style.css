@@ -931,3 +931,38 @@ input:focus,select:focus,textarea:focus{background:#fff;border-color:transparent
 .pos-prod:active{background:var(--soft)}.pos-prod b{font-size:14px;line-height:1.35}.pos-prod em{margin-top:auto;font-style:normal;font-weight:800;color:var(--petrol)}
 .pos-ph{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;background:var(--soft);color:var(--petrol);font-weight:800}
 :root[data-theme="dark"] .pos-prod{background:#1a1d27;border-color:#2a2c36;color:#f4f1ef}:root[data-theme="dark"] .pos-ph{background:#242836}
+
+/* ===== مشهد التوصيل ===== */
+.dscene{display:block;width:100%;height:100%}
+@keyframes dsCam{0.0%{transform:translate(0px,0px)}24.468%{transform:translate(0px,0px)}56.383%{transform:translate(-850px,0px)}88.298%{transform:translate(-850px,0px)}100.0%{transform:translate(-1100px,0px)}}
+@keyframes dsCamMid{0.0%{transform:translate(0px,0px)}24.468%{transform:translate(0px,0px)}56.383%{transform:translate(-510px,0px)}88.298%{transform:translate(-510px,0px)}100.0%{transform:translate(-660px,0px)}}
+@keyframes dsCamFar{0.0%{transform:translate(0px,0px)}24.468%{transform:translate(0px,0px)}56.383%{transform:translate(-255px,0px)}88.298%{transform:translate(-255px,0px)}100.0%{transform:translate(-330px,0px)}}
+.cam{animation:dsCam 9.4s cubic-bezier(.45,.05,.4,1) both}.cam.mid{animation-name:dsCamMid}.cam.far{animation-name:dsCamFar}
+@keyframes dsScoot{0.0%{transform:translate(310px,412px)}24.468%{transform:translate(310px,412px)}56.383%{transform:translate(1000px,412px)}88.298%{transform:translate(1000px,412px)}100.0%{transform:translate(1600px,412px)}}
+.scooter{animation:dsScoot 9.4s cubic-bezier(.5,.05,.4,1) both}
+@keyframes dsRider{0.0%{opacity:0}21.17%{opacity:0}21.277%{opacity:1}56.383%{opacity:1}57.447%{opacity:0}88.191%{opacity:0}88.298%{opacity:1}}
+.rider{animation:dsRider 9.4s steps(1,end) both}
+@keyframes dsCbox{0.0%{opacity:0}18.085%{opacity:0;transform:translate(20px,-10px) scale(.6)}20.745%{opacity:1;transform:none}57.447%{opacity:1;transform:none}60.638%{opacity:0;transform:translate(30px,-14px) scale(.6)}85.106%{opacity:0}89.362%{opacity:1;transform:none}}
+.cbox{animation:dsCbox 9.4s ease both}
+@keyframes dsW1{0.0%{opacity:0;transform:translate(160px,398px)}4.255%{opacity:0;transform:translate(160px,398px)}5.319%{opacity:1;transform:translate(165px,398px)}18.085%{opacity:1;transform:translate(258px,398px)}20.213%{opacity:0;transform:translate(258px,398px)}}
+.w1{animation:dsW1 9.4s linear both}
+@keyframes dsLeg{0%{transform:rotate(-26deg)}100%{transform:rotate(26deg)}}
+.walker .leg{animation:dsLeg .5s ease-in-out infinite alternate}.walker .leg.f{animation-direction:alternate-reverse}
+@keyframes dsW2{0.0%{opacity:0;transform:translate(1000px,398px)}57.447%{opacity:0;transform:translate(1000px,398px)}58.511%{opacity:1;transform:translate(1004px,398px)}70.213%{opacity:1;transform:translate(1118px,398px)}77.66%{opacity:1;transform:translate(1118px,398px) scaleX(1)}77.766%{opacity:1;transform:translate(1118px,398px) scaleX(-1)}87.766%{opacity:1;transform:translate(1010px,398px) scaleX(-1)}88.298%{opacity:0;transform:translate(1010px,398px) scaleX(-1)}}
+.w2{animation:dsW2 9.4s linear both}
+@keyframes dsW2box{0.0%{opacity:1}74.468%{opacity:1}74.574%{opacity:0}}
+.w2 .wbox{animation:dsW2box 9.4s steps(1,end) both}
+@keyframes dsOpen{0.0%{opacity:0}69.681%{opacity:0}70.213%{opacity:1}80.851%{opacity:1}81.915%{opacity:0}}
+.hopen{animation:dsOpen 9.4s steps(1,end) both}
+@keyframes dsRes{0.0%{opacity:0}70.213%{opacity:0}72.34%{opacity:1}80.851%{opacity:1}82.979%{opacity:0}}
+.resident{animation:dsRes 9.4s ease both}
+@keyframes dsSdoor{0.0%{opacity:1}3.723%{opacity:1}4.255%{opacity:0}20.213%{opacity:0}23.404%{opacity:1}}
+.sdoor{animation:dsSdoor 9.4s steps(1,end) both}
+@keyframes dsSpin{0%{transform:rotate(0)}100%{transform:rotate(360deg)}}
+.spin{animation:dsSpin .4s linear 2.3s 8, dsSpin .4s linear 8.3s 3}
+.sp3 .dscene-wrap{width:min(100vw,560px);height:min(60dvh,470px)}
+@media (prefers-reduced-motion:reduce){.dscene *{animation:none!important}.w1,.w2,.resident,.hopen,.rider{opacity:0}.rider{opacity:1}}
+.sp2 .sp-hero.full{gap:10px}.sp2 .sp-hero.full .dscene-wrap{width:min(100vw,560px);height:min(58dvh,470px);overflow:hidden;border-radius:0 0 28px 28px;-webkit-mask-image:none;mask-image:none}
+.sp2 .sp-hero.full .hero-art{display:none}
+.sp2 .sp-hero.full{align-self:start;justify-self:center;margin-top:0}.sp2 .sp-hero.full .dscene-wrap{height:min(64dvh,520px);border-radius:0 0 32px 32px}
+.sp2 .sp-hero.full .sp-word{margin-top:6px}

@@ -1,8 +1,10 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { HeroArt, useBrandName } from './Hero';
+import { HeroArt, useBrandName } from './Hero'; import DeliveryScene from './DeliveryScene';
 /** الافتتاح شغّال؟ (شاشة الدخول بتقراه عشان تستلم اللوجو ثابت من غير ما تعيد الأنيميشن) */
 export const introState = { active: false };
-const PLAY_MS = 2600; const MORPH_MS = 900; const WAIT_CAP = 7000;
+const FULL_MS = 9500; const PLAY_MS = 2600
+const dayKey = () => new Date().toISOString().slice(0, 10);
+const seenToday = () => { try { return localStorage.getItem('sahla-intro-day') === dayKey(); } catch { return false; } };; const MORPH_MS = 900; const WAIT_CAP = 12000;
 const SIZE = Math.round(Math.min(340, Math.max(230, (typeof window !== 'undefined' ? window.innerWidth : 390) * 0.84))); const SIZE_H = Math.round((SIZE * 600) / 564);
 /**
  * افتتاح سهلة: لوجو المصافحة (الحلقة تتقفل، الصندوق والفلوس يتبادلوا، السكوتر يمشي يمين ويختفي).
@@ -11,11 +13,11 @@ const SIZE = Math.round(Math.min(340, Math.max(230, (typeof window !== 'undefine
  */
 export default function Intro({ ready, onDone }: { ready: boolean; onDone: () => void }) {
   const rootRef = useRef<HTMLDivElement>(null); const iconRef = useRef<HTMLDivElement>(null);
-  const brand = useBrandName(); const reduce = useMemo(() => !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches, []);
+  const brand = useBrandName(); const full = useMemo(() => !seenToday() && !window.matchMedia?.('(prefers-reduced-motion: reduce)').matches, []); const reduce = useMemo(() => !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches, []);
   const [minDone, setMinDone] = useState(false); const [force, setForce] = useState(false); const [skip, setSkip] = useState(false); const [exit, setExit] = useState(false);
   useEffect(() => {
-    introState.active = true; document.documentElement.classList.add('intro-on');
-    const a = setTimeout(() => setMinDone(true), reduce ? 500 : PLAY_MS); const b = setTimeout(() => setForce(true), WAIT_CAP);
+    introState.active = true; try { localStorage.setItem('sahla-intro-day', dayKey()); } catch { /* storage may be disabled */ } document.documentElement.classList.add('intro-on');
+    const a = setTimeout(() => setMinDone(true), reduce ? 500 : (full ? FULL_MS : PLAY_MS)); const b = setTimeout(() => setForce(true), WAIT_CAP);
     return () => { clearTimeout(a); clearTimeout(b); introState.active = false; document.documentElement.classList.remove('intro-on'); };
   }, []);
   useEffect(() => { if (!exit && (skip || (minDone && (ready || force)))) setExit(true); }, [skip, minDone, ready, force, exit]);
@@ -29,7 +31,7 @@ export default function Intro({ ready, onDone }: { ready: boolean; onDone: () =>
   }, [exit]);
   return (<div ref={rootRef} className="sp sp2" role="img" aria-label={brand} onClick={() => setSkip(true)}>
     <div className="sp-bg" />
-    <div ref={iconRef} className="sp-hero"><HeroArt /><div className="sp-word">{brand}</div></div>
+    <div ref={iconRef} className={"sp-hero" + (full ? " full" : "")}>{full ? <div className="dscene-wrap"><DeliveryScene /></div> : <HeroArt />}<div className="sp-word">{brand}</div></div>
     <div className="sp-skip">{brand === 'سهلة' ? 'المس للتخطي' : 'Tap to skip'}</div>
   </div>);
 }
