@@ -1,0 +1,10 @@
+.dart_tool/
+build/
+.flutter-plugins
+.flutter-plugins-dependencies
+.packages
+pubspec.lock
+*.g.dart
+*.freezed.dart
+assets/fonts/*.ttf
+# مجلدات المنصات بتتولّد بـ tools/bootstrap_platforms.sh (ممكن تتحط في git بعد أول توليد)

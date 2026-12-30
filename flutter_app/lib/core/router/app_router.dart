@@ -1,0 +1,88 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+
+import 'package:sahla/core/localization/app_localizations.dart';
+import 'package:sahla/features/auth/presentation/auth_controller.dart';
+import 'package:sahla/features/auth/presentation/splash_login_screen.dart';
+import 'package:sahla/features/home/home_shell.dart';
+
+/// بيخلّي GoRouter يعيد التقييم لما حالة الجلسة تتغيّر.
+class _AuthRefresh extends ChangeNotifier {
+  _AuthRefresh(Ref ref) {
+    ref.listen<SessionState>(authControllerProvider, (SessionState? _, SessionState __) => notifyListeners());
+  }
+}
+
+CustomTransitionPage<void> _fadeSlideUp(GoRouterState s, Widget child) => CustomTransitionPage<void>(
+      key: s.pageKey,
+      child: child,
+      transitionDuration: const Duration(milliseconds: 500),
+      transitionsBuilder: (BuildContext c, Animation<double> a, Animation<double> _, Widget w) {
+        final curved = CurvedAnimation(parent: a, curve: Curves.easeOutCubic);
+        return FadeTransition(
+          opacity: curved,
+          child: SlideTransition(
+            position: Tween<Offset>(begin: const Offset(0, .06), end: Offset.zero).animate(curved),
+            child: w,
+          ),
+        );
+      },
+    );
+
+/// الراوتر مع حراس التوجيه: الجلسة ← الصلاحيات. (حراس النشاط/الشاشات بتتوسع في المراحل التالية.)
+final Provider<GoRouter> routerProvider = Provider<GoRouter>((Ref ref) {
+  final refresh = _AuthRefresh(ref);
+  ref.onDispose(refresh.dispose);
+
+  return GoRouter(
+    initialLocation: '/',
+    refreshListenable: refresh,
+    redirect: (BuildContext context, GoRouterState state) {
+      final s = ref.read(authControllerProvider);
+      final loc = state.matchedLocation;
+      if (s is SessionBooting) return loc == '/boot' ? null : '/boot';
+      final signedIn = s is SessionSignedIn;
+      if (!signedIn) return (loc == '/' || loc == '/discover') ? null : '/';
+      // مسجّل دخول: ما يفضلش على شاشة الدخول/التحميل
+      if (loc == '/' || loc == '/boot') return '/home';
+      return null;
+    },
+    routes: <RouteBase>[
+      GoRoute(path: '/boot', builder: (BuildContext c, GoRouterState s) => const _BootScreen()),
+      GoRoute(path: '/', builder: (BuildContext c, GoRouterState s) => const SplashLoginScreen()),
+      GoRoute(
+        path: '/home',
+        pageBuilder: (BuildContext c, GoRouterState s) => _fadeSlideUp(s, const HomeShell()),
+      ),
+      GoRoute(path: '/discover', builder: (BuildContext c, GoRouterState s) => const _DiscoverPlaceholder()),
+    ],
+  );
+});
+
+class _BootScreen extends StatelessWidget {
+  const _BootScreen();
+  @override
+  Widget build(BuildContext context) =>
+      const Scaffold(body: Center(child: CircularProgressIndicator()));
+}
+
+/// دليل المتاجر العام بيتبني كامل في المرحلة 6 (المتجر الإلكتروني) — الصفحة دي بتوضّح كده بدل ما الزر يبقى ميت.
+class _DiscoverPlaceholder extends StatelessWidget {
+  const _DiscoverPlaceholder();
+  @override
+  Widget build(BuildContext context) => Scaffold(
+        appBar: AppBar(title: Text(context.isArabic ? 'استكشاف المتاجر' : 'Explore stores')),
+        body: Center(
+          child: Padding(
+            padding: const EdgeInsets.all(24),
+            child: Text(
+              context.isArabic
+                  ? 'دليل المتاجر العام هيتفعّل في مرحلة المتجر الإلكتروني (المرحلة 6).'
+                  : 'The public store directory arrives with the e-commerce phase (phase 6).',
+              textAlign: TextAlign.center,
+            ),
+          ),
+        ),
+      );
+}

@@ -1,0 +1,117 @@
+name: sahla
+description: سهلة (Sahla) — كاشير ومتجر وERP في تطبيق واحد. Android / iOS / Windows.
+publish_to: 'none'
+version: 1.0.0+1
+
+environment:
+  sdk: '>=3.6.0 <4.0.0'
+  flutter: '>=3.27.0'
+
+# ملاحظة مهمة: الإصدارات هنا مكتوبة بدون القدرة على الوصول لـ pub.dev من بيئة التطوير اللي اتكتب فيها المشروع.
+# أول أمر بعد النسخ:  flutter pub get   ثم   flutter pub upgrade --major-versions   ثم   flutter analyze
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_localizations:
+    sdk: flutter
+
+  # الحالة والاعتماديات
+  flutter_riverpod: ^2.6.1
+  riverpod_annotation: ^2.6.1
+  freezed_annotation: ^2.4.4
+  json_annotation: ^4.9.0
+
+  # التوجيه
+  go_router: ^14.6.2
+
+  # Supabase
+  supabase_flutter: ^2.8.0
+
+  # التخزين المحلي والمزامنة بدون إنترنت
+  drift: ^2.22.1
+  sqlite3_flutter_libs: ^0.5.28
+  path_provider: ^2.1.5
+  path: ^1.9.0
+  flutter_secure_storage: ^9.2.2
+  shared_preferences: ^2.3.4
+  crypto: ^3.0.6
+  connectivity_plus: ^6.1.1
+
+  # الحركة والرسوم
+  rive: ^0.13.20
+  lottie: ^3.2.0
+  flutter_animate: ^4.5.2
+  flutter_svg: ^2.0.16
+
+  # الطباعة والباركود والأجهزة
+  printing: ^5.13.4
+  pdf: ^3.11.2
+  esc_pos_utils_plus: ^2.0.4
+  print_bluetooth_thermal: ^1.1.4
+  barcode_widget: ^2.0.4
+  mobile_scanner: ^6.0.2
+
+  # استيراد/تصدير وخرائط ورسوم بيانية
+  excel: ^4.0.6
+  file_picker: ^8.1.6
+  fl_chart: ^0.70.2
+  flutter_map: ^7.0.2
+  latlong2: ^0.9.1
+  geolocator: ^13.0.2
+
+  # عام
+  intl: ^0.19.0
+  url_launcher: ^6.3.1
+  uuid: ^4.5.1
+  collection: ^1.19.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^5.0.0
+  build_runner: ^2.4.13
+  freezed: ^2.5.7
+  json_serializable: ^6.9.0
+  riverpod_generator: ^2.6.2
+  drift_dev: ^2.22.1
+  flutter_native_splash: ^2.4.3
+  flutter_launcher_icons: ^0.14.2
+
+flutter:
+  uses-material-design: true
+  generate: false
+
+  assets:
+    - assets/images/
+    - assets/animations/
+
+  fonts:
+    # الخط بيتنزّل أول مرة بـ tools/fetch_fonts.sh (بيتشغّل تلقائيًا في الـ workflows) — IBM Plex Sans Arabic (SIL OFL).
+    - family: IBMPlexSansArabic
+      fonts:
+        - asset: assets/fonts/IBMPlexSansArabic-Regular.ttf
+          weight: 400
+        - asset: assets/fonts/IBMPlexSansArabic-Medium.ttf
+          weight: 500
+        - asset: assets/fonts/IBMPlexSansArabic-SemiBold.ttf
+          weight: 600
+        - asset: assets/fonts/IBMPlexSansArabic-Bold.ttf
+          weight: 700
+
+flutter_native_splash:
+  color: '#0E5B34'
+  color_dark: '#0A3D24'
+  android_12:
+    color: '#0E5B34'
+    color_dark: '#0A3D24'
+  fullscreen: true
+
+flutter_launcher_icons:
+  android: true
+  ios: true
+  windows:
+    generate: true
+    image_path: assets/images/app_icon.png
+    icon_size: 256
+  image_path: assets/images/app_icon.png
+  remove_alpha_ios: true
