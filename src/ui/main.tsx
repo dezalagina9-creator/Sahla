@@ -7,7 +7,7 @@ import { googleSignIn, appleSignIn, listenNativeAuth } from './oauth'; import { 
 import AppShell from './AppShell';
 
 
-import { HandshakeLogo } from './Logo'; import Intro from './Splash'; import { GI } from './icons';
+import { HandshakeLogo } from './Logo'; import Intro from './Splash'; import { HeroArt } from './Hero'; import { GI } from './icons';
 import Discover from './Discover';
 import { useT, useLang, setLang, startAutoTranslate } from './i18n';
 import { useAdmsBridge } from './bridge';
@@ -97,7 +97,7 @@ function Login({ onCtx, reset, onVisit, onNoInvite, initialMessage = '' }: { onC
   const goGoogle = async (apple = false) => { setMsg(''); setBusy(true); try { await (apple ? appleSignIn() : googleSignIn()); const { data } = await db().auth.getSession(); if (data.session?.user.email) onCtx(await loadContext(data.session.user.email)); } catch (e: any) { fail(e); } finally { setBusy(false); } };
   const goPw = async () => { setMsg(''); setBusy(true); try { onCtx(off ? await offlineLogin(email.trim(), pw) : await signIn(email.trim(), pw)); } catch (e: any) { fail(e); } finally { setBusy(false); } };
   if (forgot) return <Suspense fallback={<div className="card">جاري تحميل استعادة كلمة السر…</div>}><Forgot onBack={() => setForgot(false)} onCtx={onCtx} /></Suspense>;
-  return (<div className="login"><div className="login-top"><button type="button" className="visit-pill" onClick={onVisit}><GI k="eye" size={16} /><span>{t('زائر')}</span></button><span className="login-top-sp" /><LangBtn cls="" /><button type="button" className="langm-btn theme-ic" onClick={() => setTheme(v => v === 'light' ? 'dark' : 'light')} aria-label={theme === 'light' ? 'تفعيل الوضع الليلي' : 'تفعيل وضع النهار'}><span aria-hidden="true">{theme === 'light' ? '☾' : '☀'}</span></button></div><div className="login-screen-logo"><HandshakeLogo size={208} still brand /></div><form className="box" onSubmit={(e) => { e.preventDefault(); goPw(); }}>
+  return (<div className="login"><div className="login-top"><button type="button" className="visit-pill" onClick={onVisit}><GI k="eye" size={16} /><span>{t('زائر')}</span></button><span className="login-top-sp" /><LangBtn cls="" /><button type="button" className="langm-btn theme-ic" onClick={() => setTheme(v => v === 'light' ? 'dark' : 'light')} aria-label={theme === 'light' ? 'تفعيل الوضع الليلي' : 'تفعيل وضع النهار'}><span aria-hidden="true">{theme === 'light' ? '☾' : '☀'}</span></button></div><div className="login-hero"><HeroArt /></div><h1 className="login-h">{t('أهلاً بيك تاني')}</h1><p className="login-sub">{t('سجّل دخولك وكمّل شغلك')}</p><form className="box flat" onSubmit={(e) => { e.preventDefault(); goPw(); }}>
     <input dir="ltr" autoComplete="username" autoCapitalize="none" autoCorrect="off" placeholder={t('اسم المستخدم أو البريد الإلكتروني')} value={email} onChange={(e) => setEmail(e.target.value)} />
     <input type="password" autoComplete="current-password" placeholder={t('كلمة السر')} value={pw} onChange={(e) => setPw(e.target.value)} />
     <button className="pay" type="submit" disabled={busy || !email || !pw}>{busy ? '…' : t('تسجيل الدخول')}</button>
@@ -118,6 +118,14 @@ function AppInner({ onReady }: { onReady: () => void }) {
   const t = useT(); useLang();
   const [cfg, setCfg] = useState(!!loadCfg()); const [ctx, setCtx] = useState<Ctx | null>(null); const [tab, setTab] = useState(''); const [boot, setBoot] = useState(true); const [authIssue, setAuthIssue] = useState(''); const [guest, setGuest] = useState<Guest | null>(null); const [gScan, setGScan] = useState(false); const [noInv, setNoInv] = useState(false); const [view, setView] = useState<'login' | 'delivery'>('login'); const [dcode, setDcode] = useState<string | null>(() => new URLSearchParams(location.search).get('order')); const [visit, setVisit] = useState(false); const [work, setWork] = useState(false);
   const openOrder = (c: string) => { pushBack(() => { setDcode(null); const u = new URL(location.href); u.searchParams.delete('order'); history.replaceState(null, '', u.toString()); }); const u = new URL(location.href); u.searchParams.set('order', c); history.replaceState(null, '', u.toString()); setDcode(c); };
+  // أحداث عامة من القائمة الجانبية: «ادخل» و«الدليل» من أي صفحة
+  useEffect(() => {
+    const clearUrl = () => { const u = new URL(location.href); ['store', 'branch', 'order', 'payment_return'].forEach((k) => u.searchParams.delete(k)); history.replaceState(null, '', u.toString()); };
+    const login = () => { clearBack(); clearUrl(); setDcode(null); setGuest(null); setGScan(false); setNoInv(false); setVisit(false); setView('login'); if (ctx) setWork(true); };
+    const home = () => { clearBack(); clearUrl(); setDcode(null); setGuest(null); setGScan(false); setWork(false); if (!ctx) setVisit(true); };
+    window.addEventListener('sahla:login', login); window.addEventListener('sahla:home', home);
+    return () => { window.removeEventListener('sahla:login', login); window.removeEventListener('sahla:home', home); };
+  }, [ctx]);
   useEffect(() => { (async () => { try { if (cfg && navigator.onLine) { const { data } = await db().auth.getSession(); if (data.session?.user.email) setCtx(await loadContext(data.session.user.email)); } } catch (e: any) { if (e?.message === 'NO_INVITE') setNoInv(true); else setAuthIssue(String(e?.message || 'تعذر استكمال تسجيل الدخول بعد الرجوع من مزود الحساب.')); } setBoot(false); })(); }, [cfg]);
   useEffect(() => listenNativeAuth(async () => {
     try { const { data } = await db().auth.getSession(); if (data.session?.user.email) setCtx(await loadContext(data.session.user.email)); }

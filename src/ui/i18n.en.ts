@@ -737,6 +737,8 @@ export const EN_MORE: Record<string, string> = {
 "اسم المستخدم (الإيميل)": "Username (email)",
 "تسجيل الدخول": "Sign in",
 "تسجيل الدخول بجوجل": "Sign in with Google",
+"أهلاً بيك تاني": "Welcome back",
+"سجّل دخولك وكمّل شغلك": "Sign in to pick up where you left off",
 "تسجيل الدخول بـ Apple": "Sign in with Apple",
 "تسجيل الخروج": "Sign out",
 "متأكد إنك عايز تخرج من حسابك؟": "Are you sure you want to sign out?",

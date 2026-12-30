@@ -1,8 +1,8 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { HandshakeLogo } from './Logo';
+import { HeroArt, useBrandName } from './Hero';
 /** الافتتاح شغّال؟ (شاشة الدخول بتقراه عشان تستلم اللوجو ثابت من غير ما تعيد الأنيميشن) */
 export const introState = { active: false };
-const PLAY_MS = 5300; const MORPH_MS = 900; const WAIT_CAP = 7000;
+const PLAY_MS = 2600; const MORPH_MS = 900; const WAIT_CAP = 7000;
 const SIZE = Math.round(Math.min(340, Math.max(230, (typeof window !== 'undefined' ? window.innerWidth : 390) * 0.84))); const SIZE_H = Math.round((SIZE * 600) / 564);
 /**
  * افتتاح سهلة: لوجو المصافحة (الحلقة تتقفل، الصندوق والفلوس يتبادلوا، السكوتر يمشي يمين ويختفي).
@@ -11,7 +11,7 @@ const SIZE = Math.round(Math.min(340, Math.max(230, (typeof window !== 'undefine
  */
 export default function Intro({ ready, onDone }: { ready: boolean; onDone: () => void }) {
   const rootRef = useRef<HTMLDivElement>(null); const iconRef = useRef<HTMLDivElement>(null);
-  const reduce = useMemo(() => !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches, []);
+  const brand = useBrandName(); const reduce = useMemo(() => !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches, []);
   const [minDone, setMinDone] = useState(false); const [force, setForce] = useState(false); const [skip, setSkip] = useState(false); const [exit, setExit] = useState(false);
   useEffect(() => {
     introState.active = true; document.documentElement.classList.add('intro-on');
@@ -27,9 +27,9 @@ export default function Intro({ ready, onDone }: { ready: boolean; onDone: () =>
     else requestAnimationFrame(() => { el.style.transform = 'scale(.8)'; el.style.opacity = '0'; });
     const id = setTimeout(onDone, dur + 40); return () => clearTimeout(id);
   }, [exit]);
-  return (<div ref={rootRef} className="sp" role="img" aria-label="سهلة" onClick={() => setSkip(true)}>
+  return (<div ref={rootRef} className="sp sp2" role="img" aria-label={brand} onClick={() => setSkip(true)}>
     <div className="sp-bg" />
-    <div ref={iconRef} className="sp-icon" style={{ width: SIZE, height: SIZE_H }}><HandshakeLogo size={SIZE} /></div>
-    <div className="sp-skip">المس للتخطي</div>
+    <div ref={iconRef} className="sp-hero"><HeroArt /><div className="sp-word">{brand}</div></div>
+    <div className="sp-skip">{brand === 'سهلة' ? 'المس للتخطي' : 'Tap to skip'}</div>
   </div>);
 }
