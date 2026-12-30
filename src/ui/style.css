@@ -924,3 +924,10 @@ input:focus,select:focus,textarea:focus{background:#fff;border-color:transparent
 .role-card{display:flex;flex-direction:column;align-items:flex-start;gap:4px;text-align:start;min-height:76px;padding:14px 16px;border-radius:18px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
 .role-card b{font-size:18px}.role-card small{color:var(--ink2)}
 .role-card:active{background:var(--soft)}
+/* شاشة البيع: بحث + كروت منتجات (ضغطة تضيف للفاتورة) */
+.pos-search{min-height:48px;border-radius:14px;background:var(--soft);border:1px solid transparent}
+.pos-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px;max-height:38dvh;overflow-y:auto;padding:2px}
+.pos-prod{display:flex;flex-direction:column;align-items:flex-start;gap:4px;padding:10px;border-radius:16px;background:var(--card);border:1px solid var(--line);color:var(--ink);text-align:start;min-height:112px}
+.pos-prod:active{background:var(--soft)}.pos-prod b{font-size:14px;line-height:1.35}.pos-prod em{margin-top:auto;font-style:normal;font-weight:800;color:var(--petrol)}
+.pos-ph{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;background:var(--soft);color:var(--petrol);font-weight:800}
+:root[data-theme="dark"] .pos-prod{background:#1a1d27;border-color:#2a2c36;color:#f4f1ef}:root[data-theme="dark"] .pos-ph{background:#242836}
