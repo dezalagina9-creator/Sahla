@@ -25,3 +25,16 @@ export const localSubState = (s: LocalSubIn, nowMs: number, lastSeenMs: number |
   if (nowMs >= end) return { state: 'expired', days_left: 0, clock: false };
   return { state: s.state, days_left: Math.ceil((end - nowMs) / 86400000), clock: false };
 };
+
+/** ===== تسعير المديولات (بالدولار، سنت) =====
+ *  كل مديول 5$ شهريًا، والمتجر 5$ سنويًا. الفرع الإضافي بنسبة خصم يحددها السوبر أدمن. */
+export const MODULE_PRICE_CENTS = 500; export const STORE_YEAR_CENTS = 500;
+export interface PlanIn { modules: number; months: number; extraBranches: number; branchDiscountPct: number; store: boolean; modulePriceCents?: number; storeYearCents?: number }
+export interface PlanOut { perMonth: number; modulesTotal: number; storeTotal: number; total: number; branchFactor: number }
+export const planTotal = (p: PlanIn): PlanOut => {
+  const n = Math.max(0, Math.floor(p.modules)); const months = Math.max(1, Math.min(24, Math.floor(p.months))); const eb = Math.max(0, Math.floor(p.extraBranches)); const d = Math.min(100, Math.max(0, p.branchDiscountPct));
+  const mp = Math.round(p.modulePriceCents ?? MODULE_PRICE_CENTS); const sp = Math.round(p.storeYearCents ?? STORE_YEAR_CENTS);
+  const branchFactor = 1 + eb * (1 - d / 100); const perMonth = Math.round(n * mp * branchFactor);
+  const modulesTotal = perMonth * months; const storeTotal = p.store ? Math.round(sp * Math.max(1, Math.ceil(months / 12)) * branchFactor) : 0;
+  return { perMonth, modulesTotal, storeTotal, total: modulesTotal + storeTotal, branchFactor };
+};

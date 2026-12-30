@@ -913,3 +913,10 @@ input:focus,select:focus,textarea:focus{background:#fff;border-color:transparent
 .sf-branch{padding:2px 10px;border-radius:99px;background:rgba(255,255,255,.2);text-shadow:none}
 .sf-content-frame{margin-top:-14px;position:relative;z-index:1}
 .ip-custom{width:100%;min-height:52px;border-radius:16px;font-weight:800;font-size:16px}
+/* طبق حيّ: اللي بتختاره بيظهر على الطبق */
+.bld-plate{position:relative;width:min(72vw,260px);aspect-ratio:1;margin:8px auto 12px;border-radius:50%;background:var(--soft);box-shadow:inset 0 0 0 8px var(--card),0 10px 28px rgba(20,33,61,.16);overflow:hidden}
+.bld-plate-base{position:absolute;inset:10%;width:80%;height:80%;border-radius:50%;object-fit:cover;display:grid;place-items:center;background:var(--card);color:var(--petrol);font-size:54px;font-weight:800}
+.bld-top{position:absolute;width:30%;height:30%;margin:-15% 0 0 -15%;border-radius:50%;overflow:hidden;display:grid;place-items:center;background:var(--card);color:var(--petrol);font-weight:800;box-shadow:0 3px 10px rgba(0,0,0,.25);animation:bldPop .28s cubic-bezier(.2,1.4,.4,1) both;transition:left .3s,top .3s}
+.bld-top img{width:100%;height:100%;object-fit:cover}
+@keyframes bldPop{from{transform:scale(0)}to{transform:scale(1)}}
+@media (prefers-reduced-motion:reduce){.bld-top{animation:none}}

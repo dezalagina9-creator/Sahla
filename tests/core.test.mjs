@@ -385,3 +385,11 @@ test('accounting module is selectable by the super admin and included for accoun
   assert.ok(C.screensForBusiness(C.defaultScreens('accountant'), 'retail', [], ['accounting']).includes('acc_transfers'));
   assert.ok(!C.screensForBusiness(C.defaultScreens('accountant'), 'retail', [], ['reports']).includes('acc_expenses'));
 });
+
+test('planTotal: مديولات + متجر + خصم الفروع', () => {
+  assert.equal(C.planTotal({ modules: 3, months: 1, extraBranches: 0, branchDiscountPct: 0, store: false }).total, 1500);
+  assert.equal(C.planTotal({ modules: 2, months: 3, extraBranches: 0, branchDiscountPct: 0, store: true }).total, 3000 + 500);
+  const x = C.planTotal({ modules: 2, months: 1, extraBranches: 2, branchDiscountPct: 50, store: false }); assert.equal(x.perMonth, 2000); assert.equal(x.branchFactor, 2);
+  assert.equal(C.planTotal({ modules: 1, months: 1, extraBranches: 1, branchDiscountPct: 100, store: false }).total, 500);
+  assert.equal(C.planTotal({ modules: 0, months: 99, extraBranches: -3, branchDiscountPct: 500, store: false }).total, 0);
+});

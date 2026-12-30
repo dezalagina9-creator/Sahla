@@ -1,6 +1,6 @@
-import { useT } from './i18n';
+import { useT, useLang } from './i18n';
 import { useState } from 'react';
-import { fmt, subBanner, subscriptionAmount } from '../core';
+import { fmt, subBanner, subscriptionAmount, planTotal, MODULES } from '../core';
 import { db } from './cloud';
 import { setMyPassword, hasOfflinePassword, rememberUsername, type Ctx } from './session';
 import { useEffect } from 'react';
@@ -31,6 +31,7 @@ export default function Account({ ctx, onDeleted, onRefresh }: { ctx: Ctx; onDel
         <input dir="ltr" placeholder="رقم عملية التحويل / المرجع" value={ref} onChange={(e) => setRef(e.target.value)} /><input placeholder="ملاحظة (اختياري)" value={note} onChange={(e) => setNote(e.target.value)} />
         <button className="pay" disabled={!ref.trim()} onClick={send}>أرسلت التحويل</button>
         {wa && <div className="row"><a className="pay" style={{ textDecoration: 'none', padding: '10px 14px' }} href={waLink(`عايز أدفع اشتراك ${ctx.tenantCode || ''} (${months} شهر)`)} target="_blank" rel="noreferrer">ادفع / تواصل معانا على واتساب</a></div>}</> : <p>الاشتراك بيديره صاحب العمل.</p>}</div>}
+    {sub && isOwner && <ModulePlan ctx={ctx} sub={sub} onSent={onRefresh} />}
     {msg && <div className="msg">{msg}</div>}
     {isOwner && wa && <div className="card"><h3>تغيير نوع النشاط</h3><p>تغيير النشاط بيمسح كل البيانات القديمة، وبيتم عن طريق الدعم.</p><a href={waLink(`عايز أغيّر نوع النشاط لـ ${ctx.tenantCode || ''}`)} target="_blank" rel="noreferrer">اطلب التغيير على واتساب</a></div>}
     <div className="card"><h3>حذف الحساب</h3><p>حذف حسابك نهائي. لو انت صاحب العمل الوحيد، الشركة هتتوقف.</p>
@@ -55,4 +56,20 @@ function RadiusCard() {
   const t = useT(); const get = () => { try { return localStorage.getItem('nv_radius') || '10'; } catch { return '10'; } }; const [v, setV] = useState(get());
   const set = (x: string) => { setV(x); try { localStorage.setItem('nv_radius', x); } catch { /* ignore */ } };
   return (<div className="card"><b>{t('محيط البحث عن المحلات')}</b><small> {t('بيتطبق على البحث في دليل المحلات حواليك.')}</small><div className="row">{['1', '3', '5', '10', '25', 'all'].map((k) => <button key={k} type="button" className={v === k ? 'on' : ''} onClick={() => set(k)}>{k === 'all' ? t('الكل') : k + ' ' + t('كم')}</button>)}</div></div>);
+}
+
+/** اختيار المديولات اللي محتاجها بس: كل مديول 5$ شهريًا والمتجر 5$ سنويًا، والفرع الإضافي بخصم من السوبر أدمن */
+function ModulePlan({ ctx, sub, onSent }: { ctx: Ctx; sub: any; onSent: () => void }) {
+  const ar = useLang() === 'ar'; const mods = MODULES.filter((m) => m.key !== 'settings' && m.key !== 'surveillance');
+  const [pick, setPick] = useState<string[]>([]); const [store, setStore] = useState(true); const [months, setMonths] = useState(1); const [ref, setRef] = useState(''); const [msg, setMsg] = useState('');
+  const extra = Math.max(0, (sub.active_branches || ctx.branches.length || 1) - 1); const r = planTotal({ modules: pick.length, months, extraBranches: extra, branchDiscountPct: Number(sub.branch_discount_pct || 0), store });
+  const usd = (c: number) => '$' + (c / 100).toFixed(2); const tog = (k: string) => setPick((x) => (x.includes(k) ? x.filter((y) => y !== k) : [...x, k]));
+  const send = async () => { setMsg(''); const note = (ar ? 'مديولات: ' : 'Modules: ') + pick.join(',') + (store ? ' + store' : '') + ' | ' + usd(r.total); const { error } = await db().rpc('nv_request_payment', { p_months: months, p_reference: ref, p_note: note }); if (error) return setMsg(error.message === 'reference_required' ? (ar ? 'اكتب رقم عملية التحويل' : 'Enter the transfer reference') : error.message); setRef(''); setMsg(ar ? 'اتبعت طلبك وهيتفعّل بعد مراجعة التحويل.' : 'Request sent. It activates after the transfer is verified.'); onSent(); };
+  return (<div className="card"><h3>{ar ? 'اختار المديولات اللي محتاجها' : 'Choose the modules you need'}</h3><p>{ar ? 'كل مديول 5 دولار شهريًا، والمتجر 5 دولار سنويًا. اختار اللي تحتاجه بس.' : 'Each module is $5/month and the store is $5/year. Pick only what you need.'}</p>
+    <div className="cards">{mods.map((m) => <label key={m.key} className={'bigcard' + (pick.includes(m.key) ? ' on' : '')}><input type="checkbox" checked={pick.includes(m.key)} onChange={() => tog(m.key)} /><b>{m.name}</b></label>)}</div>
+    <label className="row"><input type="checkbox" checked={store} onChange={(e) => setStore(e.target.checked)} /><span>{ar ? 'المتجر (سنوي)' : 'Online store (yearly)'}</span></label>
+    <div className="row">{[1, 3, 6, 12].map((m) => <button key={m} type="button" className={months === m ? 'on' : ''} onClick={() => setMonths(m)}>{m} {ar ? 'شهر' : 'mo'}</button>)}</div>
+    <div className="card"><div className="row"><span>{ar ? 'المديولات (شهريًا)' : 'Modules / month'}</span><b>{usd(r.perMonth)}</b></div>{extra > 0 && <small>{ar ? `${extra} فرع إضافي بخصم ${sub.branch_discount_pct || 0}%` : `${extra} extra branches, ${sub.branch_discount_pct || 0}% off`}</small>}<div className="row"><span>{ar ? 'الإجمالي' : 'Total'}</span><b>{usd(r.total)}</b></div></div>
+    <input dir="ltr" placeholder={ar ? 'رقم عملية التحويل' : 'Transfer reference'} value={ref} onChange={(e) => setRef(e.target.value)} />
+    <button className="pay" disabled={(!pick.length && !store) || !ref.trim()} onClick={send}>{ar ? 'أرسلت التحويل' : 'I sent the transfer'}</button>{msg && <div className="msg">{msg}</div>}</div>);
 }

@@ -1,3 +1,4 @@
+import { SideMenu, VisitorNav } from './SideMenu';
 import { getPosition, geoError } from './geo';
 import { lazy, Suspense, useEffect, useState, type ReactNode } from 'react';
 import { DIR_SECTIONS, searchActivities, fmtKm, normalizeStore, type PubCategory, type DirSection } from '../core';
@@ -53,7 +54,7 @@ function RadiusBar({ radius, setRadius }: { radius: number | null; setRadius: (r
 function Shell({ title, onBack, right, children }: { title: string; onBack?: () => void; right?: ReactNode; children: ReactNode }) {
   const dir = navDir; useEffect(() => { navDir = 'fwd'; }, []);
   useEffect(() => { window.scrollTo(0, 0); }, [title]);
-  return (<div className="dpage"><div className="dbox" key={title} data-nav={dir}><div className="dhead">{!onBack && <Mark size={36} />}{onBack && <button type="button" className="dback" onClick={onBack} aria-label="رجوع"><GI k="chevron" size={20} /></button>}<h3>{title}</h3>{right && <div className="dright">{right}</div>}</div>{children}</div></div>);
+  return (<div className="dpage has-vnav"><div className="dbox" key={title} data-nav={dir}><div className="dhead">{!onBack && <Mark size={36} />}{onBack && <button type="button" className="dback" onClick={onBack} aria-label="رجوع"><GI k="chevron" size={20} /></button>}<h3>{title}</h3>{right && <div className="dright">{right}</div>}<SideMenu /></div>{children}</div><VisitorNav onSearch={() => { const el = document.querySelector<HTMLInputElement>('.dpage input[type=search],.dpage input[type=text]'); if (el) { el.scrollIntoView({ block: 'center' }); el.focus(); } else window.scrollTo({ top: 0, behavior: 'smooth' }); }} /></div>);
 }
 function List({ cat, acts, q0, title, tone, pos, locMsg, locate, radius, setRadius, onBack, onPick }: { cat: PubCategory | null; acts: string[] | null; q0: string; title: string; tone?: string; pos: { lat: number; lng: number } | null; locMsg: string; locate: () => void; radius: number | null; setRadius: (r: number | null) => void; onBack: () => void; onPick: (id: string) => void }) {
   const ar = useLang() === 'ar'; const [rows, setRows] = useState<Item[]>([]); const [q, setQ] = useState(q0); const [more, setMore] = useState(false); const [busy, setBusy] = useState(true); const [err, setErr] = useState(''); const [onlyDeliver, setOnlyDeliver] = useState(false);
