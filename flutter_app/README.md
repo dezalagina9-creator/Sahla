@@ -20,4 +20,8 @@ flutter run -d windows              # أو -d <device>
 لو حطيت ملف Rive اسمه `assets/animations/sahla_intro.riv` (State Machine اسمها `Main` ومدخل رقمي `mode`: 0 هادي، 1 بيتحقق، 2 نجاح) هيشتغل بدل المشهد المرسوم بالكود.
 
 ## المراحل
-1 (دي) التأسيس + الدخول + البناء · 2 المحاسبة + Drift/المزامنة · 3 الكاشير · 4 المخازن · 5 الأنشطة · 6 المتجر · 7 الموارد البشرية + الإكسل · 8 المنصة + الراوتر النهائي.
+1 ✔ التأسيس + الدخول + البناء · 2 ✔ المحاسبة + Drift/المزامنة (الكود مكتوب، لسه ما اتبنّاش) · 3 الكاشير · 4 المخازن · 5 الأنشطة · 6 المتجر · 7 الموارد البشرية + الإكسل · 8 المنصة + الراوتر النهائي.
+
+## توليد الكود
+- `app_database.g.dart` (Drift) بيتولّد بـ `dart run build_runner build --delete-conflicting-outputs` (بيتشغّل تلقائيًا في `bootstrap_platforms.sh`).
+- `screens.dart` مولّد من الويب: `ESBUILD=<path> node flutter_app/tools/gen_screens.mjs`.

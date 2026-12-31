@@ -1,9 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import 'package:sahla/core/localization/app_localizations.dart';
 import 'package:sahla/core/logic/permissions.dart';
 import 'package:sahla/core/logic/subscription.dart';
+import 'package:sahla/core/storage/local_store.dart';
+import 'package:sahla/features/auth/domain/session_access.dart';
 import 'package:sahla/features/auth/presentation/auth_controller.dart';
 
 /// وجهة ما بعد الدخول في المرحلة 1: بيأكد الجلسة والشركة والفرع والصلاحيات والاشتراك.
@@ -24,6 +27,15 @@ class HomeShell extends ConsumerWidget {
       appBar: AppBar(
         title: Text(context.tr('سهلة')),
         actions: <Widget>[
+          ref.watch(pendingSyncCountProvider).maybeWhen(
+                data: (int n) => n == 0
+                    ? const SizedBox.shrink()
+                    : Padding(
+                        padding: const EdgeInsetsDirectional.only(end: 4),
+                        child: Chip(avatar: const Icon(Icons.sync, size: 16), label: Text('$n')),
+                      ),
+                orElse: () => const SizedBox.shrink(),
+              ),
           IconButton(
             tooltip: context.tr('خروج'),
             onPressed: () => ref.read(authControllerProvider.notifier).signOut(),
@@ -32,6 +44,15 @@ class HomeShell extends ConsumerWidget {
         ],
       ),
       body: ListView(padding: const EdgeInsets.all(16), children: <Widget>[
+        Wrap(spacing: 12, runSpacing: 12, children: <Widget>[
+          if (c.allowed.any((String k) => k.startsWith('acc_')))
+            _Tile(icon: Icons.account_balance_outlined, label: context.tr('المحاسبة العامة'), onTap: () => context.push('/accounting')),
+          if (c.canOpen('debts'))
+            _Tile(icon: Icons.handshake_outlined, label: context.tr('الديون (الآجل)'), onTap: () => context.push('/debts')),
+          if (c.allowed.any((String k) => k.startsWith('rep_')))
+            _Tile(icon: Icons.bar_chart_outlined, label: context.tr('التقارير'), onTap: () => context.push('/reports')),
+        ]),
+        const SizedBox(height: 16),
         if (c.offline) const Card(child: ListTile(leading: Icon(Icons.cloud_off), title: Text('Offline'))),
         if (banner != SubBanner.none)
           Card(
@@ -56,4 +77,30 @@ class HomeShell extends ConsumerWidget {
       ]),
     );
   }
+}
+
+class _Tile extends StatelessWidget {
+  const _Tile({required this.icon, required this.label, required this.onTap});
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => SizedBox(
+        width: 150,
+        height: 110,
+        child: Card(
+          elevation: 0,
+          clipBehavior: Clip.antiAlias,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18), side: BorderSide(color: Theme.of(context).dividerColor)),
+          child: InkWell(
+            onTap: onTap,
+            child: Column(mainAxisAlignment: MainAxisAlignment.center, children: <Widget>[
+              Icon(icon, size: 30, color: Theme.of(context).colorScheme.primary),
+              const SizedBox(height: 8),
+              Padding(padding: const EdgeInsets.symmetric(horizontal: 8), child: Text(label, textAlign: TextAlign.center, style: const TextStyle(fontWeight: FontWeight.w600))),
+            ]),
+          ),
+        ),
+      );
 }

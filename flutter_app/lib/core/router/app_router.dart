@@ -3,9 +3,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import 'package:sahla/core/localization/app_localizations.dart';
+import 'package:sahla/features/accounting/presentation/accounting_screen.dart';
+import 'package:sahla/features/accounting/presentation/debts_screen.dart';
+import 'package:sahla/features/auth/domain/session_access.dart';
 import 'package:sahla/features/auth/presentation/auth_controller.dart';
 import 'package:sahla/features/auth/presentation/splash_login_screen.dart';
 import 'package:sahla/features/home/home_shell.dart';
+import 'package:sahla/features/reports/presentation/reports_screen.dart';
 
 /// بيخلّي GoRouter يعيد التقييم لما حالة الجلسة تتغيّر.
 class _AuthRefresh extends ChangeNotifier {
@@ -31,6 +35,13 @@ CustomTransitionPage<void> _fadeSlideUp(GoRouterState s, Widget child) => Custom
     );
 
 /// الراوتر مع حراس التوجيه: الجلسة ← الصلاحيات. (حراس النشاط/الشاشات بتتوسع في المراحل التالية.)
+/// المسار ← الشاشات اللي أي واحدة منها تكفي لفتحه.
+const Map<String, List<String>> _screenGuards = <String, List<String>>{
+  '/accounting': <String>['acc_accounts', 'acc_journals', 'acc_expenses', 'acc_transfers', 'acc_trial_balance', 'acc_profit_loss', 'acc_balance_sheet'],
+  '/debts': <String>['debts'],
+  '/reports': <String>['rep_sales', 'rep_returns', 'rep_damage', 'rep_stock', 'rep_shifts'],
+};
+
 final Provider<GoRouter> routerProvider = Provider<GoRouter>((Ref ref) {
   final refresh = _AuthRefresh(ref);
   ref.onDispose(refresh.dispose);
@@ -46,6 +57,11 @@ final Provider<GoRouter> routerProvider = Provider<GoRouter>((Ref ref) {
       if (!signedIn) return (loc == '/' || loc == '/discover') ? null : '/';
       // مسجّل دخول: ما يفضلش على شاشة الدخول/التحميل
       if (loc == '/' || loc == '/boot') return '/home';
+      // حارس الشاشات: لازم الصلاحية + المديول مفعّل
+      if (s is SessionSignedIn) {
+        final need = _screenGuards[loc];
+        if (need != null && !need.any(s.ctx.canOpen)) return '/home';
+      }
       return null;
     },
     routes: <RouteBase>[
@@ -55,6 +71,9 @@ final Provider<GoRouter> routerProvider = Provider<GoRouter>((Ref ref) {
         path: '/home',
         pageBuilder: (BuildContext c, GoRouterState s) => _fadeSlideUp(s, const HomeShell()),
       ),
+      GoRoute(path: '/accounting', builder: (BuildContext c, GoRouterState s) => AccountingScreen(initial: s.uri.queryParameters['s'])),
+      GoRoute(path: '/debts', builder: (BuildContext c, GoRouterState s) => const DebtsScreen()),
+      GoRoute(path: '/reports', builder: (BuildContext c, GoRouterState s) => const ReportsScreen()),
       GoRoute(path: '/discover', builder: (BuildContext c, GoRouterState s) => const _DiscoverPlaceholder()),
     ],
   );

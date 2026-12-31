@@ -87,3 +87,9 @@ class AuthController extends StateNotifier<SessionState> {
 final StateNotifierProvider<AuthController, SessionState> authControllerProvider =
     StateNotifierProvider<AuthController, SessionState>(
         (Ref ref) => AuthController(ref.watch(authRepositoryProvider)));
+
+/// سياق المستخدم الحالي (null لو مش مسجّل دخول) — للشاشات اللي بتحتاج العملة والفروع والصلاحيات.
+final Provider<SessionContext?> sessionContextProvider = Provider<SessionContext?>((Ref ref) {
+  final s = ref.watch(authControllerProvider);
+  return s is SessionSignedIn ? s.ctx : null;
+});

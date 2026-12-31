@@ -61,6 +61,9 @@ plistlib.dump(d, open(p, 'wb'))
 PY
 fi
 
+# كود Drift المولّد (app_database.g.dart)
+dart run build_runner build --delete-conflicting-outputs >/dev/null
+
 # أيقونات التطبيق وشاشة الإقلاع الأصلية (ألوان مطابقة لأول إطار في التطبيق)
 dart run flutter_launcher_icons >/dev/null
 dart run flutter_native_splash:create >/dev/null

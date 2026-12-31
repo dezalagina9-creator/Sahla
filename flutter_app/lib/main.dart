@@ -8,6 +8,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sahla/core/localization/app_localizations.dart';
 import 'package:sahla/core/network/supabase_service.dart';
 import 'package:sahla/core/router/app_router.dart';
+import 'package:sahla/core/storage/local_store.dart';
+import 'package:sahla/core/sync/sync_engine.dart';
 import 'package:sahla/core/theme/app_theme.dart';
 
 Future<void> main() async {
@@ -27,6 +29,8 @@ class SahlaApp extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final locale = ref.watch(localeProvider);
     final router = ref.watch(routerProvider);
+    // محرك المزامنة بيشتغل طول عمر التطبيق (بيبعت الطابور لما النت يرجع)
+    ref.watch(_syncBootProvider);
     return MaterialApp.router(
       title: 'Sahla',
       debugShowCheckedModeBanner: false,
@@ -45,3 +49,9 @@ class SahlaApp extends ConsumerWidget {
     );
   }
 }
+
+final Provider<bool> _syncBootProvider = Provider<bool>((Ref ref) {
+  ref.watch(appDatabaseProvider);
+  ref.read(syncEngineProvider).start();
+  return true;
+});
