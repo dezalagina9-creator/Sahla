@@ -73,6 +73,12 @@ class AppDatabase extends _$AppDatabase {
   Future<void> kvRemove(String key) =>
       (delete(kvEntries)..where(($KvEntriesTable t) => t.k.equals(key))).go();
 
+  /// كل القيم اللي مفتاحها يبدأ بـ prefix (مثلاً `inv:` و`rcpt:` لفواتير الجهاز).
+  Future<List<({String k, String v})>> kvPrefix(String prefix) async {
+    final rows = await (select(kvEntries)..where(($KvEntriesTable t) => t.k.like('$prefix%'))).get();
+    return rows.map((KvRow r) => (k: r.k, v: r.v)).toList();
+  }
+
   // ---------------------------------------------------------------- outbox
   OutboxItem _toItem(OutboxRow r) => OutboxItem(
         id: r.id,

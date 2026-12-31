@@ -55,6 +55,28 @@ class LocalStore {
 
   Future<void> saveCustomers(List<Map<String, dynamic>> l) => _set('customers', l);
 
+  /// قيمة JSON عامة بمفتاح (للفواتير المحلية `inv:`/`rcpt:` وإعدادات الأجهزة).
+  Future<Map<String, dynamic>?> getMap(String k) async {
+    final m = await _get<Map<dynamic, dynamic>>(k);
+    return m?.cast<String, dynamic>();
+  }
+
+  Future<void> setMap(String k, Map<String, dynamic> v) => _set(k, v);
+
+  Future<List<MapEntry<String, Map<String, dynamic>>>> mapsByPrefix(String prefix) async {
+    final rows = await db.kvPrefix(prefix);
+    final out = <MapEntry<String, Map<String, dynamic>>>[];
+    for (final r in rows) {
+      try {
+        out.add(MapEntry<String, Map<String, dynamic>>(r.k, (jsonDecode(r.v) as Map<dynamic, dynamic>).cast<String, dynamic>()));
+      } catch (_) {}
+    }
+    return out;
+  }
+
+  /// عدد الورديات اللي اتفتحت على الجهاز (لرقم الوردية في الفاتورة).
+  Future<int> shiftCount() async => (await db.kvPrefix('seq:')).length;
+
   // ------------------------------------------------------------ outbox
   Future<int> pendingCount() async => (await db.outboxItems()).length;
 

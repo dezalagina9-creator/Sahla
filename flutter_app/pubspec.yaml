@@ -49,6 +49,7 @@ dependencies:
   esc_pos_utils_plus: ^2.0.4
   print_bluetooth_thermal: ^1.1.4
   barcode_widget: ^2.0.4
+  barcode: ^2.2.8
   mobile_scanner: ^6.0.2
 
   # استيراد/تصدير وخرائط ورسوم بيانية

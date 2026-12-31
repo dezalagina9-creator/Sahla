@@ -45,6 +45,14 @@ class HomeShell extends ConsumerWidget {
       ),
       body: ListView(padding: const EdgeInsets.all(16), children: <Widget>[
         Wrap(spacing: 12, runSpacing: 12, children: <Widget>[
+          if (c.canOpen('pos') && can(c.role, Perm.sell))
+            _Tile(icon: Icons.point_of_sale, label: context.tr('الكاشير'), onTap: () => context.push('/pos')),
+          if (c.canOpen('invoices'))
+            _Tile(icon: Icons.receipt_long_outlined, label: context.tr('سجل الفواتير'), onTap: () => context.push('/invoices')),
+          if (c.canOpen('barcode_print'))
+            _Tile(icon: Icons.qr_code_2, label: context.tr('طباعة الباركود'), onTap: () => context.push('/barcode-print')),
+          if (c.canOpen('hardware'))
+            _Tile(icon: Icons.print_outlined, label: context.tr('الأجهزة والطابعات'), onTap: () => context.push('/hardware')),
           if (c.allowed.any((String k) => k.startsWith('acc_')))
             _Tile(icon: Icons.account_balance_outlined, label: context.tr('المحاسبة العامة'), onTap: () => context.push('/accounting')),
           if (c.canOpen('debts'))
