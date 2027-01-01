@@ -5,6 +5,15 @@ import 'package:go_router/go_router.dart';
 import 'package:sahla/core/localization/app_localizations.dart';
 import 'package:sahla/features/accounting/presentation/accounting_screen.dart';
 import 'package:sahla/features/accounting/presentation/debts_screen.dart';
+import 'package:sahla/features/activities/presentation/driver_screen.dart';
+import 'package:sahla/features/activities/presentation/maintenance_screen.dart';
+import 'package:sahla/features/activities/presentation/manufacturing_screen.dart';
+import 'package:sahla/features/activities/presentation/projects_screen.dart';
+import 'package:sahla/features/activities/presentation/restaurant_delivery_screen.dart';
+import 'package:sahla/features/activities/presentation/restaurant_menu_screen.dart';
+import 'package:sahla/features/activities/presentation/restaurant_orders_screen.dart';
+import 'package:sahla/features/activities/presentation/restaurant_tables_screen.dart';
+import 'package:sahla/features/activities/presentation/services_screens.dart';
 import 'package:sahla/features/auth/domain/session_access.dart';
 import 'package:sahla/features/auth/presentation/auth_controller.dart';
 import 'package:sahla/features/auth/presentation/splash_login_screen.dart';
@@ -53,6 +62,17 @@ const Map<String, List<String>> _screenGuards = <String, List<String>>{
   '/invoices': <String>['invoices'],
   '/barcode-print': <String>['barcode_print'],
   '/hardware': <String>['hardware'],
+  '/rs-orders': <String>['rs_orders'],
+  '/rs-menu': <String>['rs_menu'],
+  '/rs-tables': <String>['rs_tables'],
+  '/rs-delivery': <String>['rs_delivery'],
+  '/driver': <String>['rs_driver'],
+  '/manufacturing': <String>['manufacturing', 'manufacturing_bom'],
+  '/maintenance': <String>['maintenance_assets', 'maintenance_orders'],
+  '/svc-bookings': <String>['svc_bookings'],
+  '/svc-clients': <String>['svc_clients'],
+  '/svc-services': <String>['svc_services'],
+  '/projects': <String>['ct_projects'],
   '/warehouses': <String>['warehouses'],
   '/stock': <String>['stock'],
   '/stocktake': <String>['stocktake'],
@@ -98,6 +118,17 @@ final Provider<GoRouter> routerProvider = Provider<GoRouter>((Ref ref) {
       GoRoute(path: '/invoices', builder: (BuildContext c, GoRouterState s) => const InvoicesScreen()),
       GoRoute(path: '/barcode-print', builder: (BuildContext c, GoRouterState s) => const BarcodePrintScreen()),
       GoRoute(path: '/hardware', builder: (BuildContext c, GoRouterState s) => const HardwareScreen()),
+      GoRoute(path: '/rs-orders', builder: (BuildContext c, GoRouterState s) => const RestaurantOrdersScreen()),
+      GoRoute(path: '/rs-menu', builder: (BuildContext c, GoRouterState s) => const RestaurantMenuScreen()),
+      GoRoute(path: '/rs-tables', builder: (BuildContext c, GoRouterState s) => const RestaurantTablesScreen()),
+      GoRoute(path: '/rs-delivery', builder: (BuildContext c, GoRouterState s) => const RestaurantDeliveryScreen()),
+      GoRoute(path: '/driver', builder: (BuildContext c, GoRouterState s) => const DriverScreen()),
+      GoRoute(path: '/manufacturing', builder: (BuildContext c, GoRouterState s) => ManufacturingScreen(initialBoms: s.uri.queryParameters['s'] == 'bom')),
+      GoRoute(path: '/maintenance', builder: (BuildContext c, GoRouterState s) => MaintenanceScreen(initialAssets: s.uri.queryParameters['s'] == 'assets')),
+      GoRoute(path: '/svc-bookings', builder: (BuildContext c, GoRouterState s) => const SvcBookingsScreen()),
+      GoRoute(path: '/svc-clients', builder: (BuildContext c, GoRouterState s) => const SvcClientsScreen()),
+      GoRoute(path: '/svc-services', builder: (BuildContext c, GoRouterState s) => const SvcServicesScreen()),
+      GoRoute(path: '/projects', builder: (BuildContext c, GoRouterState s) => const ProjectsScreen()),
       GoRoute(path: '/warehouses', builder: (BuildContext c, GoRouterState s) => const WarehousesScreen()),
       GoRoute(path: '/stock', builder: (BuildContext c, GoRouterState s) => const StockScreen()),
       GoRoute(path: '/stocktake', builder: (BuildContext c, GoRouterState s) => const StocktakeScreen()),

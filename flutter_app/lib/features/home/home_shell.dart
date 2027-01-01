@@ -63,6 +63,32 @@ class HomeShell extends ConsumerWidget {
             _Tile(icon: Icons.category_outlined, label: context.tr('الأصناف'), onTap: () => context.push('/products')),
           if (c.canOpen('parties'))
             _Tile(icon: Icons.groups_outlined, label: context.tr('العملاء والموردين'), onTap: () => context.push('/parties')),
+          if (c.canOpen('rs_orders'))
+            _Tile(icon: Icons.restaurant_menu, label: context.tr('الطلبات والمطبخ'), onTap: () => context.push('/rs-orders')),
+          if (c.canOpen('rs_menu'))
+            _Tile(icon: Icons.menu_book_outlined, label: context.tr('المنيو'), onTap: () => context.push('/rs-menu')),
+          if (c.canOpen('rs_tables'))
+            _Tile(icon: Icons.table_restaurant_outlined, label: context.tr('الطاولات و QR'), onTap: () => context.push('/rs-tables')),
+          if (c.canOpen('rs_delivery'))
+            _Tile(icon: Icons.map_outlined, label: context.tr('التوصيل'), onTap: () => context.push('/rs-delivery')),
+          if (c.canOpen('rs_driver'))
+            _Tile(icon: Icons.two_wheeler, label: context.tr('الطيار'), onTap: () => context.push('/driver')),
+          if (c.canOpen('manufacturing'))
+            _Tile(icon: Icons.precision_manufacturing_outlined, label: context.tr('أوامر الإنتاج'), onTap: () => context.push('/manufacturing')),
+          if (c.canOpen('manufacturing_bom'))
+            _Tile(icon: Icons.account_tree_outlined, label: context.tr('قوائم المواد'), onTap: () => context.push('/manufacturing?s=bom')),
+          if (c.canOpen('maintenance_orders'))
+            _Tile(icon: Icons.build_outlined, label: context.tr('أوامر الصيانة'), onTap: () => context.push('/maintenance')),
+          if (c.canOpen('maintenance_assets'))
+            _Tile(icon: Icons.devices_other_outlined, label: context.tr('الأصول والمعدات'), onTap: () => context.push('/maintenance?s=assets')),
+          if (c.canOpen('svc_bookings'))
+            _Tile(icon: Icons.event_available_outlined, label: context.tr('الحجوزات'), onTap: () => context.push('/svc-bookings')),
+          if (c.canOpen('svc_clients'))
+            _Tile(icon: Icons.contacts_outlined, label: context.tr('عملاء الخدمات'), onTap: () => context.push('/svc-clients')),
+          if (c.canOpen('svc_services'))
+            _Tile(icon: Icons.room_service_outlined, label: context.tr('الخدمات والأسعار'), onTap: () => context.push('/svc-services')),
+          if (c.canOpen('ct_projects'))
+            _Tile(icon: Icons.engineering_outlined, label: context.tr('المشاريع'), onTap: () => context.push('/projects')),
           if (c.canOpen('barcode_print'))
             _Tile(icon: Icons.qr_code_2, label: context.tr('طباعة الباركود'), onTap: () => context.push('/barcode-print')),
           if (c.canOpen('hardware'))
