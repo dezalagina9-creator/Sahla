@@ -8,6 +8,7 @@ import 'package:sahla/core/logic/subscription.dart';
 import 'package:sahla/core/storage/local_store.dart';
 import 'package:sahla/features/auth/domain/session_access.dart';
 import 'package:sahla/features/auth/presentation/auth_controller.dart';
+import 'package:sahla/features/inventory/presentation/low_stock_alert.dart';
 
 /// وجهة ما بعد الدخول في المرحلة 1: بيأكد الجلسة والشركة والفرع والصلاحيات والاشتراك.
 /// شاشات النشاط الفعلية بتتوصل هنا في المراحل 2–8 عن طريق app_router.dart.
@@ -44,11 +45,24 @@ class HomeShell extends ConsumerWidget {
         ],
       ),
       body: ListView(padding: const EdgeInsets.all(16), children: <Widget>[
+        if (c.canOpen('pur_orders') && !c.offline) LowStockGate(tenantId: c.profile.tenantId, prefs: ref.read(sharedPrefsProvider)),
         Wrap(spacing: 12, runSpacing: 12, children: <Widget>[
           if (c.canOpen('pos') && can(c.role, Perm.sell))
             _Tile(icon: Icons.point_of_sale, label: context.tr('الكاشير'), onTap: () => context.push('/pos')),
           if (c.canOpen('invoices'))
             _Tile(icon: Icons.receipt_long_outlined, label: context.tr('سجل الفواتير'), onTap: () => context.push('/invoices')),
+          if (c.canOpen('stock'))
+            _Tile(icon: Icons.inventory_2_outlined, label: context.tr('أرصدة المخزون'), onTap: () => context.push('/stock')),
+          if (c.canOpen('warehouses'))
+            _Tile(icon: Icons.warehouse_outlined, label: context.tr('المخازن'), onTap: () => context.push('/warehouses')),
+          if (c.canOpen('stocktake'))
+            _Tile(icon: Icons.fact_check_outlined, label: context.tr('الجرد'), onTap: () => context.push('/stocktake')),
+          if (c.canOpen('pur_orders'))
+            _Tile(icon: Icons.shopping_cart_checkout, label: context.tr('المشتريات والنواقص'), onTap: () => context.push('/purchasing')),
+          if (c.canOpen('products'))
+            _Tile(icon: Icons.category_outlined, label: context.tr('الأصناف'), onTap: () => context.push('/products')),
+          if (c.canOpen('parties'))
+            _Tile(icon: Icons.groups_outlined, label: context.tr('العملاء والموردين'), onTap: () => context.push('/parties')),
           if (c.canOpen('barcode_print'))
             _Tile(icon: Icons.qr_code_2, label: context.tr('طباعة الباركود'), onTap: () => context.push('/barcode-print')),
           if (c.canOpen('hardware'))

@@ -10,6 +10,12 @@ import 'package:sahla/features/auth/presentation/auth_controller.dart';
 import 'package:sahla/features/auth/presentation/splash_login_screen.dart';
 import 'package:sahla/features/home/home_shell.dart';
 import 'package:sahla/features/reports/presentation/reports_screen.dart';
+import 'package:sahla/features/inventory/presentation/parties_screen.dart';
+import 'package:sahla/features/inventory/presentation/products_screen.dart';
+import 'package:sahla/features/inventory/presentation/purchasing_screen.dart';
+import 'package:sahla/features/inventory/presentation/stock_screen.dart';
+import 'package:sahla/features/inventory/presentation/stocktake_screen.dart';
+import 'package:sahla/features/inventory/presentation/warehouses_screen.dart';
 import 'package:sahla/features/pos/presentation/barcode_print_screen.dart';
 import 'package:sahla/features/pos/presentation/hardware_screen.dart';
 import 'package:sahla/features/pos/presentation/invoices_screen.dart';
@@ -47,6 +53,12 @@ const Map<String, List<String>> _screenGuards = <String, List<String>>{
   '/invoices': <String>['invoices'],
   '/barcode-print': <String>['barcode_print'],
   '/hardware': <String>['hardware'],
+  '/warehouses': <String>['warehouses'],
+  '/stock': <String>['stock'],
+  '/stocktake': <String>['stocktake'],
+  '/purchasing': <String>['pur_orders'],
+  '/products': <String>['products'],
+  '/parties': <String>['parties'],
   '/reports': <String>['rep_sales', 'rep_returns', 'rep_damage', 'rep_stock', 'rep_shifts'],
 };
 
@@ -86,6 +98,12 @@ final Provider<GoRouter> routerProvider = Provider<GoRouter>((Ref ref) {
       GoRoute(path: '/invoices', builder: (BuildContext c, GoRouterState s) => const InvoicesScreen()),
       GoRoute(path: '/barcode-print', builder: (BuildContext c, GoRouterState s) => const BarcodePrintScreen()),
       GoRoute(path: '/hardware', builder: (BuildContext c, GoRouterState s) => const HardwareScreen()),
+      GoRoute(path: '/warehouses', builder: (BuildContext c, GoRouterState s) => const WarehousesScreen()),
+      GoRoute(path: '/stock', builder: (BuildContext c, GoRouterState s) => const StockScreen()),
+      GoRoute(path: '/stocktake', builder: (BuildContext c, GoRouterState s) => const StocktakeScreen()),
+      GoRoute(path: '/purchasing', builder: (BuildContext c, GoRouterState s) => const PurchasingScreen()),
+      GoRoute(path: '/products', builder: (BuildContext c, GoRouterState s) => const ProductsScreen()),
+      GoRoute(path: '/parties', builder: (BuildContext c, GoRouterState s) => const PartiesScreen()),
       GoRoute(path: '/discover', builder: (BuildContext c, GoRouterState s) => const _DiscoverPlaceholder()),
     ],
   );
