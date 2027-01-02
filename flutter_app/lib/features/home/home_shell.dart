@@ -45,7 +45,7 @@ class HomeShell extends ConsumerWidget {
         ],
       ),
       body: ListView(padding: const EdgeInsets.all(16), children: <Widget>[
-        if (c.canOpen('pur_orders') && !c.offline) LowStockGate(tenantId: c.profile.tenantId, prefs: ref.read(sharedPrefsProvider)),
+        if (c.canOpen('pur_orders') && !c.offline && c.profile.tenantId != null) LowStockGate(tenantId: c.profile.tenantId!, prefs: ref.read(sharedPrefsProvider)),
         Wrap(spacing: 12, runSpacing: 12, children: <Widget>[
           if (c.canOpen('pos') && can(c.role, Perm.sell))
             _Tile(icon: Icons.point_of_sale, label: context.tr('الكاشير'), onTap: () => context.push('/pos')),

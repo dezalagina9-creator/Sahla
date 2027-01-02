@@ -11,7 +11,7 @@ class ProductIndex {
   String name(String id) => byId[id]?.name ?? id.substring(0, id.length < 8 ? id.length : 8);
 }
 
-final FutureProvider<ProductIndex> productIndexProvider = FutureProvider.autoDispose<ProductIndex>((Ref ref) async {
+final AutoDisposeFutureProvider<ProductIndex> productIndexProvider = FutureProvider.autoDispose<ProductIndex>((Ref ref) async {
   final List<Product> ps = (await ref.watch(appDatabaseProvider).allProducts()).map(Product.fromJson).toList();
   return ProductIndex(<String, Product>{for (final Product p in ps) for (final String b in p.barcodes) b: p}, <String, Product>{for (final Product p in ps) p.id: p});
 });

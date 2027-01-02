@@ -50,7 +50,7 @@ class _CameraScannerState extends State<CameraScanner> {
             if (v != null && v.isNotEmpty) widget.onCode(v);
           }
         },
-        errorBuilder: (BuildContext c, MobileScannerException e) => Center(child: Text(context.tr('تعذر فتح الكاميرا. اسمح بالصلاحية من إعدادات الجهاز.'))),
+        errorBuilder: (BuildContext c, MobileScannerException e, Widget? child) => Center(child: Text(context.tr('تعذر فتح الكاميرا. اسمح بالصلاحية من إعدادات الجهاز.'))),
       ),
       PositionedDirectional(
         top: 8,

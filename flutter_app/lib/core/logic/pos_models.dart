@@ -49,7 +49,7 @@ class Product {
         name: '${j['name'] ?? ''}',
         price: (j['price'] as num? ?? 0).toInt(),
         cost: (j['cost'] as num?)?.toInt(),
-        taxRate: (j['taxRate'] ?? j['tax_rate'] as num? ?? 0).toDouble(),
+        taxRate: ((j['taxRate'] ?? j['tax_rate'] ?? 0) as num).toDouble(),
         unit: '${j['unit'] ?? ''}',
         barcodes: ((j['barcodes'] as List<dynamic>?) ?? const <dynamic>[]).map((dynamic e) => '$e').toList(),
         trackBatches: (j['trackBatches'] ?? j['track_batches']) == true,

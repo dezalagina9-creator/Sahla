@@ -305,6 +305,7 @@ class AuthRepository {
 
   Future<void> _rememberPassword(String email, String password, {String? username}) async {
     final old = await _readPin();
+    final Object? prevUser = (old != null && old['email'] == email) ? old['username'] : null;
     final salt = newSalt();
     await _secure.write(
       key: _pinKey,
@@ -312,7 +313,7 @@ class AuthRepository {
         'email': email,
         'salt': salt,
         'hash': hashPin(password, salt),
-        'username': username ?? (old?['email'] == email ? old?['username'] : null),
+        'username': username ?? prevUser,
       }),
     );
   }

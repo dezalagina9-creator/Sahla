@@ -9,6 +9,7 @@ import 'package:sahla/core/logic/money.dart';
 import 'package:sahla/core/widgets/common.dart';
 import 'package:sahla/features/activities/data/activity_repository.dart';
 import 'package:sahla/features/activities/presentation/act_common.dart';
+import 'package:sahla/features/auth/domain/session_access.dart';
 import 'package:sahla/features/auth/domain/session_context.dart';
 import 'package:sahla/features/auth/presentation/auth_controller.dart';
 

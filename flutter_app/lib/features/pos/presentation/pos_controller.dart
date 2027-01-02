@@ -317,7 +317,10 @@ class PosController extends StateNotifier<PosState> {
 
   Future<void> loadReturnInvoice(String id) async {
     state = state.copyWith(returnInvoiceId: id, returnLines: const <ReturnLine>[], returnQty: const <String, double>{}, cart: const Cart(), pays: const <Payment>[], chosen: const <ChosenReturn>[]);
-    if (id.isEmpty) return state = state.copyWith(custId: '');
+    if (id.isEmpty) {
+      state = state.copyWith(custId: '');
+      return;
+    }
     _say('جاري تحميل تفاصيل الفاتورة الأصلية…');
     try {
       final r = await repo.loadReturnLines(id, state.branchId);
