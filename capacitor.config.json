@@ -1,8 +1,0 @@
-{
-  "appId": "com.nodeva.one",
-  "appName": "Sahla",
-  "webDir": "dist",
-  "server": {
-    "androidScheme": "https"
-  }
-}
