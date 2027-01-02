@@ -2,6 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import 'package:sahla/core/logic/permissions.dart';
+import 'package:sahla/features/admin/presentation/account_screen.dart';
+import 'package:sahla/features/admin/presentation/owner_settings_screen.dart';
+import 'package:sahla/features/admin/presentation/platform_admin_screen.dart';
+import 'package:sahla/features/messaging/presentation/customer_messages_screen.dart';
+import 'package:sahla/features/surveillance/presentation/surveillance_screen.dart';
 import 'package:sahla/core/localization/app_localizations.dart';
 import 'package:sahla/features/accounting/presentation/accounting_screen.dart';
 import 'package:sahla/features/accounting/presentation/debts_screen.dart';
@@ -95,6 +101,9 @@ const Map<String, List<String>> _screenGuards = <String, List<String>>{
   '/import-customers': <String>['parties'],
   '/import-suppliers': <String>['parties'],
   '/import-balances': <String>['parties'],
+  '/owner-settings': <String>['owner_settings'],
+  '/messages': <String>['customer_messages'],
+  '/surveillance': <String>['surveillance'],
   '/warehouses': <String>['warehouses'],
   '/stock': <String>['stock'],
   '/stocktake': <String>['stocktake'],
@@ -123,6 +132,7 @@ final Provider<GoRouter> routerProvider = Provider<GoRouter>((Ref ref) {
       if (s is SessionSignedIn) {
         final need = _screenGuards[loc];
         if (need != null && !need.any(s.ctx.canOpen)) return '/home';
+        if (loc == '/platform' && s.ctx.profile.role != Role.superAdmin) return '/home';
       }
       return null;
     },
@@ -167,6 +177,11 @@ final Provider<GoRouter> routerProvider = Provider<GoRouter>((Ref ref) {
       GoRoute(path: '/import-customers', builder: (BuildContext c, GoRouterState s) => const ExcelImportScreen(schemaId: 'customers')),
       GoRoute(path: '/import-suppliers', builder: (BuildContext c, GoRouterState s) => const ExcelImportScreen(schemaId: 'suppliers')),
       GoRoute(path: '/import-balances', builder: (BuildContext c, GoRouterState s) => const ExcelImportScreen(schemaId: 'opening_balances')),
+      GoRoute(path: '/account', builder: (BuildContext c, GoRouterState s) => const AccountScreen()),
+      GoRoute(path: '/owner-settings', builder: (BuildContext c, GoRouterState s) => const OwnerSettingsScreen()),
+      GoRoute(path: '/messages', builder: (BuildContext c, GoRouterState s) => const CustomerMessagesScreen()),
+      GoRoute(path: '/surveillance', builder: (BuildContext c, GoRouterState s) => const SurveillanceScreen()),
+      GoRoute(path: '/platform', builder: (BuildContext c, GoRouterState s) => const PlatformAdminScreen()),
       GoRoute(path: '/shop', builder: (BuildContext c, GoRouterState s) => const ShopEntryScreen()),
       GoRoute(path: '/warehouses', builder: (BuildContext c, GoRouterState s) => const WarehousesScreen()),
       GoRoute(path: '/stock', builder: (BuildContext c, GoRouterState s) => const StockScreen()),

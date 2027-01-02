@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
-# بيولّد مجلدات android / ios / windows (لو مش موجودة) ويطبّق إعدادات سهلة عليها:
+# بيولّد مجلدات android / ios (لو مش موجودة) ويطبّق إعدادات سهلة عليها:
 # معرّف التطبيق com.nodeva.one (نفس التثبيتات الحالية)، الصلاحيات، رابط العودة من جوجل، minSdk 23.
-# التشغيل من مجلد flutter_app:  bash tools/bootstrap_platforms.sh   (بيجهّز المنصات التلاتة دايمًا)
+# التشغيل من مجلد flutter_app:  bash tools/bootstrap_platforms.sh   (بيجهّز المنصتين دايمًا)
 set -euo pipefail
 cd "$(dirname "$0")/.."
-PLATFORMS="android ios windows"
+PLATFORMS="android ios"
 CSV=$(echo "$PLATFORMS" | tr ' ' ',')
 
 flutter create --project-name sahla --org com.nodeva --platforms "$CSV" --no-overwrite . >/dev/null

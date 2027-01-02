@@ -70,6 +70,16 @@ class AuthController extends StateNotifier<SessionState> {
     state = SessionSignedIn(c);
   }
 
+  /// إعادة تحميل سياق الجلسة من السيرفر (بعد تغيير مديولات/أنشطة/فروع).
+  Future<void> reload() async {
+    final s = _repo.currentSession;
+    if (s == null) return;
+    try {
+      final c = await _repo.loadContext(s.user.email ?? '');
+      state = SessionSignedIn(c);
+    } catch (_) {/* نكمل بالسياق الحالي */}
+  }
+
   Future<void> signOut() async {
     await _repo.signOut();
     state = const SessionSignedOut();

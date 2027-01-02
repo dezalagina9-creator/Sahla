@@ -1,15 +1,15 @@
 # سهلة (Sahla) — نسخة Flutter
 
-Android + iOS + Windows (تطبيق أصلي، بدون Electron وبدون ويب). نفس مشروع Supabase ونفس الجداول والـ RPC.
+Android + iOS فقط (تطبيق أصلي). ويندوز بتطبيق .NET 8 + WPF منفصل. نفس مشروع Supabase ونفس الجداول والـ RPC.
 
 ## التشغيل لأول مرة
 ```bash
 cd flutter_app
 flutter pub get
-bash tools/bootstrap_platforms.sh   # يولّد android/ios/windows + الخط + الأيقونات + شاشة الإقلاع
+bash tools/bootstrap_platforms.sh   # يولّد android/ios + الخط + الأيقونات + شاشة الإقلاع
 flutter pub get
 flutter analyze && flutter test
-flutter run -d windows              # أو -d <device>
+flutter run -d <device>
 ```
 إعدادات الاتصال (الرابط والمفتاح العام anon فقط) في `lib/core/config/app_config.dart`، وتتغيّر بـ `--dart-define=SUPABASE_URL=... --dart-define=SUPABASE_KEY=...`.
 

@@ -112,6 +112,15 @@ class HomeShell extends ConsumerWidget {
             _Tile(icon: Icons.request_quote_outlined, label: context.tr('السلف والمكافآت'), onTap: () => context.push('/hr-benefits')),
           if (c.canOpen('hr_leaves'))
             _Tile(icon: Icons.beach_access_outlined, label: context.tr('الإجازات'), onTap: () => context.push('/hr-leaves')),
+          if (c.canOpen('customer_messages'))
+            _Tile(icon: Icons.forum_outlined, label: context.tr('رسائل العملاء'), onTap: () => context.push('/messages')),
+          if (c.canOpen('surveillance'))
+            _Tile(icon: Icons.videocam_outlined, label: context.tr('الرقابة الذكية'), onTap: () => context.push('/surveillance')),
+          if (c.canOpen('owner_settings'))
+            _Tile(icon: Icons.tune, label: context.tr('إعدادات النشاط'), onTap: () => context.push('/owner-settings')),
+          _Tile(icon: Icons.manage_accounts_outlined, label: context.tr('حسابي والاشتراك'), onTap: () => context.push('/account')),
+          if (c.profile.role == Role.superAdmin)
+            _Tile(icon: Icons.admin_panel_settings_outlined, label: context.tr('لوحة المنصة'), onTap: () => context.push('/platform')),
           if (c.canOpen('barcode_print'))
             _Tile(icon: Icons.qr_code_2, label: context.tr('طباعة الباركود'), onTap: () => context.push('/barcode-print')),
           if (c.canOpen('hardware'))
