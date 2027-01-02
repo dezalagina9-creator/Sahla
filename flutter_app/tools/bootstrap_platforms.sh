@@ -11,7 +11,7 @@ flutter create --project-name sahla --org com.nodeva --platforms "$CSV" --no-ove
 bash tools/fetch_fonts.sh
 
 if echo "$PLATFORMS" | grep -qw android; then
-  GR=$(ls android/app/build.gradle.kts android/app/build.gradle 2>/dev/null | head -1)
+  GR=$( (ls android/app/build.gradle.kts android/app/build.gradle 2>/dev/null || true) | head -1)
   sed -i -E 's/applicationId = "[^"]+"/applicationId = "com.nodeva.one"/; s/applicationId "[^"]+"/applicationId "com.nodeva.one"/' "$GR"
   sed -i -E 's/minSdk = flutter\.minSdkVersion/minSdk = 23/; s/minSdkVersion flutter\.minSdkVersion/minSdkVersion 23/' "$GR"
   M=android/app/src/main/AndroidManifest.xml
