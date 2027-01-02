@@ -62,7 +62,7 @@ PY
 fi
 
 # كود Drift المولّد (app_database.g.dart)
-dart run build_runner build --delete-conflicting-outputs >/dev/null
+timeout 900 dart run build_runner build --delete-conflicting-outputs
 
 # أيقونات التطبيق وشاشة الإقلاع الأصلية (ألوان مطابقة لأول إطار في التطبيق)
 dart run flutter_launcher_icons >/dev/null
