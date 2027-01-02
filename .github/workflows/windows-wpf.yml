@@ -14,6 +14,6 @@ jobs:
       - run: dotnet restore Sahla.sln
       - run: dotnet build Sahla.sln -c Release --no-restore
       - run: dotnet test tests/Sahla.Tests/Sahla.Tests.csproj -c Release --no-build
-      - run: dotnet publish src/Sahla.Desktop/Sahla.Desktop.csproj -c Release -r win-x64 --self-contained false -o ../../artifacts/sahla
+      - run: dotnet publish src/Sahla.Desktop/Sahla.Desktop.csproj -c Release -r win-x64 --self-contained false -o artifacts/sahla
       - uses: actions/upload-artifact@v4
-        with: { name: sahla-windows, path: windows_app/../artifacts/sahla }
+        with: { name: sahla-windows, path: windows_app/artifacts/sahla }
