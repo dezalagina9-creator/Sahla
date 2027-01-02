@@ -9,6 +9,9 @@ import 'package:sahla/features/activities/presentation/driver_screen.dart';
 import 'package:sahla/features/activities/presentation/maintenance_screen.dart';
 import 'package:sahla/features/activities/presentation/manufacturing_screen.dart';
 import 'package:sahla/features/activities/presentation/projects_screen.dart';
+import 'package:sahla/features/hr/presentation/excel_import_screen.dart';
+import 'package:sahla/features/hr/presentation/hr_extras_screen.dart';
+import 'package:sahla/features/hr/presentation/hr_screens.dart';
 import 'package:sahla/features/store/presentation/customer_store_screen.dart';
 import 'package:sahla/features/store/presentation/store_admin_screens.dart';
 import 'package:sahla/features/store/presentation/store_orders_screen.dart';
@@ -81,6 +84,17 @@ const Map<String, List<String>> _screenGuards = <String, List<String>>{
   '/store-dashboard': <String>['store_dashboard'],
   '/shipping': <String>['shipping_companies'],
   '/pay-settings': <String>['pay_settings'],
+  '/employees': <String>['hr_employees'],
+  '/att-devices': <String>['hr_devices'],
+  '/attendance': <String>['hr_attendance'],
+  '/payroll': <String>['hr_payroll'],
+  '/hr-benefits': <String>['hr_benefits'],
+  '/hr-leaves': <String>['hr_leaves'],
+  '/import-employees': <String>['hr_employees'],
+  '/import-products': <String>['products'],
+  '/import-customers': <String>['parties'],
+  '/import-suppliers': <String>['parties'],
+  '/import-balances': <String>['parties'],
   '/warehouses': <String>['warehouses'],
   '/stock': <String>['stock'],
   '/stocktake': <String>['stocktake'],
@@ -142,6 +156,17 @@ final Provider<GoRouter> routerProvider = Provider<GoRouter>((Ref ref) {
       GoRoute(path: '/store-dashboard', builder: (BuildContext c, GoRouterState s) => const StoreDashboardScreen()),
       GoRoute(path: '/shipping', builder: (BuildContext c, GoRouterState s) => const ShippingCompaniesScreen()),
       GoRoute(path: '/pay-settings', builder: (BuildContext c, GoRouterState s) => const PaymentSettingsScreen()),
+      GoRoute(path: '/employees', builder: (BuildContext c, GoRouterState s) => const EmployeesScreen()),
+      GoRoute(path: '/att-devices', builder: (BuildContext c, GoRouterState s) => const AttDevicesScreen()),
+      GoRoute(path: '/attendance', builder: (BuildContext c, GoRouterState s) => const AttendanceScreen()),
+      GoRoute(path: '/payroll', builder: (BuildContext c, GoRouterState s) => const PayrollScreen()),
+      GoRoute(path: '/hr-benefits', builder: (BuildContext c, GoRouterState s) => const HrExtrasScreen(benefits: true)),
+      GoRoute(path: '/hr-leaves', builder: (BuildContext c, GoRouterState s) => const HrExtrasScreen(benefits: false)),
+      GoRoute(path: '/import-employees', builder: (BuildContext c, GoRouterState s) => const ExcelImportScreen(schemaId: 'employees')),
+      GoRoute(path: '/import-products', builder: (BuildContext c, GoRouterState s) => const ExcelImportScreen(schemaId: 'products')),
+      GoRoute(path: '/import-customers', builder: (BuildContext c, GoRouterState s) => const ExcelImportScreen(schemaId: 'customers')),
+      GoRoute(path: '/import-suppliers', builder: (BuildContext c, GoRouterState s) => const ExcelImportScreen(schemaId: 'suppliers')),
+      GoRoute(path: '/import-balances', builder: (BuildContext c, GoRouterState s) => const ExcelImportScreen(schemaId: 'opening_balances')),
       GoRoute(path: '/shop', builder: (BuildContext c, GoRouterState s) => const ShopEntryScreen()),
       GoRoute(path: '/warehouses', builder: (BuildContext c, GoRouterState s) => const WarehousesScreen()),
       GoRoute(path: '/stock', builder: (BuildContext c, GoRouterState s) => const StockScreen()),

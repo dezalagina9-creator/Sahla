@@ -100,6 +100,18 @@ class HomeShell extends ConsumerWidget {
           if (c.canOpen('pay_settings'))
             _Tile(icon: Icons.account_balance_outlined, label: context.tr('إعدادات الدفع'), onTap: () => context.push('/pay-settings')),
           _Tile(icon: Icons.shopping_cart_outlined, label: context.tr('تسوّق من متجر'), onTap: () => context.push('/shop')),
+          if (c.canOpen('hr_employees'))
+            _Tile(icon: Icons.badge_outlined, label: context.tr('الموظفين'), onTap: () => context.push('/employees')),
+          if (c.canOpen('hr_devices'))
+            _Tile(icon: Icons.fingerprint, label: context.tr('أجهزة البصمة'), onTap: () => context.push('/att-devices')),
+          if (c.canOpen('hr_attendance'))
+            _Tile(icon: Icons.event_note_outlined, label: context.tr('سجل الحضور'), onTap: () => context.push('/attendance')),
+          if (c.canOpen('hr_payroll'))
+            _Tile(icon: Icons.payments_outlined, label: context.tr('الرواتب'), onTap: () => context.push('/payroll')),
+          if (c.canOpen('hr_benefits'))
+            _Tile(icon: Icons.request_quote_outlined, label: context.tr('السلف والمكافآت'), onTap: () => context.push('/hr-benefits')),
+          if (c.canOpen('hr_leaves'))
+            _Tile(icon: Icons.beach_access_outlined, label: context.tr('الإجازات'), onTap: () => context.push('/hr-leaves')),
           if (c.canOpen('barcode_print'))
             _Tile(icon: Icons.qr_code_2, label: context.tr('طباعة الباركود'), onTap: () => context.push('/barcode-print')),
           if (c.canOpen('hardware'))

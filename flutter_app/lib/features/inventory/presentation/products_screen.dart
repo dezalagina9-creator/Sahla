@@ -4,6 +4,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import 'package:sahla/core/localization/app_localizations.dart';
 import 'package:sahla/core/logic/barcode.dart';
@@ -183,7 +184,7 @@ class _ProductsScreenState extends ConsumerState<ProductsScreen> {
     final String q = _t('q').toLowerCase();
     final List<Map<String, dynamic>> shown = _rows.where((Map<String, dynamic> r) => q.isEmpty || '${r['name']}'.toLowerCase().contains(q) || '${r['sku']}'.toLowerCase().contains(q)).toList();
     return Scaffold(
-      appBar: AppBar(title: Text(context.tr('الأصناف'))),
+      appBar: AppBar(title: Text(context.tr('الأصناف')), actions: <Widget>[IconButton(tooltip: context.tr('استيراد إكسل'), icon: const Icon(Icons.upload_file), onPressed: () => context.push('/import-products'))]),
       body: _loading
           ? const Center(child: CircularProgressIndicator())
           : ListView(padding: const EdgeInsets.all(14), children: <Widget>[

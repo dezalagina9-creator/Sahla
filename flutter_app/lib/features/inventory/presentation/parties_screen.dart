@@ -3,6 +3,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import 'package:sahla/core/localization/app_localizations.dart';
 import 'package:sahla/core/logic/money.dart';
@@ -100,7 +101,7 @@ class _PartiesScreenState extends ConsumerState<PartiesScreen> {
     final List<Map<String, dynamic>> shown = _rows.where((Map<String, dynamic> r) => q.isEmpty || '${r['name']}'.toLowerCase().contains(q) || '${r['phone'] ?? ''}'.contains(q)).toList();
     final bool cust = _kind == 'customers';
     return Scaffold(
-      appBar: AppBar(title: Text(context.tr('العملاء والموردين'))),
+      appBar: AppBar(title: Text(context.tr('العملاء والموردين')), actions: <Widget>[PopupMenuButton<String>(icon: const Icon(Icons.upload_file), tooltip: context.tr('استيراد إكسل'), onSelected: (String v) => context.push(v), itemBuilder: (BuildContext c) => <PopupMenuEntry<String>>[PopupMenuItem<String>(value: '/import-customers', child: Text(c.tr('استيراد عملاء'))), PopupMenuItem<String>(value: '/import-suppliers', child: Text(c.tr('استيراد موردين'))), PopupMenuItem<String>(value: '/import-balances', child: Text(c.tr('أرصدة افتتاحية')))])]),
       body: ListView(padding: const EdgeInsets.all(14), children: <Widget>[
         SegmentedButton<String>(
           segments: <ButtonSegment<String>>[ButtonSegment<String>(value: 'customers', label: Text(context.tr('العملاء'))), ButtonSegment<String>(value: 'suppliers', label: Text(context.tr('الموردين')))],
