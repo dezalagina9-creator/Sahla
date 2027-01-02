@@ -9,6 +9,9 @@ import 'package:sahla/features/activities/presentation/driver_screen.dart';
 import 'package:sahla/features/activities/presentation/maintenance_screen.dart';
 import 'package:sahla/features/activities/presentation/manufacturing_screen.dart';
 import 'package:sahla/features/activities/presentation/projects_screen.dart';
+import 'package:sahla/features/store/presentation/customer_store_screen.dart';
+import 'package:sahla/features/store/presentation/store_admin_screens.dart';
+import 'package:sahla/features/store/presentation/store_orders_screen.dart';
 import 'package:sahla/features/activities/presentation/restaurant_delivery_screen.dart';
 import 'package:sahla/features/activities/presentation/restaurant_menu_screen.dart';
 import 'package:sahla/features/activities/presentation/restaurant_orders_screen.dart';
@@ -73,6 +76,11 @@ const Map<String, List<String>> _screenGuards = <String, List<String>>{
   '/svc-clients': <String>['svc_clients'],
   '/svc-services': <String>['svc_services'],
   '/projects': <String>['ct_projects'],
+  '/store-orders': <String>['store_orders'],
+  '/store-driver': <String>['store_driver'],
+  '/store-dashboard': <String>['store_dashboard'],
+  '/shipping': <String>['shipping_companies'],
+  '/pay-settings': <String>['pay_settings'],
   '/warehouses': <String>['warehouses'],
   '/stock': <String>['stock'],
   '/stocktake': <String>['stocktake'],
@@ -129,6 +137,12 @@ final Provider<GoRouter> routerProvider = Provider<GoRouter>((Ref ref) {
       GoRoute(path: '/svc-clients', builder: (BuildContext c, GoRouterState s) => const SvcClientsScreen()),
       GoRoute(path: '/svc-services', builder: (BuildContext c, GoRouterState s) => const SvcServicesScreen()),
       GoRoute(path: '/projects', builder: (BuildContext c, GoRouterState s) => const ProjectsScreen()),
+      GoRoute(path: '/store-orders', builder: (BuildContext c, GoRouterState s) => const StoreOrdersScreen()),
+      GoRoute(path: '/store-driver', builder: (BuildContext c, GoRouterState s) => const StoreOrdersScreen(driverMode: true)),
+      GoRoute(path: '/store-dashboard', builder: (BuildContext c, GoRouterState s) => const StoreDashboardScreen()),
+      GoRoute(path: '/shipping', builder: (BuildContext c, GoRouterState s) => const ShippingCompaniesScreen()),
+      GoRoute(path: '/pay-settings', builder: (BuildContext c, GoRouterState s) => const PaymentSettingsScreen()),
+      GoRoute(path: '/shop', builder: (BuildContext c, GoRouterState s) => const ShopEntryScreen()),
       GoRoute(path: '/warehouses', builder: (BuildContext c, GoRouterState s) => const WarehousesScreen()),
       GoRoute(path: '/stock', builder: (BuildContext c, GoRouterState s) => const StockScreen()),
       GoRoute(path: '/stocktake', builder: (BuildContext c, GoRouterState s) => const StocktakeScreen()),

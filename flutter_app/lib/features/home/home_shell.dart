@@ -89,6 +89,17 @@ class HomeShell extends ConsumerWidget {
             _Tile(icon: Icons.room_service_outlined, label: context.tr('الخدمات والأسعار'), onTap: () => context.push('/svc-services')),
           if (c.canOpen('ct_projects'))
             _Tile(icon: Icons.engineering_outlined, label: context.tr('المشاريع'), onTap: () => context.push('/projects')),
+          if (c.canOpen('store_dashboard'))
+            _Tile(icon: Icons.storefront_outlined, label: context.tr('لوحة المتجر'), onTap: () => context.push('/store-dashboard')),
+          if (c.canOpen('store_orders'))
+            _Tile(icon: Icons.shopping_bag_outlined, label: context.tr('طلبات المتجر'), onTap: () => context.push('/store-orders')),
+          if (c.canOpen('store_driver'))
+            _Tile(icon: Icons.delivery_dining_outlined, label: context.tr('توصيل المتجر'), onTap: () => context.push('/store-driver')),
+          if (c.canOpen('shipping_companies'))
+            _Tile(icon: Icons.local_shipping_outlined, label: context.tr('شركات الشحن'), onTap: () => context.push('/shipping')),
+          if (c.canOpen('pay_settings'))
+            _Tile(icon: Icons.account_balance_outlined, label: context.tr('إعدادات الدفع'), onTap: () => context.push('/pay-settings')),
+          _Tile(icon: Icons.shopping_cart_outlined, label: context.tr('تسوّق من متجر'), onTap: () => context.push('/shop')),
           if (c.canOpen('barcode_print'))
             _Tile(icon: Icons.qr_code_2, label: context.tr('طباعة الباركود'), onTap: () => context.push('/barcode-print')),
           if (c.canOpen('hardware'))
